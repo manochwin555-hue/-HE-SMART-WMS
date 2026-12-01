@@ -16,7 +16,9 @@ import {
   Building2,
   ChevronRight
 } from 'lucide-react';
-import { AGING_LEGEND_ITEMS } from './agingColorSystem';
+import { getAgingLegendItems } from './agingColorSystem';
+import { useTranslation } from '../../i18n/i18nContext';
+import { LanguageToggle } from '../common/LanguageToggle';
 
 export interface UnifiedZoneKpiStats {
   totalInventoryUnits: number;
@@ -70,9 +72,13 @@ export const UnifiedZoneHeader: React.FC<UnifiedZoneHeaderProps> = ({
   isFullscreen,
   onToggleFullscreen,
   onNavigateBack,
-  backButtonLabel = 'กลับหน้าภาพรวมแคมปัส',
+  backButtonLabel,
   isRackZone = false
 }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
+  const resolvedBackLabel = backButtonLabel || (isEn ? 'Campus Overview' : 'กลับหน้าภาพรวมแคมปัส');
+  const legendItems = getAgingLegendItems(isEn);
   const occupancyPercent = stats.totalCapacityPallets > 0
     ? Math.round((stats.occupiedPallets / stats.totalCapacityPallets) * 100)
     : 0;
@@ -86,14 +92,14 @@ export const UnifiedZoneHeader: React.FC<UnifiedZoneHeaderProps> = ({
         {/* KPI 1: ยอดคงเหลือ */}
         <div className="bg-slate-900 border border-slate-800 rounded-lg p-2.5 shadow-sm hover:border-slate-700 transition-colors">
           <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-[11px] font-semibold">ยอดคงเหลือ</span>
+            <span className="text-[11px] font-semibold">{isEn ? 'Stock Balance' : 'ยอดคงเหลือ'}</span>
             <Package className="w-3.5 h-3.5 text-blue-400" />
           </div>
           <div className="text-lg sm:text-xl font-black text-white font-mono tracking-tight leading-none">
             {stats.totalInventoryUnits.toLocaleString()}
           </div>
           <div className="text-[10px] text-slate-400 mt-1 truncate">
-            {zoneSubtitle || 'ชิ้นในระบบ'}
+            {zoneSubtitle || (isEn ? 'Units in stock' : 'ชิ้นในระบบ')}
           </div>
         </div>
 
@@ -104,49 +110,51 @@ export const UnifiedZoneHeader: React.FC<UnifiedZoneHeaderProps> = ({
             : 'bg-slate-900 border-slate-800 text-slate-300'
         }`}>
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[11px] font-semibold">เตือน SAFETY STOCK</span>
+            <span className="text-[11px] font-semibold">{isEn ? 'Safety Stock Alert' : 'เตือน Safety Stock'}</span>
             <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
           </div>
           <div className="text-lg sm:text-xl font-black font-mono tracking-tight leading-none text-amber-400">
             {stats.safetyStockAlertCount}
           </div>
           <div className="text-[10px] text-slate-400 mt-1 truncate">
-            {stats.safetyStockAlertCount > 0 ? 'รายการต่ำกว่าเกณฑ์' : 'สต็อกอยู่ในเกณฑ์'}
+            {stats.safetyStockAlertCount > 0
+              ? (isEn ? 'Below threshold' : 'รายการต่ำกว่าเกณฑ์')
+              : (isEn ? 'Within threshold' : 'สต็อกอยู่ในเกณฑ์')}
           </div>
         </div>
 
         {/* KPI 3: สแกนรับวันนี้ */}
         <div className="bg-slate-900 border border-slate-800 rounded-lg p-2.5 shadow-sm hover:border-slate-700 transition-colors">
           <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-[11px] font-semibold">สแกนรับวันนี้</span>
+            <span className="text-[11px] font-semibold">{isEn ? 'Today IN Scans' : 'สแกนรับวันนี้'}</span>
             <ArrowDownRight className="w-3.5 h-3.5 text-emerald-400" />
           </div>
           <div className="text-lg sm:text-xl font-black text-emerald-400 font-mono tracking-tight leading-none">
             +{stats.todayScanInCount}
           </div>
           <div className="text-[10px] text-slate-400 mt-1 truncate">
-            สแกนเข้าคลังวันนี้
+            {isEn ? 'Received into stock today' : 'สแกนเข้าคลังวันนี้'}
           </div>
         </div>
 
         {/* KPI 4: สแกนเบิกวันนี้ */}
         <div className="bg-slate-900 border border-slate-800 rounded-lg p-2.5 shadow-sm hover:border-slate-700 transition-colors">
           <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-[11px] font-semibold">สแกนเบิกวันนี้</span>
+            <span className="text-[11px] font-semibold">{isEn ? 'Today OUT Scans' : 'สแกนเบิกวันนี้'}</span>
             <ArrowUpRight className="w-3.5 h-3.5 text-rose-400" />
           </div>
           <div className="text-lg sm:text-xl font-black text-rose-400 font-mono tracking-tight leading-none">
             -{stats.todayScanOutCount}
           </div>
           <div className="text-[10px] text-slate-400 mt-1 truncate">
-            เบิกจ่ายสู่สายการผลิต
+            {isEn ? 'Issued to production' : 'เบิกจ่ายสู่สายการผลิต'}
           </div>
         </div>
 
         {/* KPI 5: อัตราจัดเก็บ (%) */}
         <div className="bg-slate-900 border border-slate-800 rounded-lg p-2.5 shadow-sm hover:border-slate-700 transition-colors">
           <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-[11px] font-semibold">อัตราจัดเก็บ</span>
+            <span className="text-[11px] font-semibold">{isEn ? 'Occupancy Rate' : 'อัตราจัดเก็บ'}</span>
             <Layers className="w-3.5 h-3.5 text-blue-400" />
           </div>
           <div className="flex items-baseline gap-1.5 leading-none">
@@ -179,14 +187,16 @@ export const UnifiedZoneHeader: React.FC<UnifiedZoneHeaderProps> = ({
             : 'bg-slate-900 border-slate-800 text-slate-300'
         }`}>
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[11px] font-semibold">เตือน AGING FIFO</span>
+            <span className="text-[11px] font-semibold">{isEn ? 'FIFO Aging Alert' : 'เตือน FIFO/เฝ้าระวัง'}</span>
             <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
           </div>
           <div className="text-lg sm:text-xl font-black font-mono tracking-tight leading-none text-rose-400">
             {stats.agingOverdueCount}
           </div>
           <div className="text-[10px] text-slate-400 mt-1 truncate">
-            {stats.agingOverdueCount > 0 ? 'รายการเกินกำหนด (>28 วัน)' : 'ไม่มีสินค้าค้างเกินกำหนด'}
+            {stats.agingOverdueCount > 0
+              ? (isEn ? 'Overdue (>28 days)' : 'รายการเกินกำหนด (>28 วัน)')
+              : (isEn ? 'No overdue stock' : 'ไม่มีสินค้าค้างเกินกำหนด')}
           </div>
         </div>
       </div>
@@ -202,10 +212,10 @@ export const UnifiedZoneHeader: React.FC<UnifiedZoneHeaderProps> = ({
             <button
               onClick={onNavigateBack}
               className="h-8 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-xs font-semibold flex items-center gap-1 transition-colors"
-              title={backButtonLabel}
+              title={resolvedBackLabel}
             >
               <span>←</span>
-              <span className="hidden md:inline">{backButtonLabel}</span>
+              <span className="hidden md:inline">{resolvedBackLabel}</span>
             </button>
           )}
 
@@ -230,7 +240,9 @@ export const UnifiedZoneHeader: React.FC<UnifiedZoneHeaderProps> = ({
                 )}
               </div>
               <p className="text-[11px] text-slate-400">
-                {isRackZone ? 'โครงสร้างแร็คจัดเก็บ 4 ชั้น (Selective Rack 4-Level Stack)' : 'ลานจัดเก็บบริเวณพื้น 1:1 พาเลท (Single Level Grid)'}
+                {isRackZone
+                  ? (isEn ? 'Selective Rack 4-Level Stack' : 'โครงสร้างแร็คจัดเก็บ 4 ชั้น (Selective Rack)')
+                  : (isEn ? 'Single-Level Floor Staging (1:1 Pallet)' : 'ลานวางพื้น 1:1 พาเลท (Single Level)')}
               </p>
             </div>
           </div>
@@ -246,14 +258,14 @@ export const UnifiedZoneHeader: React.FC<UnifiedZoneHeaderProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="ค้นหา Model / Locator..."
+              placeholder={isEn ? 'Search Model / Locator...' : 'ค้นหา Model / Locator...'}
               className="w-full h-8 pl-8 pr-7 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono transition-colors"
             />
             {searchQuery && (
               <button
                 onClick={() => onSearchChange('')}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
-                title="ล้างคำค้นหา"
+                title={isEn ? 'Clear search' : 'ล้างคำค้นหา'}
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -270,7 +282,7 @@ export const UnifiedZoneHeader: React.FC<UnifiedZoneHeaderProps> = ({
                   : 'text-slate-400 hover:text-white hover:bg-slate-800'
               }`}
             >
-              ทั้งหมด
+              {isEn ? 'All' : 'ทั้งหมด'}
             </button>
             <button
               onClick={() => onFilterStatusChange('OCCUPIED')}
@@ -280,7 +292,7 @@ export const UnifiedZoneHeader: React.FC<UnifiedZoneHeaderProps> = ({
                   : 'text-slate-400 hover:text-white hover:bg-slate-800'
               }`}
             >
-              มีของ ({stats.occupiedPallets})
+              {isEn ? 'Occupied' : 'มีของ'} ({stats.occupiedPallets})
             </button>
             <button
               onClick={() => onFilterStatusChange('EMPTY')}
@@ -290,7 +302,7 @@ export const UnifiedZoneHeader: React.FC<UnifiedZoneHeaderProps> = ({
                   : 'text-slate-400 hover:text-white hover:bg-slate-800'
               }`}
             >
-              ว่าง ({stats.emptyPalletsCount ?? (stats.totalCapacityPallets - stats.occupiedPallets)})
+              {isEn ? 'Empty' : 'ว่าง'} ({stats.emptyPalletsCount ?? (stats.totalCapacityPallets - stats.occupiedPallets)})
             </button>
             <button
               onClick={() => onFilterStatusChange('AGING')}
@@ -300,7 +312,7 @@ export const UnifiedZoneHeader: React.FC<UnifiedZoneHeaderProps> = ({
                   : 'text-amber-400/80 hover:text-amber-300 hover:bg-slate-800'
               }`}
             >
-              Aging Warning
+              {isEn ? 'Aging' : 'เฝ้าระวัง'}
             </button>
           </div>
 
@@ -315,7 +327,7 @@ export const UnifiedZoneHeader: React.FC<UnifiedZoneHeaderProps> = ({
                     : 'text-slate-400 hover:text-white hover:bg-slate-800'
                 }`}
               >
-                ทุกชั้น
+                {isEn ? 'All Levels' : 'ทุกชั้น'}
               </button>
               {([4, 3, 2, 1] as const).map((lvl) => (
                 <button
@@ -338,10 +350,10 @@ export const UnifiedZoneHeader: React.FC<UnifiedZoneHeaderProps> = ({
             <button
               onClick={onOpenQuickScanner}
               className="h-8 px-3 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md inline-flex items-center gap-1.5 transition-all active:scale-95 shrink-0"
-              title="สแกน QR / Kanban รับเข้า-เบิกออก"
+              title={isEn ? 'Scan QR / Kanban for IN-OUT' : 'สแกน QR / Kanban รับเข้า-เบิกออก'}
             >
               <QrCode className="w-3.5 h-3.5" />
-              <span>สแกน QR / Kanban</span>
+              <span>{isEn ? 'Scan QR / Kanban' : 'สแกน QR / Kanban'}</span>
             </button>
           )}
 
@@ -350,7 +362,7 @@ export const UnifiedZoneHeader: React.FC<UnifiedZoneHeaderProps> = ({
             <button
               onClick={onRefresh}
               className="h-8 w-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 flex items-center justify-center transition-colors shrink-0"
-              title="รีเฟรชข้อมูล"
+              title={isEn ? 'Refresh' : 'รีเฟรชข้อมูล'}
             >
               <RefreshCw className="w-3.5 h-3.5" />
             </button>
@@ -361,11 +373,13 @@ export const UnifiedZoneHeader: React.FC<UnifiedZoneHeaderProps> = ({
             <button
               onClick={onToggleFullscreen}
               className="h-8 w-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 flex items-center justify-center transition-colors shrink-0"
-              title={isFullscreen ? 'ย่อหน้าจอ' : 'ขยายเต็มจอ'}
+              title={isFullscreen ? (isEn ? 'Exit Fullscreen' : 'ย่อหน้าจอ') : (isEn ? 'Fullscreen' : 'ขยายเต็มจอ')}
             >
               {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
             </button>
           )}
+
+          <LanguageToggle size="xs" />
         </div>
       </div>
 
@@ -374,11 +388,11 @@ export const UnifiedZoneHeader: React.FC<UnifiedZoneHeaderProps> = ({
       {/* ========================================================================= */}
       <div className="bg-slate-900/80 border border-slate-800/90 rounded-lg px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-1 text-[11px] font-bold text-slate-400">
-          <span>ระบบสี Aging:</span>
+          <span>{isEn ? 'Aging Color System:' : 'ระบบสีเฝ้าระวัง:'}</span>
         </div>
         
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-[11px]">
-          {AGING_LEGEND_ITEMS.map((item) => (
+          {legendItems.map((item) => (
             <div key={item.category} className="flex items-center gap-1.5">
               <span 
                 className={`w-3 h-3 rounded-xs shrink-0 ${item.badgeClass}`}

@@ -6,6 +6,7 @@ import { A4FloorStaging3DView } from './zone-3d/A4FloorStaging3DView';
 import { ZoneKpiFormalDashboard } from './ZoneKpiFormalDashboard';
 import { UnifiedSlotModal, UnifiedSlotData } from './UnifiedSlotModal';
 import { useTranslation } from '../i18n/i18nContext';
+import { LanguageToggle } from './common/LanguageToggle';
 import { resolveCanonicalCoordinate } from '../utils/locatorUtils';
 import { 
   Box, 
@@ -150,7 +151,8 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
   onToggleFullscreen,
   isDashboardFullscreen
 }) => {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const isEn = language === 'en';
   const [viewMode, setViewMode] = useState<'3D' | '2D'>('3D');
   const [selectedGroupFilter, setSelectedGroupFilter] = useState<'ALL' | 'TOP' | 'BOTTOM' | string>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'OCCUPIED' | 'EMPTY' | 'AGING'>('ALL');
@@ -299,19 +301,19 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
             <button
               onClick={onNavigateToCampus}
               className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-bold border border-slate-700/80 transition-all shadow-sm shrink-0 active:scale-95"
-              title="กลับสู่ผังรวมแคมปัส"
+              title={isEn ? 'Back to Master Blueprint' : 'กลับสู่ผังรวมแคมปัส'}
             >
               <ArrowLeft className="w-3.5 h-3.5 text-amber-400" />
-              <span className="hidden sm:inline">โซน A4 วางพื้น (DA4D-1)</span>
-              <span className="sm:hidden">A4 วางพื้น</span>
+              <span className="hidden sm:inline">{isEn ? 'Zone A4 Floor (DA4D-1)' : 'โซน A4 วางพื้น (DA4D-1)'}</span>
+              <span className="sm:hidden">{isEn ? 'A4 Floor' : 'A4 วางพื้น'}</span>
               <span className="px-1.5 py-0.2 rounded-full bg-amber-600/30 text-amber-300 font-mono text-[10px] border border-amber-500/30">
                 432P
               </span>
             </button>
           ) : (
             <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800/90 text-slate-200 rounded-xl text-xs font-bold border border-slate-700/80 shadow-sm shrink-0">
-              <span className="hidden sm:inline">โซน A4 วางพื้น (DA4D-1)</span>
-              <span className="sm:hidden">A4 วางพื้น</span>
+              <span className="hidden sm:inline">{isEn ? 'Zone A4 Floor (DA4D-1)' : 'โซน A4 วางพื้น (DA4D-1)'}</span>
+              <span className="sm:hidden">{isEn ? 'A4 Floor' : 'A4 วางพื้น'}</span>
               <span className="px-1.5 py-0.2 rounded-full bg-amber-600/30 text-amber-300 font-mono text-[10px] border border-amber-500/30">
                 432P
               </span>
@@ -319,9 +321,9 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
           )}
         </div>
 
-        {/* ตรงกลาง: View Switcher + Status Filter + Group Selector (ลำดับมาตรฐานเดียวกัน) */}
+        {/* ตรงกลาง: View Switcher + Group Selector */}
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-          {/* 1. View Switcher: [3D ผัง 3 มิติ] vs [แปลนบน (2D Matrix)] */}
+          {/* 1. View Switcher */}
           <div className="inline-flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800 text-xs font-bold shrink-0">
             <button
               onClick={() => setViewMode('3D')}
@@ -330,10 +332,10 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
                   ? 'bg-amber-600 text-white shadow-md ring-1 ring-amber-400/50'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
               }`}
-              title="แสดงผัง 3 มิติ (3D Twin)"
+              title={isEn ? '3D Digital Twin View' : 'แสดงผัง 3 มิติ (3D Twin)'}
             >
               <Box className="w-3.5 h-3.5 text-amber-200" />
-              <span>3D ผัง 3 มิติ</span>
+              <span>{isEn ? '3D View' : 'ผัง 3 มิติ'}</span>
             </button>
             <button
               onClick={() => setViewMode('2D')}
@@ -342,14 +344,14 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
                   ? 'bg-amber-600 text-white shadow-md ring-1 ring-amber-400/50'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
               }`}
-              title="แสดงแปลนพื้น 2 มิติ (2D Matrix)"
+              title={isEn ? '2D Top Floor Plan' : 'แสดงแปลนพื้น 2 มิติ (2D Matrix)'}
             >
               <Grid className="w-3.5 h-3.5 text-amber-200" />
-              <span>แปลนพื้น (Top 2D)</span>
+              <span>{isEn ? 'Top 2D Plan' : 'แปลนพื้น (Top 2D)'}</span>
             </button>
           </div>
 
-          {/* 2. Sub-Zone Selector: กลุ่ม X1-X8 */}
+          {/* 2. Sub-Zone Selector: X1-X8 */}
           <div className="inline-flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800 text-xs font-bold shrink-0">
             <button
               onClick={() => setSelectedGroupFilter('ALL')}
@@ -369,7 +371,7 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
                   : 'text-slate-300 hover:text-white hover:bg-slate-800'
               }`}
             >
-              บน (X5-X8)
+              {isEn ? 'North (X5-X8)' : 'บน (X5-X8)'}
             </button>
             <button
               onClick={() => setSelectedGroupFilter('BOTTOM')}
@@ -379,18 +381,18 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
                   : 'text-slate-300 hover:text-white hover:bg-slate-800'
               }`}
             >
-              ล่าง (X1-X4)
+              {isEn ? 'South (X1-X4)' : 'ล่าง (X1-X4)'}
             </button>
           </div>
         </div>
 
-        {/* ด้านขวา: กลุ่มค้นหาด่วนมาตรฐานเดียวกันทุกโซน และขยายเต็มจอ */}
+        {/* ด้านขวา: Search + Fullscreen + LanguageToggle */}
         <div className="flex items-center gap-1.5 shrink-0">
-          <div className="relative w-40 sm:w-56 h-8">
+          <div className="relative w-36 sm:w-52 h-8">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
-              placeholder="ค้นหา Model, Locator..."
+              placeholder={isEn ? 'Search Model, Locator...' : 'ค้นหา Model, Locator...'}
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
               className="w-full h-8 bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-7 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/50 transition-colors shadow-inner"
@@ -399,19 +401,21 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
               <button
                 onClick={() => setLocalSearch('')}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
-                title="ล้างคำค้นหา"
+                title={isEn ? 'Clear search' : 'ล้างคำค้นหา'}
               >
                 ×
               </button>
             )}
           </div>
 
+          <LanguageToggle size="xs" />
+
           {/* ปุ่มขยายเต็มจอ */}
           {onToggleFullscreen && (
             <button
               onClick={onToggleFullscreen}
               className="h-8 w-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-all shadow-sm shrink-0"
-              title={isDashboardFullscreen ? 'ย่อหน้าจอ' : 'ขยายเต็มจอ'}
+              title={isDashboardFullscreen ? (isEn ? 'Exit Fullscreen' : 'ย่อหน้าจอ') : (isEn ? 'Fullscreen' : 'ขยายเต็มจอ')}
             >
               {isDashboardFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
             </button>
@@ -433,9 +437,9 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
                 const loc = `DA4D-1.01-${group}-R${rStr}-C${cStr}`;
                 setSelectedSlotModal({
                   sectorType: 'FLOOR_STAGING',
-                  buildingName: 'อาคาร A4 วางพื้น (DA4D-1)',
+                  buildingName: isEn ? 'Building A4 Floor (DA4D-1)' : 'อาคาร A4 วางพื้น (DA4D-1)',
                   facilityId: 'FAC-A4-FLOOR',
-                  zoneName: `ลานวางพื้น ${group}`,
+                  zoneName: isEn ? `Floor Staging ${group}` : `ลานวางพื้น ${group}`,
                   locatorCode: loc,
                   bayOrGroupNumber: group,
                   rowNumber: row,
@@ -459,9 +463,11 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
                   });
                   setSelectedSlotModal({
                     sectorType: 'RACK',
-                    buildingName: 'อาคาร A4 Selective Rack',
+                    buildingName: isEn ? 'Building A4 Selective Rack' : 'อาคาร A4 Selective Rack',
                     facilityId: 'FAC-A4-RACK',
-                    zoneName: `แถว ${resolved.zone} · เสา ${String(resolved.bayNumber).padStart(2, '0')}`,
+                    zoneName: isEn
+                      ? `Row ${resolved.zone} · Bay ${String(resolved.bayNumber).padStart(2, '0')}`
+                      : `แถว ${resolved.zone} · เสา ${String(resolved.bayNumber).padStart(2, '0')}`,
                     locatorCode: resolved.canonicalLocator,
                     bayOrGroupNumber: resolved.bayNumber,
                     level: resolved.level,
@@ -472,9 +478,9 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
                 } else {
                   setSelectedSlotModal({
                     sectorType: 'FLOOR_STAGING',
-                    buildingName: 'อาคาร A4 วางพื้น (DA4D-1)',
+                    buildingName: isEn ? 'Building A4 Floor (DA4D-1)' : 'อาคาร A4 วางพื้น (DA4D-1)',
                     facilityId: 'FAC-A4-FLOOR',
-                    zoneName: `ลานวางพื้น ${resolved.zone}`,
+                    zoneName: isEn ? `Floor Staging ${resolved.zone}` : `ลานวางพื้น ${resolved.zone}`,
                     locatorCode: resolved.canonicalLocator,
                     bayOrGroupNumber: resolved.zone,
                     rowNumber: resolved.bayNumber,
@@ -513,19 +519,19 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
           <div className="flex items-center space-x-3 text-[10px] font-bold">
             <span className="flex items-center space-x-1 text-slate-400">
               <span className="w-2.5 h-2.5 bg-[#0B1017] border border-[#273244] rounded-xs inline-block" />
-              <span>ว่าง</span>
+              <span>{isEn ? 'Empty' : 'ว่าง'}</span>
             </span>
             <span className="flex items-center space-x-1 text-blue-300">
               <span className="w-2.5 h-2.5 bg-[#EAF4FF] border border-[#60A5FA] rounded-xs inline-block" />
-              <span>จัดเก็บ</span>
+              <span>{isEn ? 'Occupied' : 'จัดเก็บ'}</span>
             </span>
             <span className="flex items-center space-x-1 text-amber-300">
               <span className="w-2.5 h-2.5 bg-[#FFF4CC] border border-[#F59E0B] rounded-xs inline-block" />
-              <span>Aging</span>
+              <span>{isEn ? 'Aging' : 'เฝ้าระวัง'}</span>
             </span>
             <span className="flex items-center space-x-1 text-rose-300">
               <span className="w-2.5 h-2.5 bg-[#D9043E] border border-[#FF1744] rounded-xs inline-block" />
-              <span>วิกฤต/ตัวอย่าง</span>
+              <span>{isEn ? 'Critical' : 'วิกฤต'}</span>
             </span>
           </div>
         </div>
@@ -552,7 +558,7 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
                   </span>
                   {isSevenCols && (
                     <span className="text-[9px] font-mono font-bold text-amber-400 bg-amber-950/60 px-1.5 py-0.5 rounded border border-amber-800/60 hidden sm:inline-block">
-                      7 ช่องพาเลทจัตุรัส (ตรงตามผัง 3D)
+                      {isEn ? '7-Col Square Pallets (3D Aligned)' : '7 ช่องพาเลทจัตุรัส (ตรงตามผัง 3D)'}
                     </span>
                   )}
                 </div>
@@ -577,7 +583,7 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
                   {/* For 7-column groups (X1-X4), fill the remaining 5 columns with open aisle indicator */}
                   {isSevenCols && (
                     <div className="col-span-5 flex items-center justify-center px-2 py-0.5 bg-slate-950/60 border border-dashed border-slate-800 rounded text-[8.5px] font-mono text-slate-500">
-                      <span>🚗 ทางสัญจร AGV / Forklift (พื้นที่โล่ง 5 เสา)</span>
+                      <span>{isEn ? 'AGV / Forklift Aisle (5 Open Bays)' : 'ทางสัญจร AGV / Forklift (พื้นที่โล่ง 5 เสา)'}</span>
                     </div>
                   )}
                 </div>
@@ -656,7 +662,7 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
                                 }
                               }}
                               onMouseLeave={() => setHoveredSlot(null)}
-                              title={`Locator: ${locatorCode}${item ? `\nModel: ${item.modelHE}\nQty: ${item.quantity} U\nLine: ${item.useLine}` : ' (ว่าง - คลิกเพื่อรับเข้า)'}`}
+                              title={`Locator: ${locatorCode}${item ? `\nModel: ${item.modelHE}\nQty: ${item.quantity} U\nLine: ${item.useLine}` : (isEn ? ' (Empty - Click to receive)' : ' (ว่าง - คลิกเพื่อรับเข้า)')}`}
                               className={`aspect-square min-h-[48px] sm:min-h-[58px] max-h-[76px] rounded-lg p-1 sm:p-1.5 flex flex-col justify-between text-left transition-all cursor-pointer relative overflow-hidden border select-none ${
                                 !isSlotActive
                                   ? 'opacity-20 grayscale'
@@ -717,26 +723,26 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
                                     <span className="text-[8px] sm:text-[9px] font-mono font-bold text-slate-400">
                                       {formattedCol}
                                     </span>
-                                    <span className="text-[6.5px] font-mono text-slate-600">ว่าง</span>
+                                      <span className="text-[6.5px] font-mono text-slate-600">{isEn ? 'Free' : 'ว่าง'}</span>
+                                    </div>
+                                    <div className="flex items-center justify-center my-auto">
+                                      <span className="text-[8px] font-mono text-slate-600 opacity-60">⊞</span>
+                                    </div>
+                                    <div className="text-[6.5px] font-mono text-slate-600 text-right">
+                                      -
+                                    </div>
                                   </div>
-                                  <div className="flex items-center justify-center my-auto">
-                                    <span className="text-[8px] font-mono text-slate-600 opacity-60">⊞</span>
-                                  </div>
-                                  <div className="text-[6.5px] font-mono text-slate-600 text-right">
-                                    -
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
+                                )}
+                              </div>
+                            );
+                          })}
 
-                        {/* For 7-column groups (X1-X4), fill the remaining 5 columns with open floor driveway */}
-                        {isSevenCols && (
-                          <div className="col-span-5 h-full rounded-lg border border-dashed border-slate-800/40 bg-slate-950/30 flex items-center justify-center text-[8px] font-mono text-slate-600/70 select-none">
-                            <span>&larr; ทางวิ่ง AGV / รถยก (5 ช่องว่าง) &rarr;</span>
-                          </div>
-                        )}
+                          {/* For 7-column groups (X1-X4), fill the remaining 5 columns with open floor driveway */}
+                          {isSevenCols && (
+                            <div className="col-span-5 h-full rounded-lg border border-dashed border-slate-800/40 bg-slate-950/30 flex items-center justify-center text-[8px] font-mono text-slate-600/70 select-none">
+                              <span>&larr; {isEn ? 'AGV / Forklift Driveway (5 Open Bays)' : 'ทางวิ่ง AGV / รถยก (5 ช่องว่าง)'} &rarr;</span>
+                            </div>
+                          )}
                       </div>
                     </div>
                   );
@@ -756,10 +762,12 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
               <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse shrink-0" />
               <span className="font-mono font-bold text-amber-300 shrink-0">{activeSlotPreview.locatorCode}</span>
               <span className="text-slate-400 text-[11px] truncate">
-                {activeSlotPreview.item ? `${activeSlotPreview.item.modelHE} (${activeSlotPreview.item.quantity}U)` : 'ตำแหน่งว่าง พร้อมรับเข้า'}
+                {activeSlotPreview.item
+                  ? `${activeSlotPreview.item.modelHE} (${activeSlotPreview.item.quantity}U)`
+                  : (isEn ? 'Empty slot, ready to receive' : 'ตำแหน่งว่าง พร้อมรับเข้า')}
               </span>
               <span className="hidden sm:inline text-[10px] text-blue-300/80 bg-blue-950/60 px-2 py-0.5 rounded-full border border-blue-500/30">
-                💡 ดับเบิ้ลคลิก เพื่อทำธุรกรรม (รับเข้า/เบิกออก/ย้าย)
+                {isEn ? 'Double-click to transact (IN / OUT / Move)' : 'ดับเบิ้ลคลิก เพื่อทำธุรกรรม (รับเข้า/เบิกออก/ย้าย)'}
               </span>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
@@ -773,13 +781,13 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
                 }}
                 className="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-lg text-[11px] shadow-sm transition-all"
               >
-                ทำธุรกรรม &rarr;
+                {isEn ? 'Transact' : 'ทำธุรกรรม'} &rarr;
               </button>
               <button
                 type="button"
                 onClick={() => setActiveSlotPreview(null)}
                 className="text-slate-400 hover:text-white text-xs px-1"
-                title="ปิด"
+                title={isEn ? 'Close' : 'ปิด'}
               >
                 ✕
               </button>

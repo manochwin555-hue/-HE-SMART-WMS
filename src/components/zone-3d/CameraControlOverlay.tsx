@@ -9,6 +9,7 @@ import {
   RotateCcw,
   Compass
 } from 'lucide-react';
+import { useTranslation } from '../../i18n/i18nContext';
 
 interface CameraControlOverlayProps {
   onPan: (dx: number, dz: number) => void;
@@ -25,25 +26,28 @@ export const CameraControlOverlay: React.FC<CameraControlOverlayProps> = ({
   onReset,
   onPreset,
   activePreset = 'ALL',
-  presets = [
-    { key: 'ALL', label: 'ภาพรวม 45°' },
-    { key: 'TOP_DOWN', label: 'แปลนบน 85°' },
-    { key: 'FRONT', label: 'หน้าตรง 0°' },
-    { key: 'SIDE', label: 'ด้านข้าง' }
-  ]
+  presets
 }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
+  const resolvedPresets = presets ?? [
+    { key: 'ALL', label: isEn ? 'Overview 45°' : 'ภาพรวม 45°' },
+    { key: 'TOP_DOWN', label: isEn ? 'Top 85°' : 'แปลนบน 85°' },
+    { key: 'FRONT', label: isEn ? 'Front 0°' : 'หน้าตรง 0°' },
+    { key: 'SIDE', label: isEn ? 'Side View' : 'ด้านข้าง' }
+  ];
   const panStep = 4.5;
 
   return (
     <>
       {/* Top-Right Camera Presets Bar */}
-      {onPreset && presets.length > 0 && (
+      {onPreset && resolvedPresets.length > 0 && (
         <div className="absolute top-3 right-3 pointer-events-auto z-20 flex items-center gap-1 bg-slate-900/90 backdrop-blur-md border border-slate-700/80 p-1 rounded-xl shadow-2xl">
           <div className="flex items-center gap-1.5 px-2 py-0.5 text-[10.5px] font-bold text-slate-300 border-r border-slate-700">
             <Compass className="w-3.5 h-3.5 text-cyan-400" />
-            <span className="hidden sm:inline">มุมมองผัง 3D</span>
+            <span className="hidden sm:inline">{isEn ? '3D View' : 'มุมมองผัง 3D'}</span>
           </div>
-          {presets.map(p => (
+          {resolvedPresets.map(p => (
             <button
               key={p.key}
               onClick={() => onPreset(p.key)}
@@ -66,11 +70,11 @@ export const CameraControlOverlay: React.FC<CameraControlOverlayProps> = ({
         <button
           onClick={() => onPan(0, -panStep)}
           className="px-3 py-1.5 bg-slate-900/90 hover:bg-cyan-600/50 backdrop-blur-md border border-slate-700/80 hover:border-cyan-500 rounded-xl shadow-xl text-slate-200 hover:text-white flex items-center gap-1.5 text-xs font-bold transition-all active:scale-95 group"
-          title="เลื่อนมุมมองขึ้นด้านบน"
+          title={isEn ? 'Pan Up' : 'เลื่อนมุมมองขึ้นด้านบน'}
           type="button"
         >
           <ArrowUp className="w-4 h-4 group-hover:-translate-y-0.5 transition-transform text-cyan-400" />
-          <span className="hidden sm:inline text-[11px]">เลื่อนขึ้น</span>
+          <span className="hidden sm:inline text-[11px]">{isEn ? 'Pan Up' : 'เลื่อนขึ้น'}</span>
         </button>
       </div>
 
@@ -79,11 +83,11 @@ export const CameraControlOverlay: React.FC<CameraControlOverlayProps> = ({
         <button
           onClick={() => onPan(0, panStep)}
           className="px-3 py-1.5 bg-slate-900/90 hover:bg-cyan-600/50 backdrop-blur-md border border-slate-700/80 hover:border-cyan-500 rounded-xl shadow-xl text-slate-200 hover:text-white flex items-center gap-1.5 text-xs font-bold transition-all active:scale-95 group"
-          title="เลื่อนมุมมองลงด้านล่าง"
+          title={isEn ? 'Pan Down' : 'เลื่อนมุมมองลงด้านล่าง'}
           type="button"
         >
           <ArrowDown className="w-4 h-4 group-hover:translate-y-0.5 transition-transform text-cyan-400" />
-          <span className="hidden sm:inline text-[11px]">เลื่อนลง</span>
+          <span className="hidden sm:inline text-[11px]">{isEn ? 'Pan Down' : 'เลื่อนลง'}</span>
         </button>
       </div>
 
@@ -92,7 +96,7 @@ export const CameraControlOverlay: React.FC<CameraControlOverlayProps> = ({
         <button
           onClick={() => onPan(-panStep, 0)}
           className="p-2.5 bg-slate-900/90 hover:bg-cyan-600/50 backdrop-blur-md border border-slate-700/80 hover:border-cyan-500 rounded-xl shadow-xl text-slate-200 hover:text-white flex items-center justify-center transition-all active:scale-95 group"
-          title="เลื่อนมุมมองไปทางซ้าย"
+          title={isEn ? 'Pan Left' : 'เลื่อนมุมมองไปทางซ้าย'}
           type="button"
         >
           <ArrowLeft className="w-5 h-5 group-hover:-translate-x-0.5 transition-transform text-cyan-400" />
@@ -104,7 +108,7 @@ export const CameraControlOverlay: React.FC<CameraControlOverlayProps> = ({
         <button
           onClick={() => onPan(panStep, 0)}
           className="p-2.5 bg-slate-900/90 hover:bg-cyan-600/50 backdrop-blur-md border border-slate-700/80 hover:border-cyan-500 rounded-xl shadow-xl text-slate-200 hover:text-white flex items-center justify-center transition-all active:scale-95 group"
-          title="เลื่อนมุมมองไปทางขวา"
+          title={isEn ? 'Pan Right' : 'เลื่อนมุมมองไปทางขวา'}
           type="button"
         >
           <ArrowRight className="w-5 h-5 group-hover:translate-x-0.5 transition-transform text-cyan-400" />
@@ -116,11 +120,11 @@ export const CameraControlOverlay: React.FC<CameraControlOverlayProps> = ({
         <button
           onClick={onReset}
           className="px-2.5 h-7 rounded-lg bg-blue-600/30 hover:bg-blue-600/60 border border-blue-500/60 flex items-center justify-center text-blue-300 hover:text-white transition-all active:scale-95 text-[11px] font-bold gap-1"
-          title="รีเซ็ตตำแหน่งกล้องเริ่มต้น"
+          title={isEn ? 'Reset camera view' : 'รีเซ็ตตำแหน่งกล้องเริ่มต้น'}
           type="button"
         >
           <RotateCcw className="w-3 h-3" />
-          <span>รีเซ็ต</span>
+          <span>{isEn ? 'Reset' : 'รีเซ็ต'}</span>
         </button>
 
         <div className="w-[1px] h-5 bg-slate-700 mx-0.5" />
@@ -128,7 +132,7 @@ export const CameraControlOverlay: React.FC<CameraControlOverlayProps> = ({
         <button
           onClick={() => onZoom(true)}
           className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-200 hover:text-white transition-all active:scale-95"
-          title="ซูมเข้า (Zoom In)"
+          title={isEn ? 'Zoom In' : 'ซูมเข้า (Zoom In)'}
           type="button"
         >
           <Plus className="w-3.5 h-3.5 text-emerald-400" />
@@ -136,7 +140,7 @@ export const CameraControlOverlay: React.FC<CameraControlOverlayProps> = ({
         <button
           onClick={() => onZoom(false)}
           className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-200 hover:text-white transition-all active:scale-95"
-          title="ซูมออก (Zoom Out)"
+          title={isEn ? 'Zoom Out' : 'ซูมออก (Zoom Out)'}
           type="button"
         >
           <Minus className="w-3.5 h-3.5 text-rose-400" />

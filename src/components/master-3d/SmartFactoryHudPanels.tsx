@@ -1,30 +1,25 @@
 import React from 'react';
 import {
   Activity,
-  AlertTriangle,
   ArrowDownRight,
-  ArrowRight,
   ArrowUpRight,
-  BarChart3,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Clock,
-  ExternalLink,
   Grid,
-  Layers,
-  Package,
-  ShieldAlert,
+  Palette,
+  PieChart,
+  ShieldCheck,
+  Table2,
 } from 'lucide-react';
 import { AgingThresholdConfig } from '../../types';
 import {
-  AGING_TIER_META,
   AgingTier,
   BuildingKey,
-  FactoryAlertItem,
   SmartFactoryTelemetry,
   resolveEffectiveAgingThresholds,
 } from './smartFactoryTelemetry';
+import { useTranslation } from '../../i18n/i18nContext';
 
 export interface BuildingMetaInfo {
   key: BuildingKey;
@@ -46,8 +41,6 @@ interface BottomHudPanelProps {
   hoveredBuilding: BuildingKey | null;
   buildingsMeta: Record<BuildingKey, BuildingMetaInfo>;
   onSelectBuilding: (bKey: BuildingKey) => void;
-  onFocusAlert: (alert: FactoryAlertItem) => void;
-  onNavigateBuilding: (bKey: BuildingKey) => void;
   onResetView: () => void;
 }
 
@@ -62,43 +55,135 @@ export const BottomFactoryHudPanel: React.FC<BottomHudPanelProps> = ({
   hoveredBuilding,
   buildingsMeta,
   onSelectBuilding,
-  onFocusAlert,
-  onNavigateBuilding,
   onResetView,
 }) => {
-  const thresholds = resolveEffectiveAgingThresholds(agingConfig);
-  const focusKey: BuildingKey | null = selectedBuilding || hoveredBuilding;
-  const focusBuilding = focusKey ? telemetry.buildings[focusKey] : null;
-  const focusMeta = focusKey ? buildingsMeta[focusKey] : null;
+  const { language } = useTranslation();
+  const isEn = language === 'en';
+  const {
+    safeDaysMin,
+    safeDaysMax,
+    warningDaysMin,
+    warningDaysMax,
+    urgentDaysMin,
+    urgentDaysMax,
+    dueDay,
+    criticalDays,
+    indoorRubberCapDays,
+  } = resolveEffectiveAgingThresholds(agingConfig);
 
-  const inOutTotal = focusBuilding
-    ? Math.max(1, focusBuilding.inCount + focusBuilding.outCount)
-    : Math.max(1, telemetry.todayInScans + telemetry.todayOutScans);
-  const displayIn = focusBuilding ? focusBuilding.inCount : telemetry.todayInScans;
-  const displayOut = focusBuilding ? focusBuilding.outCount : telemetry.todayOutScans;
-  const inPct = Math.round((displayIn / inOutTotal) * 100);
-  const outPct = Math.round((displayOut / inOutTotal) * 100);
+  // Always default to & show overall Campus Totals on Left Donut + Right Aging summary
+  const totalOccupied = telemetry.occupiedPallets;
+  const totalCapacity = telemetry.totalCapacity;
+  const totalEmpty = telemetry.emptyPallets;
+  const totalPct = telemetry.occupancyPct;
+  const totalUnits = telemetry.totalUnits;
+
+  const totalIn = telemetry.todayInScans;
+  const totalOut = telemetry.todayOutScans;
+  const netMovement = totalIn - totalOut;
+  const inOutTotal = Math.max(1, totalIn + totalOut);
+  const inPct = Math.round((totalIn / inOutTotal) * 100);
+  const outPct = Math.round((totalOut / inOutTotal) * 100);
+
+  // FIFO/Aging 3-bucket counts for total campus matching ZoneKpiFormalDashboard
+  const agingSafeCount = telemetry.agingCounts.NORMAL;
+  const agingWarningCount = telemetry.agingCounts.WARNING + telemetry.agingCounts.URGENT;
+  const agingOverdueCount = telemetry.agingCounts.OVERDUE;
+
+  // Enlarged SVG Donut Geometry (r = 58 in 148x148 viewBox -> C = 364.42)
+  const radius = 58;
+  const circumference = 2 * Math.PI * radius;
+  const denom = Math.max(1, totalCapacity);
+  const rawNormal = (agingSafeCount / denom) * circumference;
+  const rawWarn = (agingWarningCount / denom) * circumference;
+  const rawOver = (agingOverdueCount / denom) * circumference;
+
+  const segNormal = agingSafeCount > 0 ? Math.max(8, rawNormal) : 0;
+  const segWarn = agingWarningCount > 0 ? Math.max(8, rawWarn) : 0;
+  const segOver = agingOverdueCount > 0 ? Math.max(8, rawOver) : 0;
+  const totalSeg = segNormal + segWarn + segOver;
+  const normScale = totalSeg > circumference ? circumference / totalSeg : 1;
+
+  const arcNormal = segNormal * normScale;
+  const arcWarn = segWarn * normScale;
+  const arcOver = segOver * normScale;
+
+  // Detailed 6-Status Color Guide synced with system aging thresholds
+  const colorGuideItems: Array<{
+    key: string;
+    label: string;
+    rangeLabel: string;
+    actionDesc: string;
+    dotClass: string;
+    tier?: AgingTier;
+  }> = [
+    {
+      key: 'EMPTY',
+      label: isEn ? 'Empty' : 'ว่าง',
+      rangeLabel: isEn ? 'Ready' : 'พร้อมใช้',
+      actionDesc: isEn ? 'Available slot for storage' : 'ช่องว่างพร้อมจัดเก็บ',
+      dotClass: 'bg-slate-400',
+    },
+    {
+      key: 'NORMAL',
+      label: isEn ? 'Normal' : 'ปกติ',
+      rangeLabel: isEn ? `${safeDaysMin}-${safeDaysMax}d` : `${safeDaysMin}-${safeDaysMax} วัน`,
+      actionDesc: isEn ? 'Rotate per FIFO plan' : 'หมุนเวียนตามแผน FIFO',
+      dotClass: 'bg-sky-400 shadow-[0_0_8px_#38bdf8]',
+      tier: 'NORMAL',
+    },
+    {
+      key: 'AGING',
+      label: isEn ? 'Aging' : 'เฝ้าระวัง',
+      rangeLabel: isEn ? `${warningDaysMin}-${warningDaysMax}d` : `${warningDaysMin}-${warningDaysMax} วัน`,
+      actionDesc: isEn ? 'Prepare advance pick plan' : 'เตรียมแผนเบิกล่วงหน้า',
+      dotClass: 'bg-amber-400 shadow-[0_0_8px_#fbbf24]',
+      tier: 'WARNING',
+    },
+    {
+      key: 'URGENT',
+      label: isEn ? 'Urgent' : 'เร่งด่วน',
+      rangeLabel: isEn ? `${urgentDaysMin}-${urgentDaysMax}d` : `${urgentDaysMin}-${urgentDaysMax} วัน`,
+      actionDesc: isEn ? 'Prioritize issue to line' : 'เร่งเคลียร์เข้าไลน์ผลิต',
+      dotClass: 'bg-orange-400 shadow-[0_0_8px_#fb923c]',
+      tier: 'URGENT',
+    },
+    {
+      key: 'CRIT',
+      label: isEn ? 'Critical' : 'วิกฤต',
+      rangeLabel: isEn ? `>=${dueDay}d/NG` : `>=${dueDay} ว./NG`,
+      actionDesc: isEn ? 'Check Wrap / Rubber Cap' : 'ตรวจ Wrap / บังคับจุกยาง',
+      dotClass: 'bg-rose-500 shadow-[0_0_8px_#f43f5e]',
+      tier: 'OVERDUE',
+    },
+    {
+      key: 'SELECT',
+      label: isEn ? 'Selected' : 'เลือก',
+      rangeLabel: isEn ? '3D Focus' : 'โฟกัส 3D',
+      actionDesc: isEn ? 'Focused in 3D view' : 'กำลังเลือกดูในผัง 3D',
+      dotClass: 'bg-emerald-400 shadow-[0_0_8px_#34d399]',
+    },
+  ];
 
   return (
     <section
-      aria-label="แถบควบคุมและสรุป KPI ผังรวม 3 มิติ"
-      className="w-full bg-[#09111E] border-t border-slate-800 shrink-0 z-20 flex flex-col"
+      aria-label={isEn ? '3D Master Plan Control & KPI Summary' : 'แถบควบคุมและสรุป KPI ผังรวม 3D'}
+      className="w-full hud-smoked-glass shrink-0 z-20 flex flex-col text-white"
     >
-      {/* Top Strip of Bottom Dock: Quick-Zone Switcher + Collapse/Expand Controls */}
-      <div className="px-3 py-1.5 bg-[#0D1729] border-b border-slate-800/90 flex items-center justify-between gap-2 flex-wrap lg:flex-nowrap">
-        {/* Left: Quick-Zone Switcher positioned right above the 4-column HUD */}
-        <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar min-w-0 py-0.5">
+      {/* Top Strip: Dark Smoked Glass Quick-Zone Switcher + Summary + Collapse/Expand */}
+      <div className="px-3.5 sm:px-5 py-2 hud-glass-strip flex items-center justify-between gap-2.5 flex-wrap lg:flex-nowrap shrink-0">
+        <div className="flex items-center gap-2 overflow-x-auto custom-scrollbar min-w-0 py-0.5">
           <button
             type="button"
             onClick={onResetView}
-            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 border ${
+            className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0 border ${
               !selectedBuilding
-                ? 'bg-cyan-600 text-white border-cyan-400'
-                : 'bg-[#09111E] text-slate-300 border-slate-700 hover:border-slate-500 hover:text-white'
+                ? 'bg-sky-500/25 text-white border-sky-400/75 shadow-[0_0_16px_rgba(56,189,248,0.2)]'
+                : 'hud-glass-pill text-slate-200 hover:text-white'
             }`}
           >
-            <Grid className="w-3.5 h-3.5 shrink-0" />
-            <span>ทั้งหมด ({telemetry.totalCapacity.toLocaleString()} P)</span>
+            <Grid className="w-4 h-4 text-sky-300 shrink-0" />
+            <span>{isEn ? `All (${totalCapacity.toLocaleString()} P)` : `ทั้งหมด (${totalCapacity.toLocaleString()} P)`}</span>
           </button>
 
           {(Object.keys(buildingsMeta) as BuildingKey[]).map(bKey => {
@@ -111,422 +196,486 @@ export const BottomFactoryHudPanel: React.FC<BottomHudPanelProps> = ({
                 key={bKey}
                 type="button"
                 onClick={() => onSelectBuilding(bKey)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors flex items-center gap-1.5 cursor-pointer border font-mono tabular-nums whitespace-nowrap shrink-0 ${
+                className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer border font-mono tabular-nums whitespace-nowrap shrink-0 ${
                   isSel
-                    ? 'bg-[#12233E] text-white border-cyan-400'
-                    : 'bg-[#09111E] text-slate-300 border-slate-800 hover:border-slate-600 hover:text-white'
+                    ? 'bg-sky-500/20 text-white border-sky-400/75 shadow-[0_0_14px_rgba(56,189,248,0.18)]'
+                    : 'hud-glass-pill text-slate-200 hover:text-white'
                 }`}
               >
-                <span className="w-2 h-2 rounded-xs shrink-0" style={{ backgroundColor: spec.accentHex }} />
+                <span className="w-2.5 h-2.5 rounded-xs shrink-0" style={{ backgroundColor: spec.accentHex }} />
                 <span className="font-sans">{spec.shortName}</span>
-                <span className="text-[10px] text-cyan-300">{m.percent}%</span>
+                <span className="text-sky-300 font-bold">{m.percent.toFixed(2)}%</span>
               </button>
             );
           })}
         </div>
 
-        {/* Right: Quick KPI summary badge (when collapsed) + Collapse/Expand Button */}
-        <div className="flex items-center gap-2 shrink-0 ml-auto">
+        <div className="flex items-center gap-2.5 shrink-0 ml-auto">
           {!open && (
-            <div className="hidden md:flex items-center gap-3 px-2.5 py-1 rounded-lg bg-[#09111E] border border-slate-800 text-[11px] font-mono tabular-nums text-slate-300 whitespace-nowrap">
+            <div className="hidden md:flex items-center gap-3 px-3.5 py-1.5 rounded-xl hud-glass-card text-xs sm:text-sm font-mono tabular-nums text-slate-200 whitespace-nowrap">
               <span>
-                <strong className="text-cyan-300">{telemetry.occupiedPallets}</strong>/{telemetry.totalCapacity.toLocaleString()} P
+                <strong className="text-sky-300">{totalOccupied}</strong> / {totalCapacity.toLocaleString()} P ({totalPct.toFixed(2)}%)
               </span>
-              <span className="text-slate-600">·</span>
-              <span className="text-emerald-400">+{telemetry.todayInScans} IN</span>
-              <span className="text-orange-400">-{telemetry.todayOutScans} OUT</span>
-              {telemetry.alertCount > 0 && (
-                <>
-                  <span className="text-slate-600">·</span>
-                  <span className="text-orange-300 font-bold">แจ้งเตือน {telemetry.alertCount}</span>
-                </>
-              )}
+              <span className="text-white/25">·</span>
+              <span className="text-emerald-300 font-bold">+{totalIn} IN</span>
+              <span className="text-orange-300 font-bold">-{totalOut} OUT</span>
             </div>
           )}
 
           <button
             type="button"
             onClick={onToggleOpen}
-            className="px-2.5 py-1 rounded-lg bg-[#09111E] hover:bg-[#12233E] border border-slate-700 hover:border-cyan-500/50 text-xs font-bold text-slate-200 flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
-            title={open ? 'พับแถบ HUD ด้านล่างเพื่อดู 3D เต็มจอ' : 'ขยายแถบ HUD KPI ด้านล่าง'}
+            className="px-3.5 py-1.5 rounded-xl hud-glass-pill text-xs sm:text-sm font-bold text-white flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
+            title={open ? (isEn ? 'Collapse bottom KPI bar' : 'พับแถบ KPI ด้านล่างเพื่อดู 3D เต็มจอ') : (isEn ? 'Expand bottom KPI bar' : 'ขยายแถบ KPI ด้านล่าง')}
           >
-            <Activity className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-            <span>{open ? 'พับ HUD' : 'แสดง KPI HUD'}</span>
-            {telemetry.alertCount > 0 && !open && (
-              <span className="px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-300 font-mono text-[10px]">
-                {telemetry.alertCount}
-              </span>
-            )}
+            <Activity className="w-4 h-4 text-sky-300 shrink-0" />
+            <span>{open ? (isEn ? 'Collapse HUD' : 'พับ HUD') : (isEn ? 'Show KPI HUD' : 'แสดง KPI HUD')}</span>
             {open ? (
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <ChevronDown className="w-4 h-4 text-slate-300 shrink-0" />
             ) : (
-              <ChevronUp className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <ChevronUp className="w-4 h-4 text-slate-300 shrink-0" />
             )}
           </button>
         </div>
       </div>
 
-      {/* Expandable 4-Column Horizontal Telemetry Body */}
+      {/* Expanded Body (~44% of app viewport on xl+): Responsive Grid (2-col+full table at lg, 3:6:3 at xl+) */}
       {open && (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 divide-y md:divide-y-0 xl:divide-x divide-slate-800/90 bg-[#09111E] xl:h-[228px]">
-          {/* Column 1: Campus Live Summary Metrics */}
-          <div className="p-2.5 flex flex-col justify-between gap-2 min-h-0">
-            <div className="flex items-center justify-between px-0.5 shrink-0">
-              <span className="text-[11px] font-bold text-slate-200 flex items-center gap-1.5">
-                <Activity className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                <span>สรุปสถานะคลังรวม</span>
-              </span>
-              <span className="text-[10px] font-mono text-slate-400 tabular-nums">
-                {telemetry.occupiedPallets} / {telemetry.totalCapacity.toLocaleString()} P
+        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-white/10 lg:max-h-[48vh] lg:overflow-y-auto xl:overflow-visible xl:h-[44vh] xl:min-h-[385px] xl:max-h-[500px]">
+          {/* SECTION 1: Oversized Full-Frame Campus Total Donut & KPI Stack */}
+          <div className="lg:col-span-1 xl:col-span-3 xl:order-1 p-3.5 2xl:p-5 flex flex-col justify-between gap-2.5 2xl:gap-3 min-h-0 min-w-0">
+            <div className="flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <PieChart className="w-4 h-4 2xl:w-5 2xl:h-5 text-sky-300 shrink-0" />
+                <span className="text-sm 2xl:text-lg font-extrabold text-white truncate tracking-tight">
+                  {isEn ? 'Total Capacity Overview' : 'ภาพรวมความจุคลัง'}
+                </span>
+              </div>
+              <span className="text-[11px] 2xl:text-sm font-semibold text-sky-300 shrink-0 whitespace-nowrap">
+                {isEn ? 'All Zones' : 'ทุกโซน'}
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 flex-1">
-              <div className="bg-[#0E1726] border border-slate-800/90 rounded-lg p-2 flex flex-col justify-between">
-                <div className="text-[10px] text-slate-400 flex items-center justify-between">
-                  <span>จำนวนชิ้นรวม</span>
-                  <Package className="w-3 h-3 text-cyan-400 shrink-0" />
-                </div>
-                <div className="text-base font-bold font-mono tabular-nums text-white leading-tight mt-1">
-                  {telemetry.totalUnits.toLocaleString()}
-                </div>
-                <div className="text-[10px] font-mono tabular-nums text-cyan-400">
-                  {telemetry.occupiedPallets} พาเลทใช้งาน
+            {/* Full-Height Responsive Donut + Stretched KPI Stack */}
+            <div className="flex items-stretch gap-3 2xl:gap-4 flex-1 min-h-0">
+              <div className="flex items-center justify-center shrink-0">
+                <div className="relative w-[104px] h-[104px] lg:w-[132px] lg:h-[132px] xl:w-[106px] xl:h-[106px] 2xl:w-[168px] 2xl:h-[168px] flex items-center justify-center">
+                  <svg viewBox="0 0 148 148" className="w-full h-full -rotate-90 drop-shadow-[0_0_16px_rgba(56,189,248,0.12)]">
+                    <circle
+                      cx="74"
+                      cy="74"
+                      r={radius}
+                      fill="none"
+                      stroke="rgba(255, 255, 255, 0.08)"
+                      strokeWidth="16"
+                    />
+                    {arcNormal > 0 && (
+                      <circle
+                        cx="74"
+                        cy="74"
+                        r={radius}
+                        fill="none"
+                        stroke="#38bdf8"
+                        strokeWidth="16"
+                        strokeDasharray={`${arcNormal} ${circumference}`}
+                        strokeDashoffset={0}
+                        strokeLinecap="butt"
+                      />
+                    )}
+                    {arcWarn > 0 && (
+                      <circle
+                        cx="74"
+                        cy="74"
+                        r={radius}
+                        fill="none"
+                        stroke="#fbbf24"
+                        strokeWidth="16"
+                        strokeDasharray={`${arcWarn} ${circumference}`}
+                        strokeDashoffset={-arcNormal}
+                        strokeLinecap="butt"
+                      />
+                    )}
+                    {arcOver > 0 && (
+                      <circle
+                        cx="74"
+                        cy="74"
+                        r={radius}
+                        fill="none"
+                        stroke="#f43f5e"
+                        strokeWidth="16"
+                        strokeDasharray={`${arcOver} ${circumference}`}
+                        strokeDashoffset={-(arcNormal + arcWarn)}
+                        strokeLinecap="butt"
+                      />
+                    )}
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                    <span className="text-xl lg:text-2xl xl:text-xl 2xl:text-[32px] font-black font-mono tabular-nums text-white leading-none tracking-tight">
+                      {totalPct.toFixed(2)}%
+                    </span>
+                    <span className="text-[11px] 2xl:text-sm font-bold text-sky-200 mt-1">{isEn ? 'Occupied' : 'ใช้งานรวม'}</span>
+                  </div>
                 </div>
               </div>
 
-              <div className="bg-[#0E1726] border border-slate-800/90 rounded-lg p-2 flex flex-col justify-between">
-                <div className="text-[10px] text-slate-400 flex items-center justify-between">
-                  <span>ความจุใช้งาน</span>
-                  <Layers className="w-3 h-3 text-sky-400 shrink-0" />
+              <div className="flex-1 min-w-0 flex flex-col justify-between gap-1.5 2xl:gap-2">
+                <div className="flex-1 hud-glass-card rounded-xl px-3 2xl:px-4 py-2 2xl:py-2.5 flex flex-col justify-center min-w-0 border border-sky-400/25">
+                  <div className="text-xs 2xl:text-sm font-extrabold text-slate-200 whitespace-nowrap truncate">{isEn ? 'Used Pallets' : 'พาเลทใช้งาน'}</div>
+                  <div className="text-base lg:text-lg xl:text-base 2xl:text-2xl font-black font-mono tabular-nums text-sky-300 mt-0.5 whitespace-nowrap">
+                    {totalOccupied.toLocaleString()}{' '}
+                    <span className="text-xs 2xl:text-base font-bold text-slate-300">/ {totalCapacity.toLocaleString()} P</span>
+                  </div>
                 </div>
-                <div className="text-base font-bold font-mono tabular-nums text-sky-300 leading-tight mt-1">
-                  {telemetry.occupancyPct}%
+                <div className="flex-1 hud-glass-card rounded-xl px-3 2xl:px-4 py-2 2xl:py-2.5 flex flex-col justify-center min-w-0 border border-emerald-400/25">
+                  <div className="text-xs 2xl:text-sm font-extrabold text-slate-200 whitespace-nowrap truncate">{isEn ? 'Available Slots' : 'ว่างพร้อมใช้'}</div>
+                  <div className="text-base lg:text-lg xl:text-base 2xl:text-2xl font-black font-mono tabular-nums text-emerald-300 mt-0.5 whitespace-nowrap">
+                    {totalEmpty.toLocaleString()} P
+                  </div>
                 </div>
-                <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
-                  <div
-                    className="h-full bg-gradient-to-r from-cyan-500 to-blue-500 transition-all duration-300"
-                    style={{ width: `${telemetry.occupancyPct}%` }}
-                  />
+                <div className="flex-1 hud-glass-card rounded-xl px-3 2xl:px-4 py-2 2xl:py-2.5 flex flex-col justify-center min-w-0 border border-white/20">
+                  <div className="text-xs 2xl:text-sm font-extrabold text-slate-200 whitespace-nowrap truncate">{isEn ? 'Total Units' : 'จำนวนชิ้นรวม'}</div>
+                  <div className="text-base lg:text-lg xl:text-base 2xl:text-2xl font-black font-mono tabular-nums text-white mt-0.5 whitespace-nowrap">
+                    {totalUnits.toLocaleString()} {isEn ? 'pcs' : 'ชิ้น'}
+                  </div>
                 </div>
               </div>
+            </div>
 
-              <div className="bg-[#0E1726] border border-slate-800/90 rounded-lg p-2 flex flex-col justify-between">
-                <div className="text-[10px] text-slate-400 flex items-center justify-between">
-                  <span>สแกนรับ-เบิก</span>
-                  <ArrowDownRight className="w-3 h-3 text-emerald-400 shrink-0" />
-                </div>
-                <div className="flex items-baseline gap-1.5 font-mono tabular-nums text-xs mt-1">
-                  <span className="text-emerald-400 font-bold">+{telemetry.todayInScans} IN</span>
-                  <span className="text-slate-600">/</span>
-                  <span className="text-orange-400 font-bold">-{telemetry.todayOutScans} OUT</span>
-                </div>
-                <div className="text-[10px] text-slate-500">บันทึกเคลื่อนย้ายจริง</div>
+            {/* Enlarged IN vs OUT Comparison Bar (Always Campus Total) */}
+            <div className="hud-glass-card rounded-xl px-3 2xl:px-3.5 py-2 2xl:py-2.5 shrink-0 space-y-1.5 2xl:space-y-2">
+              <div className="flex items-center justify-between gap-1 text-[11px] 2xl:text-sm font-mono tabular-nums font-bold whitespace-nowrap">
+                <span className="text-emerald-300 flex items-center gap-0.5">
+                  <ArrowDownRight className="w-3.5 h-3.5 2xl:w-4 2xl:h-4 shrink-0" /> +IN {totalIn}
+                </span>
+                <span className="text-slate-200 font-sans text-[11px] 2xl:text-sm font-semibold">
+                  {isEn ? 'Net' : 'สุทธิ'}{' '}
+                  <strong className="font-mono text-white text-xs 2xl:text-base">
+                    {netMovement >= 0 ? `+${netMovement}` : netMovement} P
+                  </strong>
+                </span>
+                <span className="text-orange-300 flex items-center gap-0.5">
+                  -OUT {totalOut} <ArrowUpRight className="w-3.5 h-3.5 2xl:w-4 2xl:h-4 shrink-0" />
+                </span>
               </div>
-
-              <div className="bg-[#0E1726] border border-slate-800/90 rounded-lg p-2 flex flex-col justify-between">
-                <div className="text-[10px] text-slate-400 flex items-center justify-between">
-                  <span>แจ้งเตือน Aging/Safety</span>
-                  <AlertTriangle
-                    className={`w-3 h-3 shrink-0 ${telemetry.alertCount > 0 ? 'text-orange-400' : 'text-emerald-400'}`}
-                  />
-                </div>
-                <div
-                  className={`text-base font-bold font-mono tabular-nums leading-tight mt-1 ${
-                    telemetry.alertCount > 0 ? 'text-orange-400' : 'text-emerald-400'
-                  }`}
-                >
-                  {telemetry.alertCount}
-                </div>
-                <div className="text-[10px] font-mono tabular-nums text-slate-400 truncate">
-                  Overdue {telemetry.agingCounts.OVERDUE} · Low {telemetry.lowSafetyCount}
-                </div>
+              <div className="w-full h-2.5 2xl:h-3 bg-white/[0.06] rounded-full overflow-hidden flex border border-white/15">
+                <div className="h-full bg-emerald-400 transition-all duration-300" style={{ width: `${inPct}%` }} />
+                <div className="h-full bg-orange-400 transition-all duration-300" style={{ width: `${outPct}%` }} />
               </div>
             </div>
           </div>
 
-          {/* Column 2: Zone Operational Status & Realtime Stacked Load Chart (5 Areas) */}
-          <div className="p-2.5 flex flex-col gap-1.5 min-h-0">
-            <div className="flex items-center justify-between px-0.5 shrink-0">
-              <span className="text-[11px] font-bold text-slate-200 flex items-center gap-1.5">
-                <BarChart3 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                <span>รายโซน &amp; โหลด 5 พื้นที่</span>
+          {/* SECTION 2: Large 6-Row Zone Summary Table + 24px Capacity Bars */}
+          <div className="lg:col-span-2 lg:order-3 xl:col-span-6 xl:order-2 p-3.5 2xl:p-5 flex flex-col gap-2.5 min-h-0 min-w-0 lg:border-t lg:border-white/10 xl:border-t-0">
+            <div className="flex items-center justify-between shrink-0 gap-2">
+              <span className="text-sm sm:text-base 2xl:text-lg font-extrabold text-white flex items-center gap-2 tracking-tight whitespace-nowrap">
+                <Table2 className="w-4 h-4 2xl:w-5 2xl:h-5 text-sky-300 shrink-0" />
+                <span>{isEn ? 'Zone Summary (5 Areas + Total)' : 'สรุปข้อมูลรายโซน (5 พื้นที่ + ยอดรวม)'}</span>
               </span>
               {selectedBuilding ? (
                 <button
                   type="button"
                   onClick={onResetView}
-                  className="text-[10px] text-cyan-400 hover:text-cyan-300 cursor-pointer whitespace-nowrap"
+                  className="text-xs 2xl:text-sm font-bold text-sky-300 hover:text-white cursor-pointer whitespace-nowrap transition-colors"
                 >
-                  ดูทั้งหมด
+                  {isEn ? 'View All Zones' : 'ดูภาพรวมทั้งหมด'}
                 </button>
               ) : (
-                <span className="text-[9px] font-mono text-slate-400">REALTIME</span>
+                <span className="text-xs 2xl:text-sm font-medium text-slate-300 whitespace-nowrap">
+                  {isEn ? 'Click row to zoom' : 'คลิกแถวเพื่อซูม'}
+                </span>
               )}
             </div>
 
-            <div className="flex-1 overflow-y-auto space-y-1 pr-0.5 custom-scrollbar min-h-0">
-              {telemetry.subZones.map(z => {
-                const isSelected = selectedBuilding === z.buildingKey;
-                const isHovered = hoveredBuilding === z.buildingKey;
-                const cap = Math.max(1, z.capacity);
-                const pNormal = (z.agingCounts.NORMAL / cap) * 100;
-                const pWarn = ((z.agingCounts.WARNING + z.agingCounts.URGENT) / cap) * 100;
-                const pOver = (z.agingCounts.OVERDUE / cap) * 100;
+            <div className="flex-1 overflow-auto rounded-2xl hud-glass-card custom-scrollbar min-h-0 flex flex-col">
+              <table className="w-full h-full text-left border-collapse hud-glass-table">
+                <thead className="sticky top-0 z-10 backdrop-blur-md">
+                  <tr>
+                    <th className="py-2 px-2.5 2xl:px-4">{isEn ? 'Zone / Area' : 'โซน / พื้นที่'}</th>
+                    <th className="py-2 px-2 2xl:px-3 text-right">{isEn ? 'Pallets' : 'พาเลท'}</th>
+                    <th className="py-2 px-2.5 2xl:px-4 w-[32%] 2xl:w-[41%]">{isEn ? 'Capacity Utilization' : 'อัตราความจุ'}</th>
+                    <th className="py-2 px-2 2xl:px-3 text-right">{isEn ? 'Units' : 'จำนวนชิ้น'}</th>
+                    <th className="py-2 px-2.5 2xl:px-4 text-center">{isEn ? 'Status' : 'สถานะ'}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {telemetry.subZones.map(z => {
+                    const isSelected = selectedBuilding === z.buildingKey;
+                    const isHovered = hoveredBuilding === z.buildingKey;
+                    const accentHex = buildingsMeta[z.buildingKey]?.accentHex || '#38bdf8';
 
-                const statusColor =
-                  z.status === 'ALERT'
-                    ? 'text-orange-300'
-                    : z.status === 'ACTIVE'
-                    ? 'text-cyan-300'
-                    : 'text-slate-400';
-
-                return (
-                  <button
-                    key={z.zoneKey}
-                    type="button"
-                    onClick={() => onSelectBuilding(z.buildingKey)}
-                    className={`w-full text-left px-2 py-1 rounded-lg border transition-colors cursor-pointer ${
-                      isSelected
-                        ? 'bg-[#12233E] border-cyan-400/70'
-                        : isHovered
-                        ? 'bg-[#101C32] border-slate-600'
-                        : 'bg-[#0E1726] border-slate-800/90 hover:border-slate-700'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2 text-[11px]">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        {z.status === 'ALERT' ? (
-                          <AlertTriangle className="w-3 h-3 text-orange-400 shrink-0" />
-                        ) : z.status === 'ACTIVE' ? (
-                          <CheckCircle2 className="w-3 h-3 text-cyan-400 shrink-0" />
-                        ) : (
-                          <Clock className="w-3 h-3 text-slate-500 shrink-0" />
-                        )}
-                        <span className="font-bold text-slate-100 truncate">{z.shortLabel}</span>
-                        <span className={`text-[9px] font-mono ${statusColor} shrink-0`}>{z.code}</span>
+                    return (
+                      <tr
+                        key={z.zoneKey}
+                        onClick={() => onSelectBuilding(z.buildingKey)}
+                        className={`cursor-pointer ${
+                          isSelected
+                            ? 'bg-sky-500/18'
+                            : isHovered
+                            ? 'bg-sky-400/12'
+                            : ''
+                        }`}
+                      >
+                        <td className="py-1.5 px-2.5 2xl:px-4">
+                          <div className="flex items-center gap-2 2xl:gap-3 min-w-0">
+                            <span
+                              className="w-3 h-3 2xl:w-3.5 2xl:h-3.5 rounded-xs shrink-0 shadow-[0_0_8px_rgba(255,255,255,0.2)]"
+                              style={{ backgroundColor: accentHex }}
+                            />
+                            <div className="flex flex-col leading-tight">
+                              <span className="text-sm 2xl:text-lg font-extrabold text-white whitespace-nowrap">
+                                {z.shortLabel}
+                              </span>
+                              <span className="text-[10px] 2xl:text-[11px] font-mono font-semibold text-sky-200/75 whitespace-nowrap">
+                                {z.code}
+                              </span>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-1.5 px-2 2xl:px-3 text-right font-mono tabular-nums whitespace-nowrap">
+                          <strong className="text-white text-base 2xl:text-xl font-black">{z.occupied}</strong>
+                          <span className="text-slate-300 text-xs 2xl:text-base font-semibold"> / {z.capacity} P</span>
+                        </td>
+                        <td className="py-1.5 px-2.5 2xl:px-4">
+                          <div className="flex items-center gap-2 2xl:gap-3">
+                            <div className="flex-1 h-5 2xl:h-6 bg-[#040811]/90 border border-white/15 rounded-full overflow-hidden p-[3px] shadow-inner min-w-[64px]">
+                              <div
+                                className={`h-full rounded-full transition-all duration-300 ${
+                                  z.status === 'ALERT'
+                                    ? 'bg-gradient-to-r from-amber-500 to-orange-300 shadow-[0_0_12px_rgba(251,146,60,0.45)]'
+                                    : 'bg-gradient-to-r from-sky-500 to-cyan-300 shadow-[0_0_12px_rgba(56,189,248,0.45)]'
+                                }`}
+                                style={{ width: `${Math.max(z.occupied > 0 ? 4 : 0, z.occupancyPct)}%` }}
+                              />
+                            </div>
+                            <span className="font-mono tabular-nums font-black text-sky-300 w-[56px] 2xl:w-[74px] text-right shrink-0 text-sm 2xl:text-lg">
+                              {z.occupancyPct.toFixed(2)}%
+                            </span>
+                          </div>
+                        </td>
+                        <td className="py-1.5 px-2 2xl:px-3 text-right font-mono tabular-nums text-white font-extrabold text-sm 2xl:text-lg whitespace-nowrap">
+                          {z.totalUnits.toLocaleString()}
+                        </td>
+                        <td className="py-1.5 px-2.5 2xl:px-4 text-center whitespace-nowrap">
+                          {z.status === 'ALERT' ? (
+                            <span className="text-xs 2xl:text-base font-extrabold text-amber-300">{isEn ? 'Alert' : 'แจ้งเตือน'}</span>
+                          ) : z.status === 'ACTIVE' ? (
+                            <span className="text-xs 2xl:text-base font-extrabold text-sky-300">{isEn ? 'Active' : 'ใช้งาน'}</span>
+                          ) : (
+                            <span className="text-xs 2xl:text-base font-bold text-slate-300">{isEn ? 'Ready' : 'พร้อมใช้'}</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                {/* Row 6: Grand Total Summary */}
+                <tfoot>
+                  <tr onClick={onResetView} className="cursor-pointer" title={isEn ? 'Click to reset overview' : 'คลิกเพื่อกลับภาพรวม'}>
+                    <td className="py-2 px-2.5 2xl:px-4">
+                      <div className="flex items-center gap-2 2xl:gap-3 min-w-0">
+                        <span className="w-3 h-3 2xl:w-3.5 2xl:h-3.5 rounded-xs shrink-0 bg-gradient-to-br from-white to-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.45)]" />
+                        <div className="flex flex-col leading-tight">
+                          <span className="text-sm 2xl:text-lg font-black text-sky-200 whitespace-nowrap">
+                            {isEn ? 'Grand Total' : 'ยอดรวมทั้งหมด'}
+                          </span>
+                          <span className="text-[10px] 2xl:text-[11px] font-mono font-semibold text-slate-300 whitespace-nowrap">
+                            {isEn ? '5 Main Zones' : 'รวม 5 พื้นที่'}
+                          </span>
+                        </div>
                       </div>
-                      <span className="font-mono tabular-nums text-[10px] text-slate-300 shrink-0">
-                        {z.occupied}/{z.capacity}P <strong className="text-cyan-300">{z.occupancyPct}%</strong>
+                    </td>
+                    <td className="py-2 px-2 2xl:px-3 text-right font-mono tabular-nums whitespace-nowrap">
+                      <strong className="text-sky-300 text-base 2xl:text-xl font-black">{totalOccupied.toLocaleString()}</strong>
+                      <span className="text-slate-200 text-xs 2xl:text-base font-semibold"> / {totalCapacity.toLocaleString()} P</span>
+                    </td>
+                    <td className="py-2 px-2.5 2xl:px-4">
+                      <div className="flex items-center gap-2 2xl:gap-3">
+                        <div className="flex-1 h-5 2xl:h-6 bg-[#040811]/90 border border-sky-400/35 rounded-full overflow-hidden p-[3px] shadow-inner min-w-[64px]">
+                          <div
+                            className="h-full rounded-full transition-all duration-300 bg-gradient-to-r from-sky-400 via-cyan-300 to-white shadow-[0_0_14px_rgba(125,211,252,0.55)]"
+                            style={{ width: `${Math.max(totalOccupied > 0 ? 4 : 0, totalPct)}%` }}
+                          />
+                        </div>
+                        <span className="font-mono tabular-nums font-black text-white w-[56px] 2xl:w-[74px] text-right shrink-0 text-sm 2xl:text-lg">
+                          {totalPct.toFixed(2)}%
+                        </span>
+                      </div>
+                    </td>
+                    <td className="py-2 px-2 2xl:px-3 text-right font-mono tabular-nums text-sky-200 font-black text-sm 2xl:text-lg whitespace-nowrap">
+                      {totalUnits.toLocaleString()}
+                    </td>
+                    <td className="py-2 px-2.5 2xl:px-4 text-center whitespace-nowrap">
+                      <span className="text-xs 2xl:text-base font-extrabold text-emerald-300 font-mono tabular-nums">
+                        {isEn ? `Free ${totalEmpty.toLocaleString()} P` : `ว่าง ${totalEmpty.toLocaleString()} P`}
                       </span>
-                    </div>
-
-                    {/* Stacked Aging Load Bar */}
-                    <div className="mt-1 w-full h-1.5 bg-slate-900 border border-slate-800 rounded-xs overflow-hidden flex">
-                      {pNormal > 0 && (
-                        <div
-                          className="h-full bg-sky-500"
-                          style={{ width: `${Math.max(2, pNormal)}%` }}
-                          title={`Normal: ${z.agingCounts.NORMAL} P`}
-                        />
-                      )}
-                      {pWarn > 0 && (
-                        <div
-                          className="h-full bg-amber-500"
-                          style={{ width: `${Math.max(2, pWarn)}%` }}
-                          title={`Warning/Urgent: ${z.agingCounts.WARNING + z.agingCounts.URGENT} P`}
-                        />
-                      )}
-                      {pOver > 0 && (
-                        <div
-                          className="h-full bg-red-500"
-                          style={{ width: `${Math.max(2, pOver)}%` }}
-                          title={`Overdue: ${z.agingCounts.OVERDUE} P`}
-                        />
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="pt-1 border-t border-slate-800/80 flex items-center justify-between text-[9px] text-slate-400 font-mono shrink-0">
-              <span className="flex items-center gap-1">
-                <span className="w-2 h-2 bg-sky-500 rounded-xs inline-block" /> ปกติ
-              </span>
-              <span className="flex items-center gap-1">
-                <span className="w-2 h-2 bg-amber-500 rounded-xs inline-block" /> เตือน/ด่วน
-              </span>
-              <span className="flex items-center gap-1">
-                <span className="w-2 h-2 bg-red-500 rounded-xs inline-block" /> เกินกำหนด
-              </span>
-              <span className="flex items-center gap-1">
-                <span className="w-2 h-2 bg-slate-800 border border-slate-700 rounded-xs inline-block" /> ว่าง
-              </span>
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
             </div>
           </div>
 
-          {/* Column 3: Aging Filter Legend + Zone Inspector & IN/OUT */}
-          <div className="p-2.5 flex flex-col justify-between gap-2 min-h-0">
-            {/* Aging Filter Strip */}
-            <div className="space-y-1.5 shrink-0">
-              <div className="flex items-center justify-between px-0.5">
-                <span className="text-[11px] font-bold text-slate-200">สีสถานะ Aging (คลิกกรอง 3D)</span>
+          {/* SECTION 3: Compact FIFO/Aging + Detailed 6-Status Color Guide + Location Rubber Cap Rules */}
+          <div className="lg:col-span-1 lg:order-2 xl:col-span-3 xl:order-3 p-3 2xl:p-4 flex flex-col justify-between gap-2 2xl:gap-2.5 min-h-0 min-w-0 xl:overflow-y-auto custom-scrollbar">
+            {/* 1. อายุสต็อก (FIFO / Aging) - แถวกะทัดรัด */}
+            <div className="shrink-0 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <Clock className="w-3.5 h-3.5 2xl:w-4 2xl:h-4 text-amber-300 shrink-0" />
+                  <span className="text-xs sm:text-sm 2xl:text-base font-extrabold text-white truncate tracking-tight">
+                    {isEn ? 'Stock Age (FIFO/Aging)' : 'อายุสต็อก (FIFO/เฝ้าระวัง)'}
+                  </span>
+                </div>
+                <span className="text-[11px] 2xl:text-xs font-mono font-bold text-rose-300 tabular-nums whitespace-nowrap shrink-0">
+                  {isEn ? `>${criticalDays}d: ${agingOverdueCount} P` : `เกิน ${criticalDays} วัน: ${agingOverdueCount} P`}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5 font-mono tabular-nums">
+                <div className="hud-glass-card rounded-lg px-2 py-1 2xl:py-1.5 border-emerald-400/35 flex items-center justify-between gap-1">
+                  <span className="text-[10px] 2xl:text-xs font-semibold text-slate-200 font-sans whitespace-nowrap">
+                    &le;{safeDaysMax}{isEn ? 'd' : 'ว.'}
+                  </span>
+                  <span className="text-sm 2xl:text-lg font-black text-emerald-300 leading-none">{agingSafeCount}</span>
+                </div>
+                <div className="hud-glass-card rounded-lg px-2 py-1 2xl:py-1.5 border-amber-400/35 flex items-center justify-between gap-1">
+                  <span className="text-[10px] 2xl:text-xs font-semibold text-slate-200 font-sans whitespace-nowrap">
+                    {warningDaysMin}-{criticalDays}{isEn ? 'd' : 'ว.'}
+                  </span>
+                  <span className="text-sm 2xl:text-lg font-black text-amber-300 leading-none">{agingWarningCount}</span>
+                </div>
+                <div className="hud-glass-card rounded-lg px-2 py-1 2xl:py-1.5 border-rose-400/40 flex items-center justify-between gap-1">
+                  <span className="text-[10px] 2xl:text-xs font-semibold text-slate-200 font-sans whitespace-nowrap">
+                    &gt;{criticalDays}{isEn ? 'd' : 'ว.'}
+                  </span>
+                  <span className="text-sm 2xl:text-lg font-black text-rose-300 leading-none">{agingOverdueCount}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* 2. สถานะสีพาเลท 6 ช่องพร้อมช่วงวันและคำแนะนำจัดการ */}
+            <div className="flex-1 flex flex-col justify-center gap-1.5 min-h-0">
+              <div className="flex items-center justify-between gap-2 shrink-0">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <Palette className="w-3.5 h-3.5 2xl:w-4 2xl:h-4 text-sky-300 shrink-0" />
+                  <span className="text-xs sm:text-sm 2xl:text-base font-extrabold text-white truncate tracking-tight">
+                    {isEn ? 'Pallet Color Guide' : 'สถานะสีพาเลท & คำแนะนำ'}
+                  </span>
+                </div>
                 {activeAgingFilter && (
                   <button
                     type="button"
                     onClick={() => onToggleAgingFilter(activeAgingFilter)}
-                    className="text-[10px] text-cyan-400 hover:text-cyan-300 cursor-pointer whitespace-nowrap"
+                    className="text-[11px] 2xl:text-xs font-bold text-sky-300 hover:text-white cursor-pointer whitespace-nowrap shrink-0 transition-colors"
                   >
-                    ล้างตัวกรอง
+                    {isEn ? 'Clear Filter' : 'ล้างตัวกรอง'}
                   </button>
                 )}
               </div>
 
-              <div className="grid grid-cols-4 gap-1">
-                {(
-                  [
-                    { tier: 'NORMAL' as AgingTier, range: `0-${thresholds.safeDaysMax}ว.` },
-                    { tier: 'WARNING' as AgingTier, range: `${thresholds.safeDaysMax + 1}-${thresholds.warningDaysMax}ว.` },
-                    { tier: 'URGENT' as AgingTier, range: `${thresholds.warningDaysMax + 1}-${thresholds.criticalDays - 1}ว.` },
-                    { tier: 'OVERDUE' as AgingTier, range: `>=${thresholds.criticalDays}ว.` },
-                  ] as const
-                ).map(({ tier, range }) => {
-                  const meta = AGING_TIER_META[tier];
-                  const count = telemetry.agingCounts[tier];
-                  const isActive = activeAgingFilter === tier;
+              <div className="grid grid-cols-2 gap-1.5 2xl:gap-2 min-h-0">
+                {colorGuideItems.map(item => {
+                  const isActive = item.tier && activeAgingFilter === item.tier;
+                  const innerContent = (
+                    <>
+                      <div className="flex items-center justify-between gap-1 w-full min-w-0">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className={`w-2.5 h-2.5 2xl:w-3 2xl:h-3 rounded-full shrink-0 ${item.dotClass}`} />
+                          <span className="text-xs 2xl:text-sm font-extrabold text-white truncate">
+                            {item.label}
+                          </span>
+                        </div>
+                        <span className="text-[10px] 2xl:text-[11px] font-mono tabular-nums font-bold text-sky-300 shrink-0 whitespace-nowrap">
+                          {item.rangeLabel}
+                        </span>
+                      </div>
+                      <span className="text-[10px] 2xl:text-[11px] text-slate-300 font-medium truncate w-full text-left leading-tight">
+                        {item.actionDesc}
+                      </span>
+                    </>
+                  );
+
+                  if (item.tier) {
+                    const tier = item.tier;
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => onToggleAgingFilter(tier)}
+                        className={`flex flex-col items-start justify-center gap-0.5 px-2.5 py-1.5 2xl:py-2 rounded-xl border transition-all cursor-pointer min-w-0 ${
+                          isActive
+                            ? 'bg-sky-500/25 border-sky-400 text-white shadow-[0_0_14px_rgba(56,189,248,0.22)]'
+                            : 'hud-glass-card text-white hover:border-sky-400/50'
+                        }`}
+                        title={isEn
+                          ? `Highlight ${item.label} (${item.rangeLabel}) · ${item.actionDesc}`
+                          : `คลิกเพื่อไฮไลต์สถานะ ${item.label} (${item.rangeLabel}) · ${item.actionDesc}`
+                        }
+                      >
+                        {innerContent}
+                      </button>
+                    );
+                  }
                   return (
-                    <button
-                      key={tier}
-                      type="button"
-                      onClick={() => onToggleAgingFilter(tier)}
-                      className={`px-1.5 py-1 rounded-lg border text-left transition-colors cursor-pointer ${
-                        isActive
-                          ? 'bg-[#14233C] border-cyan-400'
-                          : 'bg-[#0E1726] border-slate-800 hover:border-slate-700'
-                      }`}
-                      title={`คลิกเพื่อไฮไลต์พาเลทกลุ่ม ${meta.label} ในโมเดล 3D`}
+                    <div
+                      key={item.key}
+                      className="flex flex-col items-start justify-center gap-0.5 hud-glass-card px-2.5 py-1.5 2xl:py-2 rounded-xl text-white min-w-0"
                     >
-                      <div className="flex items-center gap-1 text-[10px] font-bold text-slate-200">
-                        <span className="w-2 h-2 rounded-xs shrink-0" style={{ backgroundColor: meta.hex }} />
-                        <span className="truncate">{meta.shortLabel}</span>
-                      </div>
-                      <div className="mt-0.5 flex items-baseline justify-between gap-1 font-mono tabular-nums">
-                        <span className="text-xs font-bold text-white">{count}P</span>
-                        <span className="text-[8px] text-slate-400 truncate">{range}</span>
-                      </div>
-                    </button>
+                      {innerContent}
+                    </div>
                   );
                 })}
               </div>
             </div>
 
-            {/* Zone Inspector & IN/OUT Throughput */}
-            <div className="bg-[#0E1726] border border-slate-800 rounded-lg p-2 flex-1 flex flex-col justify-between gap-1.5 min-h-0">
-              <div className="flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-[9px] font-mono text-cyan-400 uppercase leading-none">
-                    {focusKey ? 'Zone Inspector' : 'Campus Throughput'}
-                  </div>
-                  <div className="text-xs font-bold text-white truncate mt-0.5">
-                    {focusMeta ? focusMeta.name : 'ภาพรวมทุกโซน (A2 / A4 / A5 / CY3)'}
-                  </div>
+            {/* 3. กฎการใส่จุกยางตามพื้นที่จัดเก็บ (Location-based Rubber Cap Rules) */}
+            <div className="shrink-0 hud-glass-card rounded-xl overflow-hidden">
+              <div className="px-2.5 py-1 border-b border-white/10 flex items-center justify-between gap-2 bg-white/[0.02]">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <ShieldCheck className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                  <span className="text-[11px] 2xl:text-xs font-extrabold text-white truncate">
+                    {isEn ? 'Rubber Cap Rules' : 'กฎใส่จุกยาง (Rubber Cap)'}
+                  </span>
                 </div>
-
-                {focusKey ? (
-                  <button
-                    type="button"
-                    onClick={() => onNavigateBuilding(focusKey)}
-                    className="px-2 py-1 bg-cyan-600 hover:bg-cyan-500 text-white rounded-md text-[10px] font-bold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                  >
-                    <span>เข้าหน้าโซน {focusKey}</span>
-                    <ExternalLink className="w-3 h-3 shrink-0" />
-                  </button>
-                ) : null}
+                <span className="text-[10px] 2xl:text-[11px] font-mono tabular-nums font-bold text-sky-300 whitespace-nowrap shrink-0">
+                  {isEn ? `${dueDay}-Day Cycle` : `รอบ ${dueDay} วัน`}
+                </span>
               </div>
-
-              {focusBuilding && (
-                <div className="grid grid-cols-3 gap-1 text-center font-mono tabular-nums text-[10px]">
-                  <div className="bg-[#09111E] border border-slate-800 rounded px-1.5 py-0.5">
-                    <span className="text-[9px] text-slate-400 font-sans mr-1">พาเลท</span>
-                    <strong className="text-cyan-300">
-                      {focusBuilding.occupied}/{focusBuilding.total}
-                    </strong>
+              <div className="grid grid-cols-2 divide-x divide-white/10">
+                <div className="px-2.5 py-1.5 flex flex-col justify-center min-w-0">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[10px] 2xl:text-xs font-extrabold text-amber-300 truncate">
+                      {isEn ? 'Mandatory' : 'บังคับทันที'}
+                    </span>
+                    <span className="text-[10px] 2xl:text-[11px] font-mono font-black text-amber-200 shrink-0">
+                      Day 0+
+                    </span>
                   </div>
-                  <div className="bg-[#09111E] border border-slate-800 rounded px-1.5 py-0.5">
-                    <span className="text-[9px] text-slate-400 font-sans mr-1">ชิ้น</span>
-                    <strong className="text-white">{focusBuilding.totalUnits.toLocaleString()}</strong>
+                  <div className="text-[11px] 2xl:text-xs font-bold text-white truncate mt-0.5">
+                    {isEn ? 'CY3 · A5 Tent 1-4' : 'CY3 · A5 เต็นท์ 1-4'}
                   </div>
-                  <div className="bg-[#09111E] border border-slate-800 rounded px-1.5 py-0.5">
-                    <span className="text-[9px] text-slate-400 font-sans mr-1">ค้าง</span>
-                    <strong className={focusBuilding.overdueCount > 0 ? 'text-red-400' : 'text-emerald-400'}>
-                      {focusBuilding.overdueCount}P
-                    </strong>
+                  <div className="text-[10px] text-slate-300 truncate leading-tight">
+                    {isEn ? 'Outdoor: cap from Day 0' : 'นอกอาคาร ใส่ตั้งแต่วันแรก'}
                   </div>
                 </div>
-              )}
-
-              <div className="space-y-1">
-                <div className="flex items-center justify-between text-[10px] font-mono tabular-nums">
-                  <span className="text-emerald-400 flex items-center gap-0.5">
-                    <ArrowDownRight className="w-3 h-3" /> IN {displayIn}
-                  </span>
-                  <span className="text-slate-400 font-sans text-[9px]">รับเข้า / เบิกออก</span>
-                  <span className="text-orange-400 flex items-center gap-0.5">
-                    OUT {displayOut} <ArrowUpRight className="w-3 h-3" />
-                  </span>
-                </div>
-                <div className="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden flex border border-slate-800">
-                  <div className="h-full bg-emerald-500" style={{ width: `${inPct}%` }} />
-                  <div className="h-full bg-orange-500" style={{ width: `${outPct}%` }} />
+                <div className="px-2.5 py-1.5 flex flex-col justify-center min-w-0">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[10px] 2xl:text-xs font-extrabold text-sky-300 truncate">
+                      {isEn ? 'Indoor Grace' : 'อนุโลมในอาคาร'}
+                    </span>
+                    <span className="text-[10px] 2xl:text-[11px] font-mono font-black text-emerald-300 shrink-0">
+                      &gt;{indoorRubberCapDays}{isEn ? 'd' : ' วัน'}
+                    </span>
+                  </div>
+                  <div className="text-[11px] 2xl:text-xs font-bold text-white truncate mt-0.5">
+                    {isEn ? 'A2 · A4 Floor/Rack' : 'A2 · A4 พื้น/แร็ค'}
+                  </div>
+                  <div className="text-[10px] text-slate-300 truncate leading-tight">
+                    {isEn ? `Cap if >${indoorRubberCapDays}d` : `ไม่ใส่ เว้นเกิน ${indoorRubberCapDays} วัน`}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-
-          {/* Column 4: Real-time Alerts Feed */}
-          <div className="p-2.5 flex flex-col gap-1.5 min-h-0">
-            <div className="flex items-center justify-between px-0.5 shrink-0">
-              <span className="text-[11px] font-bold text-slate-200 flex items-center gap-1.5">
-                <ShieldAlert className="w-3.5 h-3.5 text-orange-400 shrink-0" />
-                <span>แจ้งเตือนเรียลไทม์ ({telemetry.alerts.length})</span>
-              </span>
-              <span className="text-[10px] font-mono text-orange-400 whitespace-nowrap">คลิกเพื่อซูมโซน</span>
-            </div>
-
-            {telemetry.alerts.length === 0 ? (
-              <div className="flex-1 bg-[#0E1726] border border-slate-800 rounded-lg p-3 flex flex-col items-center justify-center text-center gap-1">
-                <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-                <div className="text-xs font-bold text-emerald-300">ทุกโซนอยู่ในเกณฑ์ปลอดภัย</div>
-                <div className="text-[10px] text-slate-400">
-                  ไม่พบพาเลทค้าง Aging หรือ Safety Stock ต่ำกว่าเกณฑ์
-                </div>
-              </div>
-            ) : (
-              <div className="flex-1 overflow-y-auto space-y-1 pr-0.5 custom-scrollbar min-h-0">
-                {telemetry.alerts.slice(0, 18).map(al => {
-                  const meta = AGING_TIER_META[al.tier];
-                  return (
-                    <button
-                      key={al.id}
-                      type="button"
-                      onClick={() => onFocusAlert(al)}
-                      className="w-full text-left px-2 py-1.5 rounded-lg bg-[#0E1726] hover:bg-[#132038] border border-slate-800 hover:border-orange-500/50 transition-colors cursor-pointer space-y-0.5"
-                    >
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span className="text-[11px] font-mono font-bold text-cyan-300 truncate">
-                          {al.locatorCode}
-                        </span>
-                        <span
-                          className={`px-1.5 py-0.5 rounded border text-[9px] font-mono font-bold shrink-0 ${meta.pillClass}`}
-                        >
-                          {al.buildingKey} · {meta.badgeText}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between text-[10px]">
-                        <span className="text-slate-200 font-medium truncate pr-2">
-                          {al.modelHE} <span className="text-orange-300">({al.reason})</span>
-                        </span>
-                        <span className="font-mono tabular-nums text-slate-300 shrink-0 flex items-center gap-1">
-                          {al.quantity} ชิ้น
-                          <ArrowRight className="w-2.5 h-2.5 text-slate-400" />
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
           </div>
         </div>
       )}

@@ -6,6 +6,7 @@ import { createRackBayNeonHighlight } from './neonEdgeHighlight';
 import { isA2InventoryItem } from '../../utils/zoneKpiHelper';
 import { CameraControlOverlay } from './CameraControlOverlay';
 import { ZoneSlotHoverCard, ZoneSlotHoverData } from './ZoneSlotHoverCard';
+import { useTranslation } from '../../i18n/i18nContext';
 
 interface A2FlowRail3DViewProps {
   items: InventoryItem[];
@@ -35,6 +36,12 @@ export const A2FlowRail3DView: React.FC<A2FlowRail3DViewProps> = ({
   onDoubleClickSlot,
   onOpenScanner
 }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
+  const isEnRef = useRef(isEn);
+  isEnRef.current = isEn;
+  const decalUpdatersRef = useRef<((en: boolean) => void)[]>([]);
+
   const mountRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
@@ -276,7 +283,7 @@ export const A2FlowRail3DView: React.FC<A2FlowRail3DViewProps> = ({
       return tex;
     };
 
-    const createFloorDecalTexture = (railNum: number, side: 'OUTFEED' | 'INFEED') => {
+    const createFloorDecalTexture = (railNum: number, side: 'OUTFEED' | 'INFEED', en: boolean) => {
       const canvas = document.createElement('canvas');
       canvas.width = 512;
       canvas.height = 256;
@@ -285,7 +292,9 @@ export const A2FlowRail3DView: React.FC<A2FlowRail3DViewProps> = ({
         const isOutfeed = side === 'OUTFEED';
         const mainColor = isOutfeed ? '#f59e0b' : '#10b981';
         const textLabel = `R${String(railNum).padStart(2, '0')}`;
-        const subLabel = isOutfeed ? 'OUT (หน้าไลน์ HE)' : 'IN (จุดรับเข้า)';
+        const subLabel = isOutfeed
+          ? (en ? 'OUT (HE Line Side)' : 'OUT (หน้าไลน์ HE)')
+          : (en ? 'IN (Infeed Dock)' : 'IN (จุดรับเข้า)');
 
         ctx.fillStyle = mainColor;
         ctx.fillRect(0, 0, 512, 256);
@@ -389,27 +398,37 @@ export const A2FlowRail3DView: React.FC<A2FlowRail3DViewProps> = ({
     outfeedZone.position.set(-12.4, 0.01, 0);
     floorDecoGroup.add(outfeedZone);
 
-    // Clear palletNodesRef for fresh setup
+    // Clear palletNodesRef & decalUpdatersRef for fresh setup
     palletNodesRef.current.clear();
+    decalUpdatersRef.current = [];
 
     for (let r = 1; r <= 13; r++) {
       const zPos = (7 - r) * RAIL_SPACING_Z;
       const rLabel = `R${String(r).padStart(2, '0')}`;
 
       // Outfeed / Infeed floor decals
-      const outfeedDecalMat = new THREE.MeshBasicMaterial({ map: createFloorDecalTexture(r, 'OUTFEED'), side: THREE.DoubleSide });
+      const outfeedDecalMat = new THREE.MeshBasicMaterial({ map: createFloorDecalTexture(r, 'OUTFEED', isEnRef.current), side: THREE.DoubleSide });
       const outfeedFloorDecal = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.4), outfeedDecalMat);
       outfeedFloorDecal.position.set(-12.4, 0.028, zPos);
       outfeedFloorDecal.rotation.x = -Math.PI / 2;
       outfeedFloorDecal.rotation.z = -Math.PI / 2;
       floorDecoGroup.add(outfeedFloorDecal);
 
-      const infeedDecalMat = new THREE.MeshBasicMaterial({ map: createFloorDecalTexture(r, 'INFEED'), side: THREE.DoubleSide });
+      const infeedDecalMat = new THREE.MeshBasicMaterial({ map: createFloorDecalTexture(r, 'INFEED', isEnRef.current), side: THREE.DoubleSide });
       const infeedFloorDecal = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.4), infeedDecalMat);
       infeedFloorDecal.position.set(12.4, 0.028, zPos);
       infeedFloorDecal.rotation.x = -Math.PI / 2;
       infeedFloorDecal.rotation.z = Math.PI / 2;
       floorDecoGroup.add(infeedFloorDecal);
+
+      decalUpdatersRef.current.push((en: boolean) => {
+        if (outfeedDecalMat.map) outfeedDecalMat.map.dispose();
+        outfeedDecalMat.map = createFloorDecalTexture(r, 'OUTFEED', en);
+        outfeedDecalMat.needsUpdate = true;
+        if (infeedDecalMat.map) infeedDecalMat.map.dispose();
+        infeedDecalMat.map = createFloorDecalTexture(r, 'INFEED', en);
+        infeedDecalMat.needsUpdate = true;
+      });
 
       // Sign mounts
       const outfeedMountPostL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.95, 0.06), railSteelBlue);
@@ -642,15 +661,16 @@ export const A2FlowRail3DView: React.FC<A2FlowRail3DViewProps> = ({
           const posStr = String(hitNode.pos).padStart(2, '0');
           const canonicalLocator = `DA2D-1-R${railStr}-${posStr}`;
 
+          const en = isEnRef.current;
           setHoveredInfo({
-            zoneLabel: `รางเลื่อน A2 (รางที่ ${hitNode.rail})`,
+            zoneLabel: en ? `A2 Flow Rail (Rail ${hitNode.rail})` : `รางเลื่อน A2 (รางที่ ${hitNode.rail})`,
             locator: canonicalLocator,
             positionLabel:
               hitNode.pos === 1
-                ? `ราง R${railStr} · ช่อง 01 (หน้าไลน์ Outfeed)`
+                ? (en ? `Rail R${railStr} · Slot 01 (Outfeed Line Side)` : `ราง R${railStr} · ช่อง 01 (หน้าไลน์ Outfeed)`)
                 : hitNode.pos === 8
-                ? `ราง R${railStr} · ช่อง 08 (จุดรับเข้า Infeed)`
-                : `ราง R${railStr} · ช่อง ${posStr} (FIFO)`,
+                ? (en ? `Rail R${railStr} · Slot 08 (Infeed Dock)` : `ราง R${railStr} · ช่อง 08 (จุดรับเข้า Infeed)`)
+                : (en ? `Rail R${railStr} · Slot ${posStr} (FIFO)` : `ราง R${railStr} · ช่อง ${posStr} (FIFO)`),
             statusMode,
             item: hitNode.item,
           });
@@ -744,12 +764,17 @@ export const A2FlowRail3DView: React.FC<A2FlowRail3DViewProps> = ({
       renderer.dispose();
       palletNodesRef.current.clear();
       container.innerHTML = '';
+      decalUpdatersRef.current = [];
       rendererRef.current = null;
       sceneRef.current = null;
       cameraRef.current = null;
       controlsRef.current = null;
     };
   }, []); // Run ONCE on mount
+
+  useEffect(() => {
+    decalUpdatersRef.current.forEach(fn => fn(isEn));
+  }, [isEn]);
 
   // =========================================================================
   // 2. FAST MATERIAL & HIGHLIGHT UPDATES WHEN items OR searchQuery CHANGES
@@ -843,9 +868,9 @@ export const A2FlowRail3DView: React.FC<A2FlowRail3DViewProps> = ({
         onPreset={(presetKey) => setCameraView(presetKey as any)}
         activePreset={cameraFocus}
         presets={[
-          { key: 'OVERVIEW', label: 'ภาพรวม 45°' },
-          { key: 'TOP', label: 'แปลนบน 85°' },
-          { key: 'OUTFEED', label: 'หน้าไลน์' }
+          { key: 'OVERVIEW', label: isEn ? 'Overview 45°' : 'ภาพรวม 45°' },
+          { key: 'TOP', label: isEn ? 'Top 85°' : 'แปลนบน 85°' },
+          { key: 'OUTFEED', label: isEn ? 'Line Side' : 'หน้าไลน์' }
         ]}
       />
 

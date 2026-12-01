@@ -15,6 +15,7 @@ import {
   ArrowUpRight,
   Sparkles
 } from 'lucide-react';
+import { useTranslation } from '../i18n/i18nContext';
 
 export interface GlobalSearchZoneLookupProps {
   items: InventoryItem[];
@@ -28,13 +29,13 @@ export interface GlobalSearchZoneLookupProps {
   className?: string;
 }
 
-export const getZoneMeta = (zoneStr: string) => {
+export const getZoneMeta = (zoneStr: string, isEn = false) => {
   const z = String(zoneStr || '').toUpperCase();
   if (['B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'].includes(z)) {
     return {
       facilityCode: 'A4',
-      facilityName: 'โรงงาน A4 (แร็ค 680P)',
-      storageType: 'แร็ค 4 ชั้น (Selective Rack)',
+      facilityName: isEn ? 'Plant A4 (Rack 680P)' : 'โรงงาน A4 (แร็ค 680P)',
+      storageType: isEn ? '4-Tier Selective Rack' : 'แร็ค 4 ชั้น (Selective Rack)',
       targetTab: 'a4_rack',
       campusTarget: 'A4_RACK' as const,
       colorBg: 'bg-blue-500/10 text-blue-400 border-blue-500/30',
@@ -44,8 +45,8 @@ export const getZoneMeta = (zoneStr: string) => {
   if (z.startsWith('FL-') || z.startsWith('X') || z === 'A' || z.includes('FLOOR') || z.includes('DA4D-1')) {
     return {
       facilityCode: 'A4',
-      facilityName: 'โรงงาน A4 (วางพื้น 432P)',
-      storageType: 'พาเลทวางพื้น (Floor Staging DA4D-1)',
+      facilityName: isEn ? 'Plant A4 (Floor 432P)' : 'โรงงาน A4 (วางพื้น 432P)',
+      storageType: isEn ? 'Floor Staging (DA4D-1)' : 'พาเลทวางพื้น (Floor Staging DA4D-1)',
       targetTab: 'a4_floor',
       campusTarget: 'A4_FLOOR' as const,
       colorBg: 'bg-amber-500/10 text-amber-400 border-amber-500/30',
@@ -55,8 +56,8 @@ export const getZoneMeta = (zoneStr: string) => {
   if (z.startsWith('FR') || z.startsWith('R')) {
     return {
       facilityCode: 'A2',
-      facilityName: 'โรงงาน A2',
-      storageType: 'รางเลื่อนส่งตรง (Flow Rail)',
+      facilityName: isEn ? 'Plant A2' : 'โรงงาน A2',
+      storageType: isEn ? 'FIFO Flow Rail' : 'รางเลื่อนส่งตรง (Flow Rail)',
       targetTab: 'flow_floor',
       campusTarget: 'A2_RAIL' as const,
       colorBg: 'bg-purple-500/10 text-purple-400 border-purple-500/30',
@@ -67,8 +68,8 @@ export const getZoneMeta = (zoneStr: string) => {
     const tentNum = parseInt(z.replace(/\D/g, '') || '1', 10);
     return {
       facilityCode: 'A5',
-      facilityName: `ลานเต็นท์ A5 (เต็นท์ ${tentNum})`,
-      storageType: 'ลานจัดเก็บเต็นท์ (Tent Staging)',
+      facilityName: isEn ? `A5 Canopy (Tent ${tentNum})` : `ลานเต็นท์ A5 (เต็นท์ ${tentNum})`,
+      storageType: isEn ? 'Tent Staging Yard' : 'ลานจัดเก็บเต็นท์ (Tent Staging)',
       targetTab: 'tent_layout',
       campusTarget: 'A5_TENT' as const,
       tentNum,
@@ -79,8 +80,8 @@ export const getZoneMeta = (zoneStr: string) => {
   if (z.startsWith('CY3') || z.startsWith('DY3T')) {
     return {
       facilityCode: 'CY3',
-      facilityName: 'เต็นท์ CY3 (4-Floor Rack)',
-      storageType: 'แร็ค 4 ชั้น (4-Floor Rack)',
+      facilityName: isEn ? 'CY3 Yard (4-Tier Rack)' : 'เต็นท์ CY3 (4-Floor Rack)',
+      storageType: isEn ? '4-Tier Outdoor Rack' : 'แร็ค 4 ชั้น (4-Floor Rack)',
       targetTab: 'cy3_layout',
       campusTarget: 'CY3_TENT' as const,
       colorBg: 'bg-teal-500/10 text-teal-400 border-teal-500/30',
@@ -89,7 +90,7 @@ export const getZoneMeta = (zoneStr: string) => {
   }
   return {
     facilityCode: 'WMS',
-    facilityName: 'คลังสินค้า',
+    facilityName: isEn ? 'Warehouse' : 'คลังสินค้า',
     storageType: `Zone ${zoneStr}`,
     targetTab: 'layout',
     campusTarget: 'A4_RACK' as const,
@@ -162,9 +163,14 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
   onSelectTab,
   onOpenScanForLevel,
   onOpen3DForLocator,
-  placeholder = 'ค้นหา Part No. / Model (ดูว่าเก็บที่ไหน เท่าไหร่บ้าง)...',
+  placeholder,
   className = '',
 }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
+  const resolvedPlaceholder = placeholder || (isEn
+    ? 'Search Part No. / Model (check zones & qty)...'
+    : 'ค้นหา Part No. / Model (ดูว่าเก็บที่ไหน เท่าไหร่บ้าง)...');
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -245,7 +251,7 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
       }
 
       const zones = Array.from(zoneMap.entries()).map(([zone, zItems]) => {
-        const meta = getZoneMeta(zone);
+        const meta = getZoneMeta(zone, isEn);
         const zQty = zItems.reduce((sum, i) => sum + (i.quantity || 0), 0);
         const zPallets = zItems.reduce((sum, i) => {
           const std = i.stdQtyPerPallet || 80;
@@ -287,7 +293,7 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
     results.sort((a, b) => b.totalQuantity - a.totalQuantity);
 
     return results;
-  }, [items, searchQuery]);
+  }, [items, searchQuery, isEn]);
 
   const totalMatchedUnits = useMemo(() => {
     return searchDistribution.reduce((sum, p) => sum + p.totalQuantity, 0);
@@ -325,7 +331,7 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
             onSearchChange(e.target.value);
             setIsOpen(true);
           }}
-          placeholder={placeholder}
+          placeholder={resolvedPlaceholder}
           className="w-full h-7 sm:h-7.5 bg-slate-950/80 hover:bg-slate-950 text-white placeholder-slate-400 border border-slate-700/80 hover:border-slate-600 focus:border-blue-500 rounded-lg pl-8 pr-16 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 transition-all font-medium shadow-inner"
         />
 
@@ -339,7 +345,7 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
                 inputRef.current?.focus();
               }}
               className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-              title="ล้างคำค้นหา"
+              title={isEn ? 'Clear search' : 'ล้างคำค้นหา'}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -366,7 +372,7 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
               <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
               <div className="truncate">
                 <span className="font-bold text-slate-200">
-                  พิกัดจัดเก็บ Part No.:{' '}
+                  {isEn ? 'Part No. Locations:' : 'พิกัดจัดเก็บ Part No.:'}{' '}
                 </span>
                 <span className="font-mono font-black text-amber-300">
                   "{searchQuery}"
@@ -377,10 +383,12 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
             <div className="flex items-center space-x-2 shrink-0 text-[11px]">
               {searchDistribution.length > 0 ? (
                 <span className="text-emerald-400 font-bold">
-                  พบ {searchDistribution.length} Part No. ({totalMatchedUnits.toLocaleString()} ชิ้น)
+                  {isEn
+                    ? `Found ${searchDistribution.length} Part No. (${totalMatchedUnits.toLocaleString()} pcs)`
+                    : `พบ ${searchDistribution.length} Part No. (${totalMatchedUnits.toLocaleString()} ชิ้น)`}
                 </span>
               ) : (
-                <span className="text-slate-400">ไม่พบข้อมูล</span>
+                <span className="text-slate-400">{isEn ? 'No data found' : 'ไม่พบข้อมูล'}</span>
               )}
               <button
                 onClick={() => setIsOpen(false)}
@@ -411,35 +419,35 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
                         </span>
                       </div>
                       <div className="text-[10px] text-slate-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                        <span>เก็บใน <strong>{part.distinctZoneCount}</strong> โซน</span>
+                        <span>{isEn ? <>Stored in <strong>{part.distinctZoneCount}</strong> zones</> : <>เก็บใน <strong>{part.distinctZoneCount}</strong> โซน</>}</span>
                         <span>•</span>
-                        <span>รวม <strong>{part.locationCount}</strong> ตำแหน่งพิกัด</span>
+                        <span>{isEn ? <>Total <strong>{part.locationCount}</strong> locators</> : <>รวม <strong>{part.locationCount}</strong> ตำแหน่งพิกัด</>}</span>
                       </div>
                     </div>
 
                     {/* Overall Units & Action Button */}
                     <div className="text-right shrink-0">
                       <div className="font-mono font-black text-emerald-400 text-sm">
-                        {part.totalQuantity.toLocaleString()} ชิ้น
+                        {part.totalQuantity.toLocaleString()} {isEn ? 'pcs' : 'ชิ้น'}
                       </div>
                       <div className="text-[10px] font-mono text-slate-400">
-                        {part.totalPallets} พาเลท
+                        {part.totalPallets} {isEn ? 'pallets' : 'พาเลท'}
                       </div>
                     </div>
                   </div>
 
-                  {/* Zone-by-Zone Breakdown (บอกว่า Part no นี้ เก็บไว้ที่โซนไหนบ้าง เท่าไหร่บ้าง) */}
+                  {/* Zone-by-Zone Breakdown */}
                   <div className="space-y-1.5 pt-1">
                     <div className="text-[10px] uppercase tracking-wider font-bold text-slate-400 flex items-center justify-between">
                       <span className="flex items-center gap-1">
                         <MapPin className="w-3 h-3 text-blue-400" />
-                        <span>การกระจายตามโซนจัดเก็บ (Stored in Zones):</span>
+                        <span>{isEn ? 'Zone Distribution:' : 'การกระจายตามโซนจัดเก็บ:'}</span>
                       </span>
                       <button
                         onClick={() => handleOpenInventoryWithFilter(part.modelHE)}
                         className="text-blue-400 hover:text-blue-300 font-semibold inline-flex items-center gap-0.5 text-[10px]"
                       >
-                        <span>ดูในตารางสต็อก</span>
+                        <span>{isEn ? 'View Stock Table' : 'ดูในตารางสต็อก'}</span>
                         <ArrowRight className="w-3 h-3" />
                       </button>
                     </div>
@@ -460,7 +468,7 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
                               </span>
                             </div>
                             <span className="font-mono font-black text-xs text-white shrink-0">
-                              {zInfo.quantity.toLocaleString()} ชิ้น
+                              {zInfo.quantity.toLocaleString()} {isEn ? 'pcs' : 'ชิ้น'}
                             </span>
                           </div>
 
@@ -471,9 +479,9 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
                             <button
                               onClick={() => handleSelectZoneTarget(zInfo.campusTarget, zInfo.tentNum)}
                               className="text-white hover:underline font-bold text-[10px] inline-flex items-center gap-0.5 shrink-0 ml-1"
-                              title={`เปิดผัง ${zInfo.facilityName}`}
+                              title={isEn ? `Open ${zInfo.facilityName}` : `เปิดผัง ${zInfo.facilityName}`}
                             >
-                              <span>เปิดผัง</span>
+                              <span>{isEn ? 'Open Map' : 'เปิดผัง'}</span>
                               <ChevronRight className="w-3 h-3" />
                             </button>
                           </div>
@@ -491,7 +499,7 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
                                   }
                                 }}
                                 className="px-1.5 py-0.5 rounded bg-slate-900/90 hover:bg-slate-800 text-[9.5px] font-mono text-slate-300 hover:text-white border border-slate-700 inline-flex items-center gap-1 transition-colors"
-                                title={`คลิกเพื่อดูพิกัด ${it.locatorCode} (${it.quantity} ชิ้น)`}
+                                title={isEn ? `View ${it.locatorCode} (${it.quantity} pcs)` : `คลิกเพื่อดูพิกัด ${it.locatorCode} (${it.quantity} ชิ้น)`}
                               >
                                 <span className="text-amber-300 font-bold">
                                   {it.zone}{it.bayNumber}-L{it.level}
@@ -501,7 +509,7 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
                             ))}
                             {zInfo.items.length > 4 && (
                               <span className="text-[9px] text-slate-400 self-center">
-                                + อีก {zInfo.items.length - 4} ช่อง
+                                {isEn ? `+${zInfo.items.length - 4} more` : `+ อีก ${zInfo.items.length - 4} ช่อง`}
                               </span>
                             )}
                           </div>
@@ -515,10 +523,14 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
               <div className="py-8 text-center text-slate-400 space-y-2">
                 <Package className="w-8 h-8 text-slate-600 mx-auto" />
                 <div className="text-xs">
-                  ไม่พบ Part No. หรือตำแหน่งจัดเก็บที่ตรงกับ "{searchQuery}"
+                  {isEn
+                    ? `No Part No. or locator found matching "${searchQuery}"`
+                    : `ไม่พบ Part No. หรือตำแหน่งจัดเก็บที่ตรงกับ "${searchQuery}"`}
                 </div>
                 <div className="text-[10px] text-slate-500">
-                  ลองค้นหาด้วยรหัส Model เช่น "ADL", "749", "ACG", หรือชื่อ เช่น "HEATER", "BASE"
+                  {isEn
+                    ? 'Try searching by Model code (e.g. "ADL", "749", "ACG") or Tool name'
+                    : 'ลองค้นหาด้วยรหัส Model เช่น "ADL", "749", "ACG", หรือชื่อ เช่น "HEATER", "BASE"'}
                 </div>
               </div>
             )}
@@ -527,7 +539,11 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
           {/* Footer Shortcuts */}
           <div className="px-3.5 py-2 bg-slate-950 border-t border-slate-800 text-[10px] text-slate-400 flex items-center justify-between">
             <span className="flex items-center gap-1">
-              <span>💡 แตะปุ่ม <strong>"เปิดผัง"</strong> เพื่อข้ามไปยังแผนผังตำแหน่งนั้นได้ทันที</span>
+              <span>
+                {isEn
+                  ? <>Tap <strong>"Open Map"</strong> to jump directly to that zone layout</>
+                  : <>แตะปุ่ม <strong>"เปิดผัง"</strong> เพื่อข้ามไปยังแผนผังตำแหน่งนั้นได้ทันที</>}
+              </span>
             </span>
             <button
               onClick={() => {
@@ -536,7 +552,7 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
               }}
               className="text-blue-400 hover:underline font-bold inline-flex items-center gap-1"
             >
-              <span>ดูในตารางสต็อกแบบเต็ม</span>
+              <span>{isEn ? 'Full Stock Table' : 'ดูในตารางสต็อกแบบเต็ม'}</span>
               <ExternalLink className="w-3 h-3" />
             </button>
           </div>

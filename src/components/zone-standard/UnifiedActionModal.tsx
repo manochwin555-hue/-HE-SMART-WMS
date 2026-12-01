@@ -18,7 +18,8 @@ import {
   Barcode
 } from 'lucide-react';
 import { InventoryItem, MovementType, ShelfLevel, StorageZone } from '../../types';
-import { getAgingCategory, AGING_STYLES } from './agingColorSystem';
+import { getAgingCategory, getAgingStyles } from './agingColorSystem';
+import { useTranslation } from '../../i18n/i18nContext';
 
 export interface UnifiedModalSlotInfo {
   zoneName: string;
@@ -49,6 +50,8 @@ export const UnifiedActionModal: React.FC<UnifiedActionModalProps> = ({
   onRelocateItem,
   onOpen3D
 }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
   const [copied, setCopied] = useState(false);
   const [currentLevel, setCurrentLevel] = useState<ShelfLevel>(slotInfo?.level || 1);
 
@@ -89,7 +92,7 @@ export const UnifiedActionModal: React.FC<UnifiedActionModalProps> = ({
   };
 
   const agingCategory = getAgingCategory(activeItem);
-  const agingStyle = AGING_STYLES[agingCategory];
+  const agingStyle = getAgingStyles(isEn)[agingCategory];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-xs animate-fadeIn">
@@ -116,11 +119,11 @@ export const UnifiedActionModal: React.FC<UnifiedActionModalProps> = ({
                   </span>
                 )}
                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-900/60 text-blue-300 border border-blue-500/40">
-                  {isRack ? `แร็ค ชั้น ${activeLevel}` : 'ลานวางพื้น 1:1'}
+                  {isRack ? (isEn ? `Rack L${activeLevel}` : `แร็ค ชั้น ${activeLevel}`) : (isEn ? 'Floor 1:1' : 'ลานวางพื้น 1:1')}
                 </span>
               </div>
               <h3 className="text-base font-black text-white flex items-center gap-2">
-                <span>พิกัด:</span>
+                <span>{isEn ? 'Locator:' : 'พิกัด:'}</span>
                 <span className="font-mono text-blue-400 underline decoration-blue-500/40">
                   {displayLocator}
                 </span>
@@ -139,7 +142,7 @@ export const UnifiedActionModal: React.FC<UnifiedActionModalProps> = ({
         {/* Level Switcher tabs if in Rack mode */}
         {isRack && (
           <div className="bg-slate-950/70 px-4 py-2 border-b border-slate-800 flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-400">เลือกระดับชั้น (L1 - L4):</span>
+            <span className="text-xs font-bold text-slate-400">{isEn ? 'Select Level (L1 - L4):' : 'เลือกระดับชั้น (L1 - L4):'}</span>
             <div className="inline-flex gap-1.5">
               {([4, 3, 2, 1] as const).map((lvl) => {
                 const lvlItem = bayItems.find(it => it.level === lvl);
@@ -186,7 +189,7 @@ export const UnifiedActionModal: React.FC<UnifiedActionModalProps> = ({
               className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-xs font-bold flex items-center gap-1 transition-colors"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copied ? 'คัดลอกแล้ว' : 'คัดลอก'}</span>
+              <span>{copied ? (isEn ? 'Copied' : 'คัดลอกแล้ว') : (isEn ? 'Copy' : 'คัดลอก')}</span>
             </button>
           </div>
 
@@ -198,7 +201,7 @@ export const UnifiedActionModal: React.FC<UnifiedActionModalProps> = ({
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <span className="text-[10px] text-slate-400 uppercase tracking-wider font-bold block">
-                      รหัสสินค้า (Model HE):
+                      {isEn ? 'Model HE:' : 'รหัสสินค้า (Model HE):'}
                     </span>
                     <h4 className="text-lg font-black text-white font-mono tracking-tight text-blue-400">
                       {activeItem.modelHE}
@@ -217,34 +220,34 @@ export const UnifiedActionModal: React.FC<UnifiedActionModalProps> = ({
                 {/* Metrics Grid */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-700">
                   <div className="bg-slate-900 p-2 rounded-lg border border-slate-800">
-                    <span className="text-[10px] text-slate-400 block">จำนวนจัดเก็บ:</span>
+                    <span className="text-[10px] text-slate-400 block">{isEn ? 'Quantity:' : 'จำนวนจัดเก็บ:'}</span>
                     <span className="text-sm font-mono font-black text-white">
-                      {activeItem.quantity.toLocaleString()} <span className="text-[10px] text-slate-400 font-normal">ชิ้น</span>
+                      {activeItem.quantity.toLocaleString()} <span className="text-[10px] text-slate-400 font-normal">{isEn ? 'pcs' : 'ชิ้น'}</span>
                     </span>
                   </div>
 
                   <div className="bg-slate-900 p-2 rounded-lg border border-slate-800">
-                    <span className="text-[10px] text-slate-400 block">จำนวนพาเลท:</span>
+                    <span className="text-[10px] text-slate-400 block">{isEn ? 'Pallets:' : 'จำนวนพาเลท:'}</span>
                     <span className="text-sm font-mono font-black text-emerald-400">
                       {activeItem.fullPallets ?? 1} <span className="text-[10px] text-slate-400 font-normal">Pallet</span>
                     </span>
                   </div>
 
                   <div className="bg-slate-900 p-2 rounded-lg border border-slate-800 col-span-2 sm:col-span-1">
-                    <span className="text-[10px] text-slate-400 block">อายุจัดเก็บ (Aging):</span>
+                    <span className="text-[10px] text-slate-400 block">{isEn ? 'Storage Aging:' : 'อายุจัดเก็บ (เฝ้าระวัง):'}</span>
                     <span className={`text-sm font-mono font-black flex items-center gap-1 ${
                       activeItem.agingDays > 27 ? 'text-rose-400' : activeItem.agingDays > 21 ? 'text-amber-400' : 'text-blue-400'
                     }`}>
                       <Clock className="w-3.5 h-3.5" />
-                      <span>{activeItem.agingDays} วัน</span>
+                      <span>{activeItem.agingDays} {isEn ? 'days' : 'วัน'}</span>
                     </span>
                   </div>
                 </div>
 
                 {/* Date & UseLine */}
                 <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
-                  <span>นำเข้า: {activeItem.storageInDate ? new Date(activeItem.storageInDate).toLocaleDateString('th-TH') : '-'}</span>
-                  <span>สายผลิต: <strong className="text-slate-200">{activeItem.useLine || 'HE1'}</strong></span>
+                  <span>{isEn ? 'Stored:' : 'นำเข้า:'} {activeItem.storageInDate ? new Date(activeItem.storageInDate).toLocaleDateString(isEn ? 'en-US' : 'th-TH') : '-'}</span>
+                  <span>{isEn ? 'Use Line:' : 'สายผลิต:'} <strong className="text-slate-200">{activeItem.useLine || 'HE1'}</strong></span>
                 </div>
               </div>
             </div>
@@ -255,9 +258,9 @@ export const UnifiedActionModal: React.FC<UnifiedActionModalProps> = ({
                 <CheckCircle2 className="w-6 h-6" />
               </div>
               <div>
-                <h4 className="text-sm font-black text-white">ช่องวางนี้ยังว่าง (Empty Slot)</h4>
+                <h4 className="text-sm font-black text-white">{isEn ? 'Empty Slot' : 'ช่องวางนี้ยังว่าง (Empty Slot)'}</h4>
                 <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-                  ตำแหน่ง <span className="font-mono font-bold text-blue-400">{displayLocator}</span> พร้อมรับพาเลทมาตรฐานเข้าจัดเก็บ
+                  {isEn ? 'Locator' : 'ตำแหน่ง'} <span className="font-mono font-bold text-blue-400">{displayLocator}</span> {isEn ? 'is ready for standard pallet storage.' : 'พร้อมรับพาเลทมาตรฐานเข้าจัดเก็บ'}
                 </p>
               </div>
               <div className="pt-1">
@@ -271,7 +274,7 @@ export const UnifiedActionModal: React.FC<UnifiedActionModalProps> = ({
                   className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl text-xs shadow-md inline-flex items-center gap-1.5 transition-all active:scale-95"
                 >
                   <QrCode className="w-4 h-4" />
-                  <span>สแกนรับสินค้าเข้าตำแหน่งนี้ (Scan IN)</span>
+                  <span>{isEn ? 'Scan IN to This Slot' : 'สแกนรับเข้าตำแหน่งนี้ (Scan IN)'}</span>
                 </button>
               </div>
             </div>
@@ -295,7 +298,7 @@ export const UnifiedActionModal: React.FC<UnifiedActionModalProps> = ({
                     className="h-9 px-3.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-lg shadow-sm flex items-center gap-1.5 transition-all active:scale-95"
                   >
                     <QrCode className="w-3.5 h-3.5" />
-                    <span>สแกนเบิกออก (Scan OUT)</span>
+                    <span>{isEn ? 'Scan OUT' : 'สแกนเบิกออก (Scan OUT)'}</span>
                   </button>
                 )}
 
@@ -309,7 +312,7 @@ export const UnifiedActionModal: React.FC<UnifiedActionModalProps> = ({
                     className="h-9 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-lg border border-slate-700 flex items-center gap-1.5 transition-colors"
                   >
                     <ArrowRightLeft className="w-3.5 h-3.5" />
-                    <span>ย้ายตำแหน่ง</span>
+                    <span>{isEn ? 'Relocate' : 'ย้ายตำแหน่ง'}</span>
                   </button>
                 )}
 
@@ -325,7 +328,7 @@ export const UnifiedActionModal: React.FC<UnifiedActionModalProps> = ({
                   className="h-9 px-3 bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-300 font-bold rounded-lg border border-indigo-500/40 flex items-center gap-1.5 transition-colors"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
-                  <span>ดู 3D</span>
+                  <span>{isEn ? 'View 3D' : 'ดู 3D'}</span>
                 </button>
               )}
             </div>
@@ -335,7 +338,7 @@ export const UnifiedActionModal: React.FC<UnifiedActionModalProps> = ({
                 onClick={onClose}
                 className="h-9 px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-lg transition-colors"
               >
-                ปิดหน้าต่าง
+                {isEn ? 'Close' : 'ปิดหน้าต่าง'}
               </button>
             </div>
           )}

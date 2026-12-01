@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import {
   Activity,
   Building2,
+  Compass,
   Eye,
   ExternalLink,
   Flame,
@@ -12,12 +13,7 @@ import {
   Layers,
   Maximize2,
   Minimize2,
-  Pause,
-  Play,
   RotateCcw,
-  SkipBack,
-  SkipForward,
-  Sparkles,
   Square,
 } from 'lucide-react';
 import {
@@ -36,7 +32,6 @@ import {
   AgingTier,
   BuildingKey,
   CampusSlotMaps,
-  FactoryAlertItem,
   buildCampusSlotMaps,
   computeSmartFactoryTelemetry,
   resolveItemAgingTier,
@@ -47,6 +42,8 @@ import {
 } from './master-3d/SmartFactoryHudPanels';
 import { createRealisticForklift } from './zone-3d/forkliftModel';
 import { CY3_ROW_SPECS } from '../utils/cy3SlotHelper';
+import { useTranslation } from '../i18n/i18nContext';
+import { LanguageToggle } from './common/LanguageToggle';
 
 interface CampusMasterOverviewProps {
   items: InventoryItem[];
@@ -149,10 +146,106 @@ const BUILDINGS: Record<BuildingKey, BuildingSpec> = {
   },
 };
 
-const OVERVIEW_CAMERA_POS = { x: -20, y: 102, z: 132 };
-const OVERVIEW_CAMERA_TARGET = { x: 8, y: 2, z: -2 };
-const TOP_CAMERA_POS = { x: 8, y: 196, z: 10 };
-const TOP_CAMERA_TARGET = { x: 8, y: 0, z: -2 };
+function getLocalizedBuildingsMeta(isEn: boolean): Record<BuildingKey, BuildingMetaInfo> {
+  return {
+    A2: {
+      ...BUILDINGS.A2,
+      name: isEn ? 'Building A2 - Flow Rail' : 'อาคาร A2 - Flow Rail',
+      description: isEn
+        ? '13 Flow Rails x 8 slots (104 P) with front forklift apron'
+        : BUILDINGS.A2.description,
+    },
+    A4: {
+      ...BUILDINGS.A4,
+      name: isEn ? 'Building A4 - Rack & Floor' : 'อาคาร A4 - Rack & Floor',
+      description: isEn
+        ? 'Selective Racks B-K (680P) + Floor Staging X1-X8 (432P)'
+        : BUILDINGS.A4.description,
+    },
+    CY3: {
+      ...BUILDINGS.CY3,
+      name: 'CY3 - High-Bay Tent (384 P)',
+      description: isEn
+        ? 'High-bay tent covering Racks A/D (25 Bays) & B/C (23 Bays) x 4 Levels (384 P)'
+        : BUILDINGS.CY3.description,
+    },
+    A5: {
+      ...BUILDINGS.A5,
+      name: isEn ? 'Zone A5 - Tent Yard (4 Tents)' : 'อาคาร A5 - Tent Yard (4 เต็นท์)',
+      description: isEn
+        ? '4 Canopy Tents (Tent 1-4) in 2x2 yard layout (784 slots)'
+        : BUILDINGS.A5.description,
+    },
+  };
+}
+
+const CAMERA_FOV_DEG = 42;
+const CAMPUS_BOUNDS = {
+  minX: -86.5,
+  maxX: 107.5,
+  minY: 0,
+  maxY: 18,
+  minZ: -45.5,
+  maxZ: 48.0,
+};
+
+function computeCampusPresetCamera(
+  preset: 'ISO_45' | 'TOP_85',
+  aspect: number
+): { cameraPos: { x: number; y: number; z: number }; targetPos: { x: number; y: number; z: number } } {
+  const safeAspect = Math.max(0.6, aspect || 1.6);
+  const isTop = preset === 'TOP_85';
+
+  // Target center across all 4 buildings (A2, A4, CY3, A5)
+  const target = isTop
+    ? new THREE.Vector3(10.5, 1.5, 1.25)
+    : new THREE.Vector3(10.5, 4.5, 2.0);
+
+  // Front-angled (~26° pitch, centered straight ahead) vs 85° top plan view
+  const elevRad = THREE.MathUtils.degToRad(isTop ? 85 : 26);
+  const viewDir = new THREE.Vector3(0, Math.sin(elevRad), Math.cos(elevRad)).normalize();
+  const forward = viewDir.clone().negate();
+  const worldUp = new THREE.Vector3(0, 1, 0);
+  const right = new THREE.Vector3().crossVectors(forward, worldUp).normalize();
+  const camUp = new THREE.Vector3().crossVectors(right, forward).normalize();
+
+  // Leave a clean safety margin so no roof/tent/label ever clips the app viewport edges
+  const fillRatio = isTop ? 0.94 : 0.93;
+  const halfVRad = THREE.MathUtils.degToRad(CAMERA_FOV_DEG / 2);
+  const vTan = Math.tan(halfVRad) * fillRatio;
+  const hTan = Math.tan(halfVRad) * safeAspect * fillRatio;
+
+  const xs = [CAMPUS_BOUNDS.minX, CAMPUS_BOUNDS.maxX];
+  const ys = [CAMPUS_BOUNDS.minY, CAMPUS_BOUNDS.maxY];
+  const zs = [CAMPUS_BOUNDS.minZ, CAMPUS_BOUNDS.maxZ];
+
+  let requiredDist = isTop ? 90 : 110;
+  const corner = new THREE.Vector3();
+  for (const x of xs) {
+    for (const y of ys) {
+      for (const z of zs) {
+        corner.set(x - target.x, y - target.y, z - target.z);
+        const px = Math.abs(corner.dot(right));
+        const py = Math.abs(corner.dot(camUp));
+        const pz = corner.dot(viewDir);
+        const distH = pz + px / hTan;
+        const distV = pz + py / vTan;
+        if (distH > requiredDist) requiredDist = distH;
+        if (distV > requiredDist) requiredDist = distV;
+      }
+    }
+  }
+
+  const camPos = target.clone().addScaledVector(viewDir, requiredDist);
+  return {
+    cameraPos: { x: camPos.x, y: camPos.y, z: camPos.z },
+    targetPos: { x: target.x, y: target.y, z: target.z },
+  };
+}
+
+const DEFAULT_TOP_VIEW = computeCampusPresetCamera('TOP_85', 16 / 9);
+const OVERVIEW_CAMERA_POS = DEFAULT_TOP_VIEW.cameraPos;
+const OVERVIEW_CAMERA_TARGET = DEFAULT_TOP_VIEW.targetPos;
 
 interface TourWaypoint {
   id: string;
@@ -275,7 +368,8 @@ function createA4RackHeadDecalTexture(
   rowName: string,
   subCode: string,
   color: string,
-  totalBays: number
+  totalBays: number,
+  isEn = false
 ): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -292,10 +386,10 @@ function createA4RackHeadDecalTexture(
   ctx.font = '900 90px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(`แร็ค ${rowName}`, 256, 82);
+  ctx.fillText(isEn ? `RACK ${rowName}` : `แร็ค ${rowName}`, 256, 82);
   ctx.fillStyle = '#38bdf8';
   ctx.font = 'bold 36px system-ui, sans-serif';
-  ctx.fillText(`${subCode} (${totalBays} ช่อง x 4 ชั้น)`, 256, 172);
+  ctx.fillText(isEn ? `${subCode} (${totalBays} Bays x 4L)` : `${subCode} (${totalBays} ช่อง x 4 ชั้น)`, 256, 172);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
@@ -323,7 +417,7 @@ function createA4BayLabelTexture(text: string): THREE.CanvasTexture {
   return tex;
 }
 
-function createA4FloorZoneBadgeTexture(zoneId: string, rows: number, cols: number): THREE.CanvasTexture {
+function createA4FloorZoneBadgeTexture(zoneId: string, rows: number, cols: number, isEn = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 256;
@@ -339,10 +433,14 @@ function createA4FloorZoneBadgeTexture(zoneId: string, rows: number, cols: numbe
   ctx.font = '900 68px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(`โซน ${zoneId}`, 256, 70);
+  ctx.fillText(isEn ? `ZONE ${zoneId}` : `โซน ${zoneId}`, 256, 70);
   ctx.fillStyle = '#facc15';
   ctx.font = 'bold 24px system-ui, sans-serif';
-  ctx.fillText(`DA4D-1.01 • ${cols} ช่อง x ${rows} แถว (${cols * rows} PL)`, 256, 180);
+  ctx.fillText(
+    isEn ? `DA4D-1.01 • ${cols} Cols x ${rows} Rows (${cols * rows} PL)` : `DA4D-1.01 • ${cols} ช่อง x ${rows} แถว (${cols * rows} PL)`,
+    256,
+    180
+  );
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
@@ -374,7 +472,8 @@ function createCY3RackHeadDecalTexture(
   rowName: string,
   signCode: string,
   color: string,
-  bayCount = 25
+  bayCount = 25,
+  isEn = false
 ): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -391,10 +490,10 @@ function createCY3RackHeadDecalTexture(
   ctx.font = '900 84px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(`แร็ค ${rowName}`, 256, 86);
+  ctx.fillText(isEn ? `RACK ${rowName}` : `แร็ค ${rowName}`, 256, 86);
   ctx.fillStyle = color;
   ctx.font = 'bold 34px system-ui, sans-serif';
-  ctx.fillText(`${signCode} (${bayCount} ช่อง x 4 ชั้น)`, 256, 174);
+  ctx.fillText(isEn ? `${signCode} (${bayCount} Bays x 4L)` : `${signCode} (${bayCount} ช่อง x 4 ชั้น)`, 256, 174);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
@@ -442,7 +541,7 @@ function createA2SignTexture(text: string, bgColor: string, textColor: string): 
   return texture;
 }
 
-function createA2FloorDecalTexture(railNum: number, side: 'OUTFEED' | 'INFEED'): THREE.CanvasTexture {
+function createA2FloorDecalTexture(railNum: number, side: 'OUTFEED' | 'INFEED', isEn = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 256;
@@ -450,7 +549,9 @@ function createA2FloorDecalTexture(railNum: number, side: 'OUTFEED' | 'INFEED'):
   const isOutfeed = side === 'OUTFEED';
   const mainColor = isOutfeed ? '#f59e0b' : '#10b981';
   const textLabel = `R${String(railNum).padStart(2, '0')}`;
-  const subLabel = isOutfeed ? 'OUT (หน้าไลน์ HE)' : 'IN (จุดรับเข้า)';
+  const subLabel = isOutfeed
+    ? (isEn ? 'OUT (To HE Line)' : 'OUT (หน้าไลน์ HE)')
+    : (isEn ? 'IN (Receiving)' : 'IN (จุดรับเข้า)');
 
   ctx.fillStyle = mainColor;
   ctx.fillRect(0, 0, 512, 256);
@@ -522,7 +623,7 @@ function createFloorZoneTagTexture(text: string): THREE.CanvasTexture {
   return texture;
 }
 
-function createA5TentFloorDecalTexture(tentId: number, signCode: string): THREE.CanvasTexture {
+function createA5TentFloorDecalTexture(tentId: number, signCode: string, isEn = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 128;
@@ -536,17 +637,17 @@ function createA5TentFloorDecalTexture(tentId: number, signCode: string): THREE.
   ctx.font = '900 52px "Segoe UI", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(`เต็นท์ผ้าใบ ${tentId}`, 256, 45);
+  ctx.fillText(isEn ? `CANOPY TENT ${tentId}` : `เต็นท์ผ้าใบ ${tentId}`, 256, 45);
   ctx.fillStyle = '#38bdf8';
   ctx.font = 'bold 24px monospace, system-ui, sans-serif';
-  ctx.fillText(`${signCode} • 7 กลุ่ม (196 PL)`, 256, 95);
+  ctx.fillText(isEn ? `${signCode} • 7 Groups (196 PL)` : `${signCode} • 7 กลุ่ม (196 PL)`, 256, 95);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
   return texture;
 }
 
-function createA5GroupFloorTexture(grpNum: number): THREE.CanvasTexture {
+function createA5GroupFloorTexture(grpNum: number, isEn = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 128;
@@ -560,7 +661,7 @@ function createA5GroupFloorTexture(grpNum: number): THREE.CanvasTexture {
   ctx.font = '900 62px "Segoe UI", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(`กลุ่ม ${grpNum}`, 128, 50);
+  ctx.fillText(isEn ? `Group ${grpNum}` : `กลุ่ม ${grpNum}`, 128, 50);
   ctx.fillStyle = '#facc15';
   ctx.font = 'bold 22px monospace, system-ui, sans-serif';
   ctx.fillText(`G0${grpNum} • 28 PL`, 128, 98);
@@ -880,6 +981,8 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
   onNavigateToZone,
   onOpenScanner,
 }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
   const mountRef = useRef<HTMLDivElement>(null);
 
   // Interactive UI state
@@ -900,17 +1003,13 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
   const [activeAgingFilter, setActiveAgingFilter] = useState<AgingTier | null>(null);
   const [showLabels, setShowLabels] = useState<boolean>(true);
   const [showXrayShells, setShowXrayShells] = useState<boolean>(true);
-  const [showHeatmap, setShowHeatmap] = useState<boolean>(false);
-  const [cameraPreset, setCameraPreset] = useState<'ISO_45' | 'TOP_85'>('ISO_45');
+  const [cameraPreset, setCameraPreset] = useState<'ISO_45' | 'TOP_85'>('TOP_85');
 
   // Collapsible bottom KPI HUD dock
   const [bottomHudOpen, setBottomHudOpen] = useState<boolean>(true);
 
-  // Guided Tour Mode state
+  // Executive 3D Tour Mode state (continuous loop, banner-free)
   const [isTourActive, setIsTourActive] = useState<boolean>(false);
-  const [isTourPaused, setIsTourPaused] = useState<boolean>(false);
-  const [tourStep, setTourStep] = useState<number>(0);
-  const [tourProgress, setTourProgress] = useState<number>(0);
 
   // Sync aging threshold config with Settings live updates
   const [effectiveAgingConfig, setEffectiveAgingConfig] = useState<AgingThresholdConfig | undefined>(() => {
@@ -941,10 +1040,14 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
     };
   }, [agingConfig]);
 
+  const isEnRef = useRef(isEn);
+  isEnRef.current = isEn;
+  const buildingsMeta = useMemo(() => getLocalizedBuildingsMeta(isEn), [isEn]);
+
   // Real-time Telemetry + Exact Campus Slot Maps
   const telemetry = useMemo(
-    () => computeSmartFactoryTelemetry(items, logs, effectiveAgingConfig, stats),
-    [items, logs, effectiveAgingConfig, stats]
+    () => computeSmartFactoryTelemetry(items, logs, effectiveAgingConfig, stats, language),
+    [items, logs, effectiveAgingConfig, stats, language]
   );
 
   const slotMaps: CampusSlotMaps = useMemo(() => buildCampusSlotMaps(items), [items]);
@@ -958,9 +1061,9 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
   const xrayShellsGroupRef = useRef<Map<BuildingKey, THREE.Group>>(new Map());
   const dynamicPalletsGroupRef = useRef<THREE.Group | null>(null);
   const boundingBoxesRef = useRef<Map<BuildingKey, THREE.Mesh>>(new Map());
-  const heatmapMeshesRef = useRef<Map<BuildingKey, THREE.Mesh>>(new Map());
   const cy3SlotHitMeshesRef = useRef<THREE.Mesh[]>([]);
   const cy3HoverHighlightRef = useRef<THREE.LineSegments | null>(null);
+  const decalUpdatersRef = useRef<Array<(en: boolean) => void>>([]);
 
   // Target camera state + active transition flag so user OrbitControls drag never fights lerp
   const cameraTargetPos = useRef<THREE.Vector3>(
@@ -973,26 +1076,16 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
 
   // Refs synced to animation loop
   const isTourActiveRef = useRef(isTourActive);
-  const isTourPausedRef = useRef(isTourPaused);
-  const tourStepRef = useRef(tourStep);
+  const tourStepRef = useRef(0);
   const tourTimerRef = useRef(0);
-  const showHeatmapRef = useRef(showHeatmap);
   const colorModeRef = useRef(colorMode);
   const hoveredBuildingRef = useRef<BuildingKey | null>(hoveredBuilding);
   const selectedBuildingRef = useRef<BuildingKey | null>(selectedBuilding);
+  const activeOverviewPresetRef = useRef<'ISO_45' | 'TOP_85' | 'MANUAL'>('TOP_85');
 
   useEffect(() => {
     isTourActiveRef.current = isTourActive;
   }, [isTourActive]);
-  useEffect(() => {
-    isTourPausedRef.current = isTourPaused;
-  }, [isTourPaused]);
-  useEffect(() => {
-    tourStepRef.current = tourStep;
-  }, [tourStep]);
-  useEffect(() => {
-    showHeatmapRef.current = showHeatmap;
-  }, [showHeatmap]);
   useEffect(() => {
     colorModeRef.current = colorMode;
   }, [colorMode]);
@@ -1003,6 +1096,13 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
     selectedBuildingRef.current = selectedBuilding;
   }, [selectedBuilding]);
 
+  const getViewportAspect = useCallback(() => {
+    if (!mountRef.current) return 16 / 9;
+    const w = mountRef.current.clientWidth || 1000;
+    const h = mountRef.current.clientHeight || 650;
+    return w / h;
+  }, []);
+
   // Helper to request smooth camera glide
   const flyCameraTo = useCallback((cam: { x: number; y: number; z: number }, tgt: { x: number; y: number; z: number }) => {
     cameraTargetPos.current.set(cam.x, cam.y, cam.z);
@@ -1012,6 +1112,8 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
 
   const handleSelectBuilding = useCallback(
     (bKey: BuildingKey) => {
+      setIsTourActive(false);
+      activeOverviewPresetRef.current = 'MANUAL';
       setSelectedBuilding(bKey);
       setHoveredCy3Slot(null);
       if (cy3HoverHighlightRef.current) cy3HoverHighlightRef.current.visible = false;
@@ -1022,17 +1124,26 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
   );
 
   const handleResetView = useCallback(() => {
+    setIsTourActive(false);
     setSelectedBuilding(null);
     setHoveredCy3Slot(null);
     if (cy3HoverHighlightRef.current) cy3HoverHighlightRef.current.visible = false;
     setCameraPreset('ISO_45');
-    flyCameraTo(OVERVIEW_CAMERA_POS, OVERVIEW_CAMERA_TARGET);
-  }, [flyCameraTo]);
+    activeOverviewPresetRef.current = 'ISO_45';
+    const fit = computeCampusPresetCamera('ISO_45', getViewportAspect());
+    flyCameraTo(fit.cameraPos, fit.targetPos);
+  }, [flyCameraTo, getViewportAspect]);
 
   const handleTopPlanView = useCallback(() => {
+    setIsTourActive(false);
+    setSelectedBuilding(null);
+    setHoveredCy3Slot(null);
+    if (cy3HoverHighlightRef.current) cy3HoverHighlightRef.current.visible = false;
     setCameraPreset('TOP_85');
-    flyCameraTo(TOP_CAMERA_POS, TOP_CAMERA_TARGET);
-  }, [flyCameraTo]);
+    activeOverviewPresetRef.current = 'TOP_85';
+    const fit = computeCampusPresetCamera('TOP_85', getViewportAspect());
+    flyCameraTo(fit.cameraPos, fit.targetPos);
+  }, [flyCameraTo, getViewportAspect]);
 
   const handleSelectBuildingRef = useRef(handleSelectBuilding);
   handleSelectBuildingRef.current = handleSelectBuilding;
@@ -1059,6 +1170,7 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
   // =========================================================================
   useEffect(() => {
     if (!mountRef.current) return;
+    decalUpdatersRef.current = [];
     const container = mountRef.current;
     const width = container.clientWidth || 1000;
     const height = container.clientHeight || 650;
@@ -1078,8 +1190,11 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
     scene.fog = new THREE.FogExp2('#f1f5f9', 0.0014);
     sceneRef.current = scene;
 
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.5, 950);
-    camera.position.set(OVERVIEW_CAMERA_POS.x, OVERVIEW_CAMERA_POS.y, OVERVIEW_CAMERA_POS.z);
+    const initialFit = computeCampusPresetCamera('ISO_45', width / height);
+    const camera = new THREE.PerspectiveCamera(CAMERA_FOV_DEG, width / height, 0.5, 950);
+    camera.position.set(initialFit.cameraPos.x, initialFit.cameraPos.y, initialFit.cameraPos.z);
+    cameraTargetPos.current.set(initialFit.cameraPos.x, initialFit.cameraPos.y, initialFit.cameraPos.z);
+    controlsTargetPos.current.set(initialFit.targetPos.x, initialFit.targetPos.y, initialFit.targetPos.z);
     cameraRef.current = camera;
 
     const renderer = new THREE.WebGLRenderer({
@@ -1107,15 +1222,16 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
     controls.dampingFactor = 0.06;
     controls.maxPolarAngle = Math.PI / 2 - 0.04;
     controls.minDistance = 16;
-    controls.maxDistance = 260;
-    controls.target.set(OVERVIEW_CAMERA_TARGET.x, OVERVIEW_CAMERA_TARGET.y, OVERVIEW_CAMERA_TARGET.z);
+    controls.maxDistance = 360;
+    controls.target.set(initialFit.targetPos.x, initialFit.targetPos.y, initialFit.targetPos.z);
     controlsRef.current = controls;
 
     // Stop scripted camera glide immediately when user drags/zooms
     const onControlStart = () => {
       isCameraTransitioningRef.current = false;
+      activeOverviewPresetRef.current = 'MANUAL';
       if (isTourActiveRef.current) {
-        setIsTourPaused(true);
+        setIsTourActive(false);
       }
     };
     controls.addEventListener('start', onControlStart);
@@ -1353,17 +1469,29 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
           const rLabel = `R${String(r).padStart(2, '0')}`;
 
           // Floor engraved decals along Outfeed (-17.6) & Infeed (+17.6) strips
+          const outfeedFloorMat = new THREE.MeshBasicMaterial({ map: createA2FloorDecalTexture(r, 'OUTFEED', isEnRef.current), side: THREE.DoubleSide });
+          decalUpdatersRef.current.push((en) => {
+            outfeedFloorMat.map?.dispose();
+            outfeedFloorMat.map = createA2FloorDecalTexture(r, 'OUTFEED', en);
+            outfeedFloorMat.needsUpdate = true;
+          });
           const outfeedFloorDecal = new THREE.Mesh(
             new THREE.PlaneGeometry(2.7, 1.55),
-            new THREE.MeshBasicMaterial({ map: createA2FloorDecalTexture(r, 'OUTFEED'), side: THREE.DoubleSide })
+            outfeedFloorMat
           );
           outfeedFloorDecal.position.set(-17.6, 0.834, zPos);
           outfeedFloorDecal.rotation.x = -Math.PI / 2;
           outfeedFloorDecal.rotation.z = -Math.PI / 2;
 
+          const infeedFloorMat = new THREE.MeshBasicMaterial({ map: createA2FloorDecalTexture(r, 'INFEED', isEnRef.current), side: THREE.DoubleSide });
+          decalUpdatersRef.current.push((en) => {
+            infeedFloorMat.map?.dispose();
+            infeedFloorMat.map = createA2FloorDecalTexture(r, 'INFEED', en);
+            infeedFloorMat.needsUpdate = true;
+          });
           const infeedFloorDecal = new THREE.Mesh(
             new THREE.PlaneGeometry(2.7, 1.55),
-            new THREE.MeshBasicMaterial({ map: createA2FloorDecalTexture(r, 'INFEED'), side: THREE.DoubleSide })
+            infeedFloorMat
           );
           infeedFloorDecal.position.set(17.6, 0.834, zPos);
           infeedFloorDecal.rotation.x = -Math.PI / 2;
@@ -1646,12 +1774,18 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
         const wireDeckCenters: Array<{ x: number; y: number; z: number }> = [];
 
         rackRowsAll.forEach(r => {
+          const headSignMat = new THREE.MeshBasicMaterial({
+            map: createA4RackHeadDecalTexture(r.name, `DA4D-${r.sec}`, r.sec === '2' ? '#2563eb' : '#8b5cf6', r.bays, isEnRef.current),
+            side: THREE.DoubleSide,
+          });
+          decalUpdatersRef.current.push((en) => {
+            headSignMat.map?.dispose();
+            headSignMat.map = createA4RackHeadDecalTexture(r.name, `DA4D-${r.sec}`, r.sec === '2' ? '#2563eb' : '#8b5cf6', r.bays, en);
+            headSignMat.needsUpdate = true;
+          });
           const headSign = new THREE.Mesh(
             new THREE.PlaneGeometry(1.2, 0.6),
-            new THREE.MeshBasicMaterial({
-              map: createA4RackHeadDecalTexture(r.name, `DA4D-${r.sec}`, r.sec === '2' ? '#2563eb' : '#8b5cf6', r.bays),
-              side: THREE.DoubleSide,
-            })
+            headSignMat
           );
           headSign.position.set(r.x, 0.8 + 4.5, r.signZ);
           bGroup.add(headSign);
@@ -1804,12 +1938,16 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
           bGroup.add(pad, borderLine);
 
           // Floating Zone Header Sprite (โซน X1..X8 • DA4D-1.01) matching A4UnifiedFactory3DView
-          const zoneBadgeSprite = new THREE.Sprite(
-            new THREE.SpriteMaterial({
-              map: createA4FloorZoneBadgeTexture(sz.id, sz.rows, sz.cols),
-              transparent: true,
-            })
-          );
+          const zoneBadgeMat = new THREE.SpriteMaterial({
+            map: createA4FloorZoneBadgeTexture(sz.id, sz.rows, sz.cols, isEnRef.current),
+            transparent: true,
+          });
+          decalUpdatersRef.current.push((en) => {
+            zoneBadgeMat.map?.dispose();
+            zoneBadgeMat.map = createA4FloorZoneBadgeTexture(sz.id, sz.rows, sz.cols, en);
+            zoneBadgeMat.needsUpdate = true;
+          });
+          const zoneBadgeSprite = new THREE.Sprite(zoneBadgeMat);
           zoneBadgeSprite.position.set(padX, 0.8 + 2.4, sz.zCenter);
           zoneBadgeSprite.scale.set(2.8, 1.4, 1);
           bGroup.add(zoneBadgeSprite);
@@ -1904,8 +2042,13 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
 
         CY3_ROW_SPECS.forEach(r => {
           const rowDecalMat = new THREE.MeshBasicMaterial({
-            map: createCY3RackHeadDecalTexture(r.code, r.sign, r.color, r.bays),
+            map: createCY3RackHeadDecalTexture(r.code, r.sign, r.color, r.bays, isEnRef.current),
             side: THREE.DoubleSide,
+          });
+          decalUpdatersRef.current.push((en) => {
+            rowDecalMat.map?.dispose();
+            rowDecalMat.map = createCY3RackHeadDecalTexture(r.code, r.sign, r.color, r.bays, en);
+            rowDecalMat.needsUpdate = true;
           });
 
           const leftSign = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.0), rowDecalMat);
@@ -2145,9 +2288,15 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
 
           // 4. Tent Floor Engraved Decal (เต็นท์ผ้าใบ 1-4)
           const tentDecalZ = TENT_D / 2 + 2.25;
+          const tentDecalMat = new THREE.MeshBasicMaterial({ map: createA5TentFloorDecalTexture(t.id, t.signCode, isEnRef.current), side: THREE.DoubleSide });
+          decalUpdatersRef.current.push((en) => {
+            tentDecalMat.map?.dispose();
+            tentDecalMat.map = createA5TentFloorDecalTexture(t.id, t.signCode, en);
+            tentDecalMat.needsUpdate = true;
+          });
           const floorDecal = new THREE.Mesh(
             new THREE.PlaneGeometry(5.2, 1.22),
-            new THREE.MeshBasicMaterial({ map: createA5TentFloorDecalTexture(t.id, t.signCode), side: THREE.DoubleSide })
+            tentDecalMat
           );
           floorDecal.rotation.x = -Math.PI / 2;
           floorDecal.position.set(0, 0.235, tentDecalZ);
@@ -2175,9 +2324,15 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
             tGrp.add(grpBorder);
 
             // Group Head Floor Decal (กลุ่ม 1 - 7)
+            const grpDecalMat = new THREE.MeshBasicMaterial({ map: createA5GroupFloorTexture(g, isEnRef.current), side: THREE.DoubleSide });
+            decalUpdatersRef.current.push((en) => {
+              grpDecalMat.map?.dispose();
+              grpDecalMat.map = createA5GroupFloorTexture(g, en);
+              grpDecalMat.needsUpdate = true;
+            });
             const grpFloorDecal = new THREE.Mesh(
               new THREE.PlaneGeometry(1.72, 0.78),
-              new THREE.MeshBasicMaterial({ map: createA5GroupFloorTexture(g), side: THREE.DoubleSide })
+              grpDecalMat
             );
             const grpDecalZ = t.id === 1 || t.id === 3 ? TENT_D / 2 + 0.72 : TENT_D / 2 + 0.65;
             grpFloorDecal.position.set(grpCenterX, 0.24, grpDecalZ);
@@ -2286,8 +2441,8 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
       // Billboard 3D Sprite Label
       const initBuilding = telemetry.buildings[bKey];
       const spriteTex = createBillboardLabelTexture(
-        spec.name,
-        `${initBuilding.occupied}/${spec.capacity} P (${initBuilding.percent}%)`,
+        buildingsMeta[bKey].name,
+        `${initBuilding.occupied}/${spec.capacity} P (${initBuilding.percent.toFixed(2)}%)`,
         spec.accentHex,
         initBuilding.status
       );
@@ -2297,23 +2452,6 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
       sprite.scale.set(24, 5.8, 1);
       labelSpritesRef.current.set(bKey, sprite);
       scene.add(sprite);
-
-      // Heatmap Overlay Plane
-      const heatGeo = new THREE.PlaneGeometry(spec.size.w + 1, spec.size.d + 1);
-      const heatTex = createBuildingHeatmapTexture(initBuilding);
-      const heatMat = new THREE.MeshBasicMaterial({
-        map: heatTex,
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      });
-      const heatMesh = new THREE.Mesh(heatGeo, heatMat);
-      heatMesh.rotation.x = -Math.PI / 2;
-      heatMesh.position.set(spec.position.x, spec.size.h + 0.5, spec.position.z);
-      heatMesh.visible = false;
-      heatmapMeshesRef.current.set(bKey, heatMesh);
-      scene.add(heatMesh);
     });
 
     scene.add(buildingsGroup);
@@ -2458,14 +2596,27 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
     domElem.addEventListener('click', handleClick);
     domElem.addEventListener('dblclick', handleDoubleClick);
 
-    // ResizeObserver handles window resizes AND left/right HUD panel collapses smoothly
+    // ResizeObserver handles window resizes AND bottom HUD panel collapses smoothly
     const updateSize = () => {
       if (!mountRef.current) return;
       const w = mountRef.current.clientWidth || 1000;
       const h = mountRef.current.clientHeight || 650;
-      camera.aspect = w / h;
+      const aspect = w / h;
+      camera.aspect = aspect;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+
+      // Auto-refit active overview preset (45° or 85°) when HUD toggles or viewport resizes
+      if (
+        !selectedBuildingRef.current &&
+        !isTourActiveRef.current &&
+        activeOverviewPresetRef.current !== 'MANUAL'
+      ) {
+        const fit = computeCampusPresetCamera(activeOverviewPresetRef.current, aspect);
+        cameraTargetPos.current.set(fit.cameraPos.x, fit.cameraPos.y, fit.cameraPos.z);
+        controlsTargetPos.current.set(fit.targetPos.x, fit.targetPos.y, fit.targetPos.z);
+        isCameraTransitioningRef.current = true;
+      }
     };
     const resizeObserver = new ResizeObserver(() => updateSize());
     resizeObserver.observe(container);
@@ -2481,7 +2632,7 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
       const time = clock.getElapsedTime();
 
       if (isCameraTransitioningRef.current) {
-        const lambda = 4.5;
+        const lambda = isTourActiveRef.current ? 2.2 : 4.5;
         camera.position.x = THREE.MathUtils.damp(camera.position.x, cameraTargetPos.current.x, lambda, dt);
         camera.position.y = THREE.MathUtils.damp(camera.position.y, cameraTargetPos.current.y, lambda, dt);
         camera.position.z = THREE.MathUtils.damp(camera.position.z, cameraTargetPos.current.z, lambda, dt);
@@ -2491,6 +2642,7 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
         controls.target.z = THREE.MathUtils.damp(controls.target.z, controlsTargetPos.current.z, lambda, dt);
 
         if (
+          !isTourActiveRef.current &&
           camera.position.distanceTo(cameraTargetPos.current) < 0.25 &&
           controls.target.distanceTo(controlsTargetPos.current) < 0.25
         ) {
@@ -2499,37 +2651,44 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
       }
       controls.update();
 
-      // Guided Tour Mode progression
-      if (isTourActiveRef.current && !isTourPausedRef.current) {
+      // Executive Continuous 3D Tour Loop (Overview -> A2 -> A4 -> CY3 -> A5 -> loop)
+      if (isTourActiveRef.current) {
         tourTimerRef.current += dt;
         const wp = TOUR_WAYPOINTS[tourStepRef.current];
         const stepDuration = wp.duration || 7;
-        setTourProgress(Math.min(100, Math.round((tourTimerRef.current / stepDuration) * 100)));
 
-        cameraTargetPos.current.set(wp.cameraPos.x, wp.cameraPos.y, wp.cameraPos.z);
-        controlsTargetPos.current.set(wp.targetPos.x, wp.targetPos.y, wp.targetPos.z);
+        let baseCam: { x: number; y: number; z: number };
+        let baseTgt: { x: number; y: number; z: number };
+        if (wp.buildingKey === 'OVERVIEW') {
+          const fit = computeCampusPresetCamera('ISO_45', camera.aspect || 16 / 9);
+          baseCam = fit.cameraPos;
+          baseTgt = fit.targetPos;
+        } else {
+          baseCam = wp.cameraPos;
+          baseTgt = wp.targetPos;
+        }
+
+        // Gentle architectural orbital sway around target
+        const phase = Math.min(1, tourTimerRef.current / stepDuration);
+        const sweepAngle = Math.sin(phase * Math.PI * 2) * 0.14;
+        const dx = baseCam.x - baseTgt.x;
+        const dz = baseCam.z - baseTgt.z;
+        const cosA = Math.cos(sweepAngle);
+        const sinA = Math.sin(sweepAngle);
+
+        cameraTargetPos.current.set(
+          baseTgt.x + dx * cosA - dz * sinA,
+          baseCam.y,
+          baseTgt.z + dx * sinA + dz * cosA
+        );
+        controlsTargetPos.current.set(baseTgt.x, baseTgt.y, baseTgt.z);
         isCameraTransitioningRef.current = true;
 
         if (tourTimerRef.current >= stepDuration) {
           tourTimerRef.current = 0;
-          const nextStep = (tourStepRef.current + 1) % TOUR_WAYPOINTS.length;
-          tourStepRef.current = nextStep;
-          setTourStep(nextStep);
+          tourStepRef.current = (tourStepRef.current + 1) % TOUR_WAYPOINTS.length;
         }
       }
-
-      // Heatmap visibility
-      const activeHeatmap = showHeatmapRef.current;
-      heatmapMeshesRef.current.forEach(mesh => {
-        if (activeHeatmap) {
-          mesh.visible = true;
-          if (mesh.material instanceof THREE.MeshBasicMaterial) {
-            mesh.material.opacity = 0.55 + Math.sin(time * 3.0) * 0.15;
-          }
-        } else {
-          mesh.visible = false;
-        }
-      });
 
       // Highlight hovered/selected building perimeter
       (Object.keys(BUILDINGS) as BuildingKey[]).forEach(bKey => {
@@ -2842,32 +3001,28 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
     }
   }, [slotMaps, effectiveAgingConfig, colorMode, activeAgingFilter]);
 
-  // Sync Billboard Label & Heatmap Textures on Metrics Change
+  // Sync Billboard Label, Heatmap & Zone Decal Textures on Metrics or Language Change
   useEffect(() => {
     (Object.keys(BUILDINGS) as BuildingKey[]).forEach(bKey => {
       const spec = BUILDINGS[bKey];
+      const localized = buildingsMeta[bKey];
       const m = telemetry.buildings[bKey];
 
       const sprite = labelSpritesRef.current.get(bKey);
       if (sprite) {
         sprite.material.map?.dispose();
         sprite.material.map = createBillboardLabelTexture(
-          spec.name,
-          `${m.occupied}/${spec.capacity} P (${m.percent}%)`,
+          localized.name,
+          `${m.occupied}/${spec.capacity} P (${m.percent.toFixed(2)}%)`,
           spec.accentHex,
           m.status
         );
         sprite.material.needsUpdate = true;
       }
-
-      const heatMesh = heatmapMeshesRef.current.get(bKey);
-      if (heatMesh && heatMesh.material instanceof THREE.MeshBasicMaterial) {
-        heatMesh.material.map?.dispose();
-        heatMesh.material.map = createBuildingHeatmapTexture(m);
-        heatMesh.material.needsUpdate = true;
-      }
     });
-  }, [telemetry]);
+
+    decalUpdatersRef.current.forEach(fn => fn(isEn));
+  }, [telemetry, buildingsMeta, isEn]);
 
   // Sync Labels & X-Ray Building Shells visibility
   useEffect(() => {
@@ -2882,51 +3037,25 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
     });
   }, [showXrayShells]);
 
-  // Tour Controls
+  // Executive 3D Tour Controls (Looping smoothly without overlay banner)
   const handleStartTour = () => {
+    setSelectedBuilding(null);
+    setHoveredCy3Slot(null);
+    if (cy3HoverHighlightRef.current) cy3HoverHighlightRef.current.visible = false;
+    tourStepRef.current = 0;
+    tourTimerRef.current = 0;
     setIsTourActive(true);
-    setIsTourPaused(false);
-    setTourStep(0);
-    tourTimerRef.current = 0;
-    const wp = TOUR_WAYPOINTS[0];
-    flyCameraTo(wp.cameraPos, wp.targetPos);
-  };
-
-  const handleNextTourStep = () => {
-    const next = (tourStep + 1) % TOUR_WAYPOINTS.length;
-    setTourStep(next);
-    tourTimerRef.current = 0;
-    const wp = TOUR_WAYPOINTS[next];
-    flyCameraTo(wp.cameraPos, wp.targetPos);
-  };
-
-  const handlePrevTourStep = () => {
-    const prev = (tourStep - 1 + TOUR_WAYPOINTS.length) % TOUR_WAYPOINTS.length;
-    setTourStep(prev);
-    tourTimerRef.current = 0;
-    const wp = TOUR_WAYPOINTS[prev];
-    flyCameraTo(wp.cameraPos, wp.targetPos);
-  };
-
-  const handleSelectTourStep = (index: number) => {
-    setTourStep(index);
-    tourTimerRef.current = 0;
-    const wp = TOUR_WAYPOINTS[index];
-    flyCameraTo(wp.cameraPos, wp.targetPos);
+    const fit = computeCampusPresetCamera('ISO_45', getViewportAspect());
+    flyCameraTo(fit.cameraPos, fit.targetPos);
   };
 
   const handleExitTour = () => {
     setIsTourActive(false);
-    setIsTourPaused(false);
     handleResetView();
   };
 
   const handleToggleZen3D = () => {
     setBottomHudOpen(prev => !prev);
-  };
-
-  const handleFocusAlert = (alert: FactoryAlertItem) => {
-    handleSelectBuilding(alert.buildingKey);
   };
 
   const handleToggleAgingFilter = (tier: AgingTier) => {
@@ -2936,170 +3065,163 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
   const isZenMode = !bottomHudOpen;
 
   return (
-    <div className="w-full h-full flex flex-col min-h-0 bg-[#f1f5f9] text-slate-100 font-sans relative overflow-hidden">
-      {/* Top Smart Factory Telemetry Control Bar */}
-      <div className="bg-[#09111E] border-b border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-30">
-        {/* Left: Title / Breadcrumb & HUD Toggle */}
-        <div className="flex items-center gap-2 text-xs font-bold flex-wrap">
+    <div className="w-full h-full flex flex-col min-h-0 bg-[#f1f5f9] text-white font-sans relative overflow-hidden">
+      {/* Top Smart Factory Telemetry Control Bar (Dark Smoked Glass) */}
+      <div className="hud-glass-topbar px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-30">
+        {/* Left: Title / Breadcrumb & Live Total Summary */}
+        <div className="flex items-center gap-2 text-xs sm:text-sm font-bold flex-wrap">
           <button
             type="button"
             onClick={handleResetView}
-            className={`px-2.5 py-1.5 rounded-lg border transition-colors flex items-center gap-1.5 cursor-pointer ${
+            className={`px-3 py-1.5 rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               !selectedBuilding
-                ? 'bg-cyan-600 text-white border-cyan-400'
-                : 'bg-slate-900 hover:bg-slate-800 text-slate-300 border-slate-700'
+                ? 'bg-sky-500/25 text-white border-sky-400/75 shadow-[0_0_14px_rgba(56,189,248,0.2)]'
+                : 'hud-glass-pill text-slate-200 hover:text-white'
             }`}
           >
-            <Grid className="w-3.5 h-3.5" />
-            <span>ผังรวมโรงงาน 3D</span>
+            <Grid className="w-4 h-4 text-sky-300 shrink-0" />
+            <span>{isEn ? '3D Master Plan' : 'ผังรวมโรงงาน 3D'}</span>
           </button>
 
           {selectedBuilding && (
             <>
-              <div className="px-2.5 py-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 text-cyan-300 flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5" />
-                <span>{BUILDINGS[selectedBuilding].name}</span>
+              <div className="px-3 py-1.5 rounded-xl border border-sky-400/45 bg-sky-500/15 text-sky-200 flex items-center gap-1.5 whitespace-nowrap">
+                <Building2 className="w-4 h-4 text-sky-300 shrink-0" />
+                <span>{buildingsMeta[selectedBuilding].name}</span>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigateToZone(BUILDINGS[selectedBuilding].targetNavigation)}
-                className="px-2.5 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3 py-1.5 bg-orange-500/90 hover:bg-orange-500 text-white rounded-xl border border-orange-300/60 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
               >
-                <span>เข้าสู่หน้าเต็มโซน</span>
-                <ExternalLink className="w-3.5 h-3.5" />
+                <span>{isEn ? 'Open Zone View' : 'เข้าสู่หน้าโซน'}</span>
+                <ExternalLink className="w-4 h-4 shrink-0" />
               </button>
             </>
           )}
 
           {/* Live Telemetry Summary Pill (Compact Inline) */}
-          <div className="hidden lg:flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#0D1729] border border-slate-800 font-mono tabular-nums text-[11px]">
-            <Activity className="w-3.5 h-3.5 text-cyan-400" />
-            <span className="text-slate-300">
-              <strong className="text-cyan-300">{telemetry.occupiedPallets}</strong> / {telemetry.totalCapacity.toLocaleString()} P
+          <div className="hidden lg:flex items-center gap-2.5 px-3 py-1.5 rounded-xl hud-glass-card font-mono tabular-nums text-xs sm:text-sm whitespace-nowrap">
+            <Activity className="w-4 h-4 text-sky-300 shrink-0" />
+            <span className="text-slate-200">
+              <strong className="text-sky-300 font-black">{telemetry.occupiedPallets}</strong> / {telemetry.totalCapacity.toLocaleString()} P
             </span>
-            <span className="text-slate-600">|</span>
-            <span className="text-orange-400">{telemetry.occupancyPct}%</span>
+            <span className="text-white/25">|</span>
+            <span className="text-amber-300 font-bold">{telemetry.occupancyPct.toFixed(2)}%</span>
           </div>
         </div>
 
-        {/* Right: 3D View Controls, X-Ray & Side HUD Toggles */}
-        <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
-          {/* Guided Tour */}
+        {/* Right: 3D View Controls, X-Ray & HUD Toggles */}
+        <div className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm font-bold">
+          {/* Executive 3D Tour Button */}
           <button
             type="button"
             onClick={isTourActive ? handleExitTour : handleStartTour}
-            className={`px-2.5 py-1.5 rounded-lg border transition-colors flex items-center gap-1.5 cursor-pointer ${
+            className={`px-3 py-1.5 rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               isTourActive
-                ? 'bg-orange-600 text-white border-orange-400'
-                : 'bg-sky-700 hover:bg-sky-600 text-white border-sky-500'
+                ? 'bg-orange-500/90 hover:bg-orange-500 text-white border-orange-300/70'
+                : 'hud-glass-pill text-sky-100 hover:text-white border-sky-400/45'
             }`}
+            title={isTourActive ? (isEn ? 'Stop 3D auto-tour' : 'หยุดนำชม 3D') : (isEn ? 'Start 3D auto-tour across all zones' : 'เริ่มนำชม 3D รอบโรงงาน')}
           >
-            <Sparkles className="w-3.5 h-3.5 text-amber-200" />
-            <span>{isTourActive ? 'จบนำชม' : 'นำชม 3D'}</span>
-          </button>
-
-          {/* Heatmap */}
-          <button
-            type="button"
-            onClick={() => setShowHeatmap(!showHeatmap)}
-            className={`px-2.5 py-1.5 rounded-lg border transition-colors flex items-center gap-1 cursor-pointer ${
-              showHeatmap
-                ? 'bg-orange-600/90 text-white border-orange-400'
-                : 'bg-slate-900 text-slate-300 border-slate-700 hover:text-white'
-            }`}
-          >
-            <Flame className="w-3.5 h-3.5 text-orange-400" />
-            <span className="hidden sm:inline">Heatmap</span>
+            {isTourActive ? (
+              <Square className="w-4 h-4 shrink-0" />
+            ) : (
+              <Compass className="w-4 h-4 text-sky-300 shrink-0" />
+            )}
+            <span>{isTourActive ? (isEn ? 'Stop Tour' : 'หยุดนำชม') : (isEn ? '3D Tour' : 'นำชม 3D')}</span>
           </button>
 
           {/* Camera Angles */}
-          <div className="flex items-center bg-[#060B14] p-0.5 rounded-lg border border-slate-800">
+          <div className="flex items-center p-0.5 rounded-xl hud-glass-card">
             <button
               type="button"
               onClick={handleResetView}
-              className={`px-2 py-1 rounded-md transition-colors flex items-center gap-1 cursor-pointer ${
-                cameraPreset === 'ISO_45' && !selectedBuilding ? 'bg-cyan-600 text-white' : 'text-slate-400 hover:text-white'
+              className={`px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+                cameraPreset === 'ISO_45' && !selectedBuilding ? 'bg-sky-500/30 text-white border border-sky-400/60' : 'text-slate-300 hover:text-white'
               }`}
             >
-              <Eye className="w-3.5 h-3.5" />
+              <Eye className="w-4 h-4 shrink-0" />
               <span>45°</span>
             </button>
             <button
               type="button"
               onClick={handleTopPlanView}
-              className={`px-2 py-1 rounded-md transition-colors flex items-center gap-1 cursor-pointer ${
-                cameraPreset === 'TOP_85' ? 'bg-cyan-600 text-white' : 'text-slate-400 hover:text-white'
+              className={`px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+                cameraPreset === 'TOP_85' && !selectedBuilding ? 'bg-sky-500/30 text-white border border-sky-400/60' : 'text-slate-300 hover:text-white'
               }`}
             >
-              <Layers className="w-3.5 h-3.5" />
+              <Layers className="w-4 h-4 shrink-0" />
               <span>85°</span>
             </button>
           </div>
 
           {/* Color Mode */}
-          <div className="flex items-center bg-[#060B14] p-0.5 rounded-lg border border-slate-800">
+          <div className="flex items-center p-0.5 rounded-xl hud-glass-card">
             <button
               type="button"
               onClick={() => setColorMode('AGING')}
-              className={`px-2 py-1 rounded-md transition-colors cursor-pointer ${
-                colorMode === 'AGING' ? 'bg-cyan-600 text-white' : 'text-slate-400 hover:text-white'
+              className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                colorMode === 'AGING' ? 'bg-sky-500/30 text-white border border-sky-400/60' : 'text-slate-300 hover:text-white'
               }`}
             >
-              สี Aging
+              {isEn ? 'Aging Color' : 'สีเฝ้าระวัง'}
             </button>
             <button
               type="button"
               onClick={() => setColorMode('URGENT')}
-              className={`px-2 py-1 rounded-md transition-colors cursor-pointer ${
-                colorMode === 'URGENT' ? 'bg-orange-600 text-white' : 'text-slate-400 hover:text-white'
+              className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                colorMode === 'URGENT' ? 'bg-orange-500/80 text-white border border-orange-300/60' : 'text-slate-300 hover:text-white'
               }`}
             >
-              เฉพาะเคสด่วน
+              {isEn ? 'Urgent Only' : 'เฉพาะเคสด่วน'}
             </button>
           </div>
 
           {/* X-Ray / Canopy Roof & Label Toggles */}
-          <label className="flex items-center gap-1 px-2 py-1 bg-[#060B14] rounded-lg border border-slate-800 text-slate-300 cursor-pointer hover:text-white">
+          <label className="flex items-center gap-1.5 px-2.5 py-1.5 hud-glass-card rounded-xl text-slate-200 cursor-pointer hover:text-white whitespace-nowrap">
             <input
               type="checkbox"
               checked={showXrayShells}
               onChange={e => setShowXrayShells(e.target.checked)}
-              className="rounded accent-cyan-500"
+              className="rounded accent-sky-400"
             />
-            <span>หลังคาใส / X-Ray</span>
+            <span>{isEn ? 'X-Ray Shell' : 'โครงสร้างใส / X-Ray'}</span>
           </label>
-          <label className="flex items-center gap-1 px-2 py-1 bg-[#060B14] rounded-lg border border-slate-800 text-slate-300 cursor-pointer hover:text-white">
+          <label className="flex items-center gap-1.5 px-2.5 py-1.5 hud-glass-card rounded-xl text-slate-200 cursor-pointer hover:text-white whitespace-nowrap">
             <input
               type="checkbox"
               checked={showLabels}
               onChange={e => setShowLabels(e.target.checked)}
-              className="rounded accent-cyan-500"
+              className="rounded accent-sky-400"
             />
-            <span>ป้ายชื่อ</span>
+            <span>{isEn ? 'Labels' : 'ป้ายชื่อ'}</span>
           </label>
 
           {/* Zen 3D Fullscreen Toggle */}
           <button
             type="button"
             onClick={handleToggleZen3D}
-            className={`px-2.5 py-1.5 rounded-lg border transition-colors flex items-center gap-1 cursor-pointer ${
+            className={`px-3 py-1.5 rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               isZenMode
-                ? 'bg-cyan-600 text-white border-cyan-400'
-                : 'bg-slate-900 text-slate-300 border-slate-700 hover:text-white'
+                ? 'bg-sky-500/25 text-white border-sky-400/75'
+                : 'hud-glass-pill text-slate-200 hover:text-white'
             }`}
-            title={isZenMode ? 'แสดงแถบ KPI HUD ด้านล่าง' : 'พับแถบ HUD ด้านล่างเพื่อดู 3D เต็มจอ'}
+            title={isZenMode ? (isEn ? 'Show bottom KPI HUD' : 'แสดงแถบ KPI HUD ด้านล่าง') : (isEn ? 'Expand 3D viewport' : 'ขยายผัง 3D เต็มจอ')}
           >
-            {isZenMode ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
-            <span className="hidden md:inline">{isZenMode ? 'แสดง HUD' : '3D เต็มจอ'}</span>
+            {isZenMode ? <Minimize2 className="w-4 h-4 shrink-0" /> : <Maximize2 className="w-4 h-4 shrink-0" />}
+            <span className="hidden md:inline">{isZenMode ? (isEn ? 'Show HUD' : 'แสดง HUD') : (isEn ? 'Full 3D' : '3D เต็มจอ')}</span>
           </button>
+
+          <LanguageToggle size="xs" />
 
           <button
             type="button"
             onClick={handleResetView}
-            className="p-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white rounded-lg border border-slate-700 cursor-pointer"
-            title="รีเซ็ตมุมกล้อง"
+            className="p-2 hud-glass-pill text-slate-200 hover:text-white rounded-xl cursor-pointer"
+            title={isEn ? 'Reset Camera' : 'รีเซ็ตมุมกล้อง'}
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-4 h-4" />
           </button>
         </div>
       </div>
@@ -3109,136 +3231,68 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
         {/* Isolated Three.js WebGL Mount */}
         <div ref={mountRef} className="absolute inset-0 w-full h-full" />
 
-        {/* Guided Tour Floating Banner */}
-        {isTourActive && (
-          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-xl bg-[#09111E] border border-orange-500/50 rounded-xl p-3 shadow-2xl space-y-2">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="px-2 py-0.5 rounded bg-orange-500/20 text-orange-300 border border-orange-500/40 font-mono text-[10px] font-bold shrink-0">
-                  STEP {tourStep + 1}/{TOUR_WAYPOINTS.length}
-                </span>
-                <span className="font-bold text-white text-xs sm:text-sm truncate">
-                  {TOUR_WAYPOINTS[tourStep].title}
-                </span>
-              </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  onClick={handlePrevTourStep}
-                  className="p-1 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded border border-slate-700 cursor-pointer"
-                >
-                  <SkipBack className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsTourPaused(!isTourPaused)}
-                  className="p-1 bg-orange-600 hover:bg-orange-500 text-white rounded cursor-pointer"
-                >
-                  {isTourPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleNextTourStep}
-                  className="p-1 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded border border-slate-700 cursor-pointer"
-                >
-                  <SkipForward className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleExitTour}
-                  className="p-1 bg-red-600/80 hover:bg-red-600 text-white rounded cursor-pointer ml-1"
-                >
-                  <Square className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-            <div className="flex items-center justify-between text-[11px] text-slate-300">
-              <span className="truncate">{TOUR_WAYPOINTS[tourStep].description}</span>
-              <span className="font-mono text-orange-300 font-bold ml-2 shrink-0">
-                {isTourPaused ? 'PAUSED' : `${tourProgress}%`}
-              </span>
-            </div>
-            <div className="w-full h-1 bg-slate-900 rounded-full overflow-hidden">
-              <div className="h-full bg-orange-500 transition-all duration-150" style={{ width: `${tourProgress}%` }} />
-            </div>
-            <div className="flex items-center justify-center gap-1.5">
-              {TOUR_WAYPOINTS.map((wp, idx) => (
-                <button
-                  key={wp.id}
-                  type="button"
-                  onClick={() => handleSelectTourStep(idx)}
-                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                    idx === tourStep ? 'w-6 bg-orange-400' : 'w-2 bg-slate-700 hover:bg-slate-500'
-                  }`}
-                  title={wp.title}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Hover Raycaster Tooltip (Solid Dark Surface, No Blur) */}
+        {/* Hover Raycaster Tooltip (Dark Smoked Glass) */}
         {hoveredCy3Slot ? (
           <div
-            className="fixed z-50 pointer-events-none -translate-x-1/2 -translate-y-full -mt-3 bg-[#08101E] border border-orange-500/70 rounded-xl p-3 shadow-2xl space-y-1.5 text-xs min-w-[245px]"
+            className="fixed z-50 pointer-events-none -translate-x-1/2 -translate-y-full -mt-3 hud-smoked-glass border border-orange-400/60 rounded-2xl p-3.5 shadow-2xl space-y-2 text-xs min-w-[260px]"
             style={{ left: hoveredCy3Slot.x, top: hoveredCy3Slot.y }}
           >
-            <div className="flex items-center justify-between pb-1 border-b border-slate-800 gap-2">
-              <span className="font-bold text-white font-mono">{hoveredCy3Slot.locator}</span>
+            <div className="flex items-center justify-between pb-1.5 border-b border-white/10 gap-2">
+              <span className="font-bold text-sm text-white font-mono">{hoveredCy3Slot.locator}</span>
               <span
-                className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                  hoveredCy3Slot.item ? 'bg-cyan-500/20 text-cyan-300' : 'bg-emerald-500/20 text-emerald-300'
+                className={`px-2 py-0.5 rounded-md text-[11px] font-bold ${
+                  hoveredCy3Slot.item ? 'bg-sky-500/25 text-sky-200' : 'bg-emerald-500/25 text-emerald-200'
                 }`}
               >
-                {hoveredCy3Slot.item ? 'มีสินค้า' : 'ช่องว่าง'}
+                {hoveredCy3Slot.item ? (isEn ? 'Occupied' : 'มีสินค้า') : (isEn ? 'Empty' : 'ช่องว่าง')}
               </span>
             </div>
-            <div className="text-[11px] text-slate-300 font-mono">
-              แถว {hoveredCy3Slot.row} &bull; เสา {String(hoveredCy3Slot.bay).padStart(2, '0')} &bull; ชั้น L
+            <div className="text-xs text-slate-200 font-mono">
+              {isEn ? 'Row' : 'แถว'} {hoveredCy3Slot.row} &bull; {isEn ? 'Bay' : 'เสา'} {String(hoveredCy3Slot.bay).padStart(2, '0')} &bull; {isEn ? 'Level L' : 'ชั้น L'}
               {hoveredCy3Slot.level} &bull; {hoveredCy3Slot.pos}
             </div>
             {hoveredCy3Slot.item ? (
-              <div className="bg-[#0D1729] p-2 rounded border border-slate-800 space-y-0.5 text-[11px]">
-                <div className="font-bold text-cyan-300 font-mono">{hoveredCy3Slot.item.modelHE}</div>
-                <div className="text-slate-300 truncate">{hoveredCy3Slot.item.partName}</div>
-                <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 pt-0.5">
-                  <span>จำนวน: {hoveredCy3Slot.item.quantity} ชิ้น</span>
-                  <span className="text-orange-300">Aging: {hoveredCy3Slot.item.agingDays} วัน</span>
+              <div className="hud-glass-card p-2.5 rounded-xl space-y-1 text-xs">
+                <div className="font-bold text-sky-300 font-mono">{hoveredCy3Slot.item.modelHE}</div>
+                <div className="text-slate-200 truncate">{hoveredCy3Slot.item.partName}</div>
+                <div className="flex items-center justify-between text-[11px] font-mono text-slate-300 pt-0.5">
+                  <span>{isEn ? `Qty: ${hoveredCy3Slot.item.quantity} pcs` : `จำนวน: ${hoveredCy3Slot.item.quantity} ชิ้น`}</span>
+                  <span className="text-amber-300 font-bold">{isEn ? `Aging: ${hoveredCy3Slot.item.agingDays}d` : `เฝ้าระวัง: ${hoveredCy3Slot.item.agingDays} วัน`}</span>
                 </div>
               </div>
             ) : (
-              <div className="text-[11px] text-slate-400">พร้อมจัดเก็บสินค้า (คลิกเพื่อรับเข้า IN)</div>
+              <div className="text-xs text-slate-300">{isEn ? 'Available slot (click for IN scan)' : 'พร้อมจัดเก็บ (คลิกเพื่อรับเข้า IN)'}</div>
             )}
-            <div className="text-[10px] text-orange-400 text-center">คลิกช่องเพื่อเปิดหน้าต่างสแกนตรงจุด</div>
+            <div className="text-[11px] text-orange-300 font-semibold text-center">{isEn ? 'Click slot to open scanner' : 'คลิกช่องเพื่อสแกนตรงจุด'}</div>
           </div>
         ) : hoverTooltip ? (
           <div
-            className="fixed z-50 pointer-events-none -translate-x-1/2 -translate-y-full -mt-3 bg-[#08101E] border border-cyan-500/60 rounded-xl p-3 shadow-2xl space-y-1.5 text-xs min-w-[235px]"
+            className="fixed z-50 pointer-events-none -translate-x-1/2 -translate-y-full -mt-3 hud-smoked-glass border border-sky-400/50 rounded-2xl p-3.5 shadow-2xl space-y-2 text-xs min-w-[250px]"
             style={{ left: hoverTooltip.x, top: hoverTooltip.y }}
           >
-            <div className="flex items-center justify-between pb-1 border-b border-slate-800 gap-2">
-              <span className="font-bold text-white">{BUILDINGS[hoverTooltip.buildingKey].name}</span>
-              <span className="font-mono text-[10px] font-bold text-cyan-300">
+            <div className="flex items-center justify-between pb-1.5 border-b border-white/10 gap-2">
+              <span className="font-bold text-sm text-white">{buildingsMeta[hoverTooltip.buildingKey].name}</span>
+              <span className="font-mono text-xs font-bold text-sky-300">
                 {telemetry.buildings[hoverTooltip.buildingKey].status}
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-2 font-mono tabular-nums text-[11px]">
-              <div className="bg-[#0D1729] p-1.5 rounded border border-slate-800">
-                <div className="text-[9px] text-slate-400 font-sans">พาเลทใช้งาน</div>
-                <div className="text-cyan-300 font-bold">
+            <div className="grid grid-cols-2 gap-2 font-mono tabular-nums text-xs">
+              <div className="hud-glass-card p-2 rounded-xl">
+                <div className="text-[10px] text-slate-300 font-sans">{isEn ? 'Occupied Pallets' : 'พาเลทใช้งาน'}</div>
+                <div className="text-sky-300 font-black text-sm mt-0.5">
                   {telemetry.buildings[hoverTooltip.buildingKey].occupied} / {BUILDINGS[hoverTooltip.buildingKey].capacity} P
                 </div>
               </div>
-              <div className="bg-[#0D1729] p-1.5 rounded border border-slate-800">
-                <div className="text-[9px] text-slate-400 font-sans">Overdue / ด่วน</div>
-                <div className="text-orange-400 font-bold">
+              <div className="hud-glass-card p-2 rounded-xl">
+                <div className="text-[10px] text-slate-300 font-sans">{isEn ? 'Overdue / Urgent' : 'เกินกำหนด / ด่วน'}</div>
+                <div className="text-amber-300 font-black text-sm mt-0.5">
                   {telemetry.buildings[hoverTooltip.buildingKey].overdueCount +
                     telemetry.buildings[hoverTooltip.buildingKey].agingCounts.URGENT}{' '}
                   P
                 </div>
               </div>
             </div>
-            <div className="text-[10px] text-cyan-400 text-center">คลิกเพื่อซูมเข้าโซน • ดับเบิ้ลคลิกเพื่อรีเซ็ต</div>
+            <div className="text-[11px] text-sky-300 text-center">{isEn ? 'Click to focus zone · Double-click to reset' : 'คลิกเพื่อซูมเข้าโซน • ดับเบิ้ลคลิกเพื่อรีเซ็ต'}</div>
           </div>
         ) : null}
 
@@ -3254,10 +3308,8 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
         onToggleAgingFilter={handleToggleAgingFilter}
         selectedBuilding={selectedBuilding}
         hoveredBuilding={hoveredBuilding}
-        buildingsMeta={BUILDINGS}
+        buildingsMeta={buildingsMeta}
         onSelectBuilding={handleSelectBuilding}
-        onFocusAlert={handleFocusAlert}
-        onNavigateBuilding={bKey => onNavigateToZone(BUILDINGS[bKey].targetNavigation)}
         onResetView={handleResetView}
       />
     </div>

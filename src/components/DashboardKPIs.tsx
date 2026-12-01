@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { WmsStats, MovementLog, InventoryItem } from '../types';
 import { StockVariancePanel } from './StockVariancePanel';
 import { StockSummaryReport } from './StockSummaryReport';
+import { useTranslation } from '../i18n/i18nContext';
 import { 
   Package, 
   ArrowDownRight, 
@@ -62,6 +63,8 @@ const DEFAULT_WIDGET_ORDER = [
 ];
 
 export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCount = 0, onSelectFilter, logs = [], items = [] }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
   const rackBFPercent = Math.round((stats.rackBFOccupied / stats.rackBFCapacity) * 100);
   const rackJGPercent = Math.round((stats.rackJGOccupied / stats.rackJGCapacity) * 100);
 
@@ -367,8 +370,8 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
       result.push({
         date: label,
         fullDate: isoDate,
-        'รับเข้า (IN)': inQty,
-        'เบิกจ่าย (OUT)': outQty,
+        inQty,
+        outQty,
         netBalance: inQty - outQty,
       });
     }
@@ -430,7 +433,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
             {/* Current Balance */}
             <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col justify-between hover:border-slate-300 transition-all">
               <div className="flex items-center justify-between text-slate-500 text-xs uppercase font-semibold">
-                <span>ยอดคงเหลือรวม</span>
+                <span>{isEn ? 'Total Balance' : 'ยอดคงเหลือรวม'}</span>
                 <div className="p-1.5 rounded-lg bg-blue-50 text-blue-600">
                   <Package className="w-4 h-4" />
                 </div>
@@ -443,7 +446,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
               </div>
               <div className="mt-2 text-[11px] text-blue-600 font-medium flex items-center space-x-1.5">
                 <span className="w-2 h-2 rounded-full bg-blue-600 animate-ping" />
-                <span>ข้อมูลเรียลไทม์ (Live Sync)</span>
+                <span>{isEn ? 'Live Sync Data' : 'ข้อมูลเรียลไทม์ (Live Sync)'}</span>
               </div>
             </div>
 
@@ -457,7 +460,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
               }`}
             >
               <div className="flex items-center justify-between text-slate-500 text-xs uppercase font-semibold">
-                <span>เตือน Safety Stock</span>
+                <span>{isEn ? 'Safety Stock Alert' : 'เตือน Safety Stock'}</span>
                 <div className={`p-1.5 rounded-lg ${lowStockCount > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-500'}`}>
                   <ShieldAlert className={`w-4 h-4 ${lowStockCount > 0 ? 'animate-bounce' : ''}`} />
                 </div>
@@ -466,17 +469,19 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
                 <span className={`text-2xl font-bold ${lowStockCount > 0 ? 'text-red-600' : 'text-slate-800'}`}>
                   {lowStockCount}
                 </span>
-                <span className="text-xs font-semibold text-slate-500">รายการ</span>
+                <span className="text-xs font-semibold text-slate-500">{isEn ? 'Items' : 'รายการ'}</span>
               </div>
               <div className="mt-2 text-[11px] text-red-700 font-medium truncate">
-                {lowStockCount > 0 ? 'ต่ำกว่าเกณฑ์ความปลอดภัย' : 'ยอดคงเหลือเพียงพอ'}
+                {lowStockCount > 0
+                  ? (isEn ? 'Below safety threshold' : 'ต่ำกว่าเกณฑ์ความปลอดภัย')
+                  : (isEn ? 'Stock levels healthy' : 'ยอดคงเหลือเพียงพอ')}
               </div>
             </div>
 
             {/* Latest IN Scan */}
             <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col justify-between hover:border-slate-300 transition-all">
               <div className="flex items-center justify-between text-slate-500 text-xs uppercase font-semibold">
-                <span>สแกนรับเข้าวันนี้</span>
+                <span>{isEn ? 'Today IN Scans' : 'สแกนรับเข้าวันนี้'}</span>
                 <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600">
                   <ArrowDownRight className="w-4 h-4" />
                 </div>
@@ -488,14 +493,14 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
                 <span className="text-xs font-semibold text-slate-500">Scan</span>
               </div>
               <div className="mt-2 text-[11px] text-emerald-700 font-medium">
-                รับวัตถุดิบเข้าคลังสินค้า
+                {isEn ? 'Inbound to warehouse' : 'รับวัตถุดิบเข้าคลังสินค้า'}
               </div>
             </div>
 
             {/* Latest OUT Scan */}
             <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col justify-between hover:border-slate-300 transition-all">
               <div className="flex items-center justify-between text-slate-500 text-xs uppercase font-semibold">
-                <span>สแกนเบิกออกวันนี้</span>
+                <span>{isEn ? 'Today OUT Scans' : 'สแกนเบิกออกวันนี้'}</span>
                 <div className="p-1.5 rounded-lg bg-sky-50 text-sky-600">
                   <ArrowUpRight className="w-4 h-4" />
                 </div>
@@ -507,14 +512,14 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
                 <span className="text-xs font-semibold text-slate-500">Scan</span>
               </div>
               <div className="mt-2 text-[11px] text-sky-700 font-medium">
-                เบิกเข้าไลน์ผลิต HE1 - HE3
+                {isEn ? 'Issued to Lines HE1 - HE3' : 'เบิกเข้าไลน์ผลิต HE1 - HE3'}
               </div>
             </div>
 
             {/* Transfer Count Card */}
             <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col justify-between hover:border-slate-300 transition-all">
               <div className="flex items-center justify-between text-slate-500 text-xs uppercase font-semibold">
-                <span>จำนวนครั้งย้ายพิกัด</span>
+                <span>{isEn ? 'Location Transfers' : 'จำนวนครั้งย้ายพิกัด'}</span>
                 <div className="p-1.5 rounded-lg bg-purple-50 text-purple-600">
                   <ArrowRightLeft className="w-4 h-4" />
                 </div>
@@ -523,17 +528,17 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
                 <span className="text-2xl font-bold text-purple-600">
                   {logs.filter(l => l.type === 'TRANSFER').length}
                 </span>
-                <span className="text-xs font-semibold text-slate-500">ครั้ง</span>
+                <span className="text-xs font-semibold text-slate-500">{isEn ? 'Moves' : 'ครั้ง'}</span>
               </div>
               <div className="mt-2 text-[11px] text-purple-700 font-medium">
-                ประวัติการย้ายพิกัดสินค้า
+                {isEn ? 'Slot relocation history' : 'ประวัติการย้ายพิกัดสินค้า'}
               </div>
             </div>
 
             {/* Occupied Racks */}
             <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col justify-between hover:border-slate-300 transition-all">
               <div className="flex items-center justify-between text-slate-500 text-xs uppercase font-semibold">
-                <span>ตำแหน่งที่มีสินค้า</span>
+                <span>{isEn ? 'Occupied Slots' : 'ตำแหน่งที่มีสินค้า'}</span>
                 <div className="p-1.5 rounded-lg bg-indigo-50 text-indigo-600">
                   <Grid className="w-4 h-4" />
                 </div>
@@ -545,7 +550,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
                 <span className="text-xs font-semibold text-slate-500">/ {stats.totalRackCapacity} Rack</span>
               </div>
               <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500 font-medium">
-                <span>อัตราการใช้งาน:</span>
+                <span>{isEn ? 'Utilization:' : 'อัตราการใช้งาน:'}</span>
                 <span className="text-blue-600 font-bold">
                   {Math.round((stats.occupiedRacksCount / stats.totalRackCapacity) * 100)}%
                 </span>
@@ -562,7 +567,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
               }`}
             >
               <div className="flex items-center justify-between text-slate-500 text-xs uppercase font-semibold">
-                <span>เตือน Aging (FIFO)</span>
+                <span>{isEn ? 'FIFO Aging Alert' : 'เตือนเฝ้าระวัง (FIFO)'}</span>
                 <div className={`p-1.5 rounded-lg ${stats.agingAlertCount > 0 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500'}`}>
                   <AlertTriangle className={`w-4 h-4 ${stats.agingAlertCount > 0 ? 'animate-bounce' : ''}`} />
                 </div>
@@ -571,10 +576,12 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
                 <span className={`text-2xl font-bold ${stats.agingAlertCount > 0 ? 'text-amber-600' : 'text-slate-800'}`}>
                   {stats.agingAlertCount}
                 </span>
-                <span className="text-xs font-semibold text-slate-500">รายการ</span>
+                <span className="text-xs font-semibold text-slate-500">{isEn ? 'Items' : 'รายการ'}</span>
               </div>
               <div className="mt-2 text-[11px] text-amber-700 font-medium">
-                {stats.agingAlertCount > 0 ? 'สินค้าถึงกำหนด/หมดอายุ หรือค้างนานเกินกำหนด' : 'ไม่มีสินค้าค้างนาน'}
+                {stats.agingAlertCount > 0
+                  ? (isEn ? 'Aging / overdue stock detected' : 'สินค้าถึงกำหนด/หมดอายุ หรือค้างนานเกินกำหนด')
+                  : (isEn ? 'No overdue stock' : 'ไม่มีสินค้าค้างนาน')}
               </div>
             </div>
           </div>
@@ -600,16 +607,18 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
                 <div>
                   <div className="flex items-center space-x-2">
                     <h3 className="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight">
-                      ทำนายความเสี่ยงสต็อกขาดแคลนใน 7 วัน (7-Day Stock-Out Risk Predictor)
+                      {isEn ? '7-Day Stock-Out Risk Predictor' : 'ทำนายความเสี่ยงสต็อกขาดใน 7 วัน'}
                     </h3>
                     {criticalCount > 0 && (
                       <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-red-600 text-white animate-bounce shadow-xs">
-                        🚨 {criticalCount} วิกฤต
+                        🚨 {criticalCount} {isEn ? 'Critical' : 'วิกฤต'}
                       </span>
                     )}
                   </div>
                   <p className="text-xs text-slate-500">
-                    วิเคราะห์แนวโน้มการเบิกใช้จริงจาก Logs เพื่อคำนวณอัตราการใช้วัตถุดิบ (Burn Rate) และเตือนจุดเสี่ยงของขาดสต็อกล่วงหน้า
+                    {isEn
+                      ? 'Analyzes OUT logs to estimate daily burn rate and warn of upcoming shortages.'
+                      : 'วิเคราะห์การเบิกใช้จริงจาก Logs เพื่อคำนวณ Burn Rate และเตือนสต็อกใกล้หมดล่วงหน้า'}
                   </p>
                 </div>
               </div>
@@ -624,7 +633,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  ทั้งหมด ({stockOutPredictions.length})
+                  {isEn ? 'All' : 'ทั้งหมด'} ({stockOutPredictions.length})
                 </button>
                 <button
                   onClick={() => setStockOutRiskFilter('CRITICAL')}
@@ -635,7 +644,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
                   }`}
                 >
                   <AlertOctagon className="w-3.5 h-3.5" />
-                  <span>วิกฤต ≤ 3 วัน ({criticalCount})</span>
+                  <span>{isEn ? `Critical ≤ 3d (${criticalCount})` : `วิกฤต ≤ 3 วัน (${criticalCount})`}</span>
                 </button>
                 <button
                   onClick={() => setStockOutRiskFilter('HIGH')}
@@ -645,7 +654,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
                       : 'text-amber-700 hover:bg-amber-50'
                   }`}
                 >
-                  <span>เสี่ยง 4-7 วัน ({highRiskCount + criticalCount})</span>
+                  <span>{isEn ? `Risk 4-7d (${highRiskCount + criticalCount})` : `เสี่ยง 4-7 วัน (${highRiskCount + criticalCount})`}</span>
                 </button>
               </div>
             </div>
@@ -654,8 +663,8 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
               <div className="bg-red-50/70 border border-red-200/80 rounded-xl p-3 flex items-center justify-between">
                 <div>
-                  <div className="text-[11px] font-bold text-red-800">วิกฤตสต็อกหมด (≤ 3 วัน)</div>
-                  <div className="text-xl font-black text-red-600 mt-0.5">{criticalCount} <span className="text-xs font-semibold text-red-500">รายการ</span></div>
+                  <div className="text-[11px] font-bold text-red-800">{isEn ? 'Critical Stockout (≤ 3d)' : 'วิกฤตสต็อกหมด (≤ 3 วัน)'}</div>
+                  <div className="text-xl font-black text-red-600 mt-0.5">{criticalCount} <span className="text-xs font-semibold text-red-500">{isEn ? 'Items' : 'รายการ'}</span></div>
                 </div>
                 <div className="p-2 bg-red-100 text-red-600 rounded-lg">
                   <AlertOctagon className="w-4 h-4" />
@@ -664,8 +673,8 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
 
               <div className="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3 flex items-center justify-between">
                 <div>
-                  <div className="text-[11px] font-bold text-amber-800">เสี่ยงขาดแคลน (4-7 วัน)</div>
-                  <div className="text-xl font-black text-amber-600 mt-0.5">{highRiskCount} <span className="text-xs font-semibold text-amber-500">รายการ</span></div>
+                  <div className="text-[11px] font-bold text-amber-800">{isEn ? 'At Risk (4-7d)' : 'เสี่ยงขาดแคลน (4-7 วัน)'}</div>
+                  <div className="text-xl font-black text-amber-600 mt-0.5">{highRiskCount} <span className="text-xs font-semibold text-amber-500">{isEn ? 'Items' : 'รายการ'}</span></div>
                 </div>
                 <div className="p-2 bg-amber-100 text-amber-600 rounded-lg">
                   <Clock className="w-4 h-4" />
@@ -674,9 +683,9 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
 
               <div className="bg-blue-50/70 border border-blue-200/80 rounded-xl p-3 flex items-center justify-between">
                 <div>
-                  <div className="text-[11px] font-bold text-blue-800">อัตราเบิกใช้เฉลี่ยรวม</div>
+                  <div className="text-[11px] font-bold text-blue-800">{isEn ? 'Total Daily Burn Rate' : 'อัตราเบิกใช้เฉลี่ยรวม'}</div>
                   <div className="text-xl font-black text-blue-700 mt-0.5">
-                    {stockOutPredictions.reduce((acc, p) => acc + p.dailyBurnRate, 0).toLocaleString()} <span className="text-xs font-semibold text-blue-500">U/วัน</span>
+                    {stockOutPredictions.reduce((acc, p) => acc + p.dailyBurnRate, 0).toLocaleString()} <span className="text-xs font-semibold text-blue-500">{isEn ? 'U/Day' : 'U/วัน'}</span>
                   </div>
                 </div>
                 <div className="p-2 bg-blue-100 text-blue-600 rounded-lg">
@@ -686,9 +695,9 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
 
               <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-3 flex items-center justify-between">
                 <div>
-                  <div className="text-[11px] font-bold text-emerald-800">สต็อกคงเหลือปลอดภัย (&gt; 7 วัน)</div>
+                  <div className="text-[11px] font-bold text-emerald-800">{isEn ? 'Safe Stock (> 7d)' : 'สต็อกคงเหลือปลอดภัย (> 7 วัน)'}</div>
                   <div className="text-xl font-black text-emerald-600 mt-0.5">
-                    {stockOutPredictions.filter((p) => p.riskLevel === 'SAFE').length} <span className="text-xs font-semibold text-emerald-500">รายการ</span>
+                    {stockOutPredictions.filter((p) => p.riskLevel === 'SAFE').length} <span className="text-xs font-semibold text-emerald-500">{isEn ? 'Items' : 'รายการ'}</span>
                   </div>
                 </div>
                 <div className="p-2 bg-emerald-100 text-emerald-600 rounded-lg">
@@ -747,12 +756,12 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
                             <Clock className="w-3 h-3" />
                             <span>
                               {pred.daysRemaining <= 0
-                                ? '🚨 สต็อกหมดแล้ว'
-                                : `เหลืออีก ${pred.daysRemaining} วัน`}
+                                ? (isEn ? '🚨 Out of Stock' : '🚨 สต็อกหมดแล้ว')
+                                : (isEn ? `${pred.daysRemaining}d left` : `เหลืออีก ${pred.daysRemaining} วัน`)}
                             </span>
                           </span>
                           <div className="text-[10px] text-slate-500 font-semibold mt-0.5">
-                            คาดหมด: {pred.stockOutDate}
+                            {isEn ? 'Est. Out:' : 'คาดหมด:'} {pred.stockOutDate}
                           </div>
                         </div>
                       </div>
@@ -760,7 +769,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
                       {/* Stock Level Bar & Daily Burn Rate */}
                       <div className="space-y-1.5 bg-white p-2.5 rounded-lg border border-slate-200/80">
                         <div className="flex items-center justify-between text-xs font-bold">
-                          <span className="text-slate-600">สต็อกคงเหลือ / Safety:</span>
+                          <span className="text-slate-600">{isEn ? 'Stock / Safety:' : 'สต็อกคงเหลือ / Safety:'}</span>
                           <span className={`${pred.currentStock < pred.safetyStock ? 'text-red-600' : 'text-slate-800'}`}>
                             {pred.currentStock.toLocaleString()} / {pred.safetyStock.toLocaleString()} Units ({stockHealthPercent}%)
                           </span>
@@ -779,10 +788,10 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
                         {/* Consumption Details */}
                         <div className="grid grid-cols-2 gap-2 pt-1 text-[11px] font-semibold border-t border-slate-100">
                           <div className="text-slate-600">
-                            🔥 เบิกจ่ายเฉลี่ย: <span className="font-mono font-bold text-slate-900">{pred.dailyBurnRate} U/วัน</span>
+                            🔥 {isEn ? 'Avg Burn:' : 'เบิกจ่ายเฉลี่ย:'} <span className="font-mono font-bold text-slate-900">{pred.dailyBurnRate} {isEn ? 'U/Day' : 'U/วัน'}</span>
                           </div>
                           <div className="text-right text-slate-600">
-                            คาดการณ์ใน 7 วัน: <span className={`font-mono font-bold ${pred.projectedStock7Days === 0 ? 'text-red-600' : 'text-slate-900'}`}>{pred.projectedStock7Days} Units</span>
+                            {isEn ? '7d Proj:' : 'คาดการณ์ 7 วัน:'} <span className={`font-mono font-bold ${pred.projectedStock7Days === 0 ? 'text-red-600' : 'text-slate-900'}`}>{pred.projectedStock7Days} Units</span>
                           </div>
                         </div>
                       </div>
@@ -790,7 +799,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
                       {/* Action Footer */}
                       <div className="flex items-center justify-between gap-2 pt-1">
                         <div className="text-[11px] text-slate-500 font-medium truncate">
-                          ตำแหน่ง: <span className="font-mono text-slate-700 font-bold">{pred.locators.slice(0, 2).join(', ')}{pred.locators.length > 2 ? ` +${pred.locators.length - 2}` : ''}</span>
+                          {isEn ? 'Locator:' : 'ตำแหน่ง:'} <span className="font-mono text-slate-700 font-bold">{pred.locators.slice(0, 2).join(', ')}{pred.locators.length > 2 ? ` +${pred.locators.length - 2}` : ''}</span>
                         </div>
                         <button
                           onClick={() => onSelectFilter && onSelectFilter('inventory')}
@@ -803,7 +812,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
                           }`}
                         >
                           <Zap className="w-3 h-3" />
-                          <span>สั่งเติม +{pred.suggestedReplenishment} U</span>
+                          <span>{isEn ? `Reorder +${pred.suggestedReplenishment} U` : `สั่งเติม +${pred.suggestedReplenishment} U`}</span>
                         </button>
                       </div>
                     </div>
@@ -814,10 +823,10 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
               <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-6 text-center space-y-2">
                 <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
                 <h4 className="text-sm font-bold text-emerald-900">
-                  ระดับสต็อกปลอดภัยดีเยี่ยม! ไม่มีรายการใดที่มีความเสี่ยงของขาดใน 7 วันข้างหน้า
+                  {isEn ? 'Healthy Stock! No 7-day stock-out risks detected.' : 'ระดับสต็อกปลอดภัย! ไม่มีรายการเสี่ยงของขาดใน 7 วันข้างหน้า'}
                 </h4>
                 <p className="text-xs text-emerald-700 max-w-md mx-auto">
-                  อัตราการเบิกจ่ายปัจจุบันสอดคล้องกับปริมาณ Safety Stock ในคลังสินค้าอย่างสมดุล
+                  {isEn ? 'Current usage rate aligns well with Safety Stock levels.' : 'อัตราการเบิกจ่ายปัจจุบันสมดุลกับปริมาณ Safety Stock ในคลังสินค้า'}
                 </p>
               </div>
             )}
@@ -838,12 +847,12 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
               <div className="flex items-center space-x-2">
                 <Layers className="w-5 h-5 text-blue-600" />
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">สถานะความจุพื้นที่จัดเก็บทุกโซน (Campus Storage Capacity)</h3>
-                  <p className="text-[11px] text-slate-500">อัตราการใช้งานแยกตามพื้นที่จัดเก็บหลัก 4 โซน (A2, A4 Rack, A4 พื้น, A5 เต็นท์)</p>
+                  <h3 className="text-sm font-bold text-slate-900">{isEn ? 'Campus Storage Capacity' : 'สถานะความจุพื้นที่จัดเก็บทุกโซน'}</h3>
+                  <p className="text-[11px] text-slate-500">{isEn ? 'Utilization across 4 main areas (A2, A4 Rack, A4 Floor, A5 Tent)' : 'อัตราการใช้งานแยกตามพื้นที่ 4 โซน (A2, A4 Rack, A4 พื้น, A5 เต็นท์)'}</p>
                 </div>
               </div>
               <span className="text-xs font-mono font-black text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200">
-                รวม 2,056 PL
+                {isEn ? 'Total 2,056 PL' : 'รวม 2,056 PL'}
               </span>
             </div>
             
@@ -854,13 +863,13 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
                   <div className="flex items-center justify-between text-xs font-bold text-slate-800 mb-1.5">
                     <span className="flex items-center space-x-1.5">
                       <span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
-                      <span>A2 วางรางเลื่อน</span>
+                      <span>{isEn ? 'A2 Flow Rail' : 'A2 รางเลื่อน'}</span>
                     </span>
                     <span className={`font-mono ${a2Percent > 90 ? 'text-red-600' : a2Percent > 70 ? 'text-amber-600' : 'text-emerald-600'}`}>
                       {a2Occupied} / {a2Capacity} ({a2Percent}%)
                     </span>
                   </div>
-                  <div className="text-[10px] text-slate-500 mb-2">20 ราง x 8 ตำแหน่ง = 160 PL</div>
+                  <div className="text-[10px] text-slate-500 mb-2">{isEn ? '20 Rails x 8 Slots = 160 PL' : '20 ราง x 8 ตำแหน่ง = 160 PL'}</div>
                 </div>
                 <div className="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
                   <div 
@@ -876,7 +885,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
                   <div className="flex items-center justify-between text-xs font-bold text-slate-800 mb-1.5">
                     <span className="flex items-center space-x-1.5">
                       <span className="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
-                      <span>A4 แร็คสูง (B-K)</span>
+                      <span>{isEn ? 'A4 High Rack (B-K)' : 'A4 แร็คสูง (B-K)'}</span>
                     </span>
                     <span className={`font-mono ${a4RackPercent > 90 ? 'text-red-600' : a4RackPercent > 70 ? 'text-amber-600' : 'text-emerald-600'}`}>
                       {a4RackOccupied} / {a4RackCapacity} ({a4RackPercent}%)
@@ -898,13 +907,13 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
                   <div className="flex items-center justify-between text-xs font-bold text-slate-800 mb-1.5">
                     <span className="flex items-center space-x-1.5">
                       <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-                      <span>A4 วางพื้น (X1-X8)</span>
+                      <span>{isEn ? 'A4 Floor (X1-X8)' : 'A4 วางพื้น (X1-X8)'}</span>
                     </span>
                     <span className={`font-mono ${a4FloorPercent > 90 ? 'text-red-600' : a4FloorPercent > 70 ? 'text-amber-600' : 'text-emerald-600'}`}>
                       {a4FloorOccupied} / {a4FloorCapacity} ({a4FloorPercent}%)
                     </span>
                   </div>
-                  <div className="text-[10px] text-slate-500 mb-2">บล็อกบน (264P) + บล็อกล่าง (168P) = 432 PL</div>
+                  <div className="text-[10px] text-slate-500 mb-2">{isEn ? 'Upper (264P) + Lower (168P) = 432 PL' : 'บล็อกบน (264P) + บล็อกล่าง (168P) = 432 PL'}</div>
                 </div>
                 <div className="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
                   <div 
@@ -920,13 +929,13 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
                   <div className="flex items-center justify-between text-xs font-bold text-slate-800 mb-1.5">
                     <span className="flex items-center space-x-1.5">
                       <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                      <span>A5 เต็นท์นอก (1-4)</span>
+                      <span>{isEn ? 'A5 Outdoor Tents (1-4)' : 'A5 เต็นท์นอก (1-4)'}</span>
                     </span>
                     <span className={`font-mono ${a5TentPercent > 90 ? 'text-red-600' : a5TentPercent > 70 ? 'text-amber-600' : 'text-emerald-600'}`}>
                       {a5TentOccupied} / {a5TentCapacity} ({a5TentPercent}%)
                     </span>
                   </div>
-                  <div className="text-[10px] text-slate-500 mb-2">4 เต็นท์ x 196 พาเลท = 784 PL</div>
+                  <div className="text-[10px] text-slate-500 mb-2">{isEn ? '4 Tents x 196 Pallets = 784 PL' : '4 เต็นท์ x 196 พาเลท = 784 PL'}</div>
                 </div>
                 <div className="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
                   <div 
@@ -944,15 +953,15 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
                   <Warehouse className="w-5 h-5 text-blue-300" />
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-blue-200">ความจุรวมทุกพื้นที่ในแคมปัส (Total Campus Capacity)</div>
+                  <div className="text-xs font-bold text-blue-200">{isEn ? 'Total Campus Capacity' : 'ความจุรวมทุกพื้นที่ในแคมปัส'}</div>
                   <div className="text-sm text-slate-300">
-                    A2 (160) + A4 Rack (680) + A4 พื้น (432) + A5 เต็นท์ (784)
+                    {isEn ? 'A2 (160) + A4 Rack (680) + A4 Floor (432) + A5 Tents (784)' : 'A2 (160) + A4 Rack (680) + A4 พื้น (432) + A5 เต็นท์ (784)'}
                   </div>
                 </div>
               </div>
               <div className="flex items-center space-x-4 self-end sm:self-auto">
                 <div className="text-right">
-                  <div className="text-xs text-slate-300">จัดเก็บรวมแล้ว</div>
+                  <div className="text-xs text-slate-300">{isEn ? 'Occupied' : 'จัดเก็บรวมแล้ว'}</div>
                   <div className="text-base font-black font-mono text-white">
                     {totalCampusOccupied} <span className="text-xs text-blue-300">/ 2,056 PL</span>
                   </div>
@@ -973,7 +982,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
             <div className="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
               <div className="flex items-center space-x-2">
                 <TrendingUp className="w-5 h-5 text-indigo-600" />
-                <h3 className="text-sm font-bold text-slate-800">Demand Forecast (AI)</h3>
+                <h3 className="text-sm font-bold text-slate-800">{isEn ? 'Demand Forecast' : 'คาดการณ์ความต้องการ (Demand Forecast)'}</h3>
               </div>
               <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">Moving Avg</span>
             </div>
@@ -981,27 +990,27 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
             {topForecast ? (
               <div className="flex flex-col h-full justify-start space-y-4">
                 <div>
-                  <div className="text-xs text-slate-500 font-medium mb-1">Top Fast-Moving Item (7 days):</div>
+                  <div className="text-xs text-slate-500 font-medium mb-1">{isEn ? 'Top Fast-Moving Item (7 days):' : 'สินค้าเบิกใช้สูงสุด (7 วัน):'}</div>
                   <div className="text-sm font-black text-slate-800">{topForecast.model}</div>
                 </div>
                 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-100">
-                    <div className="text-[10px] text-slate-500 font-bold uppercase mb-1">Avg Daily Out</div>
-                    <div className="text-lg font-black text-indigo-600">{outAvg} <span className="text-xs font-semibold text-indigo-400">U/Day</span></div>
+                    <div className="text-[10px] text-slate-500 font-bold uppercase mb-1">{isEn ? 'Avg Daily Out' : 'เบิกเฉลี่ย/วัน'}</div>
+                    <div className="text-lg font-black text-indigo-600">{outAvg} <span className="text-xs font-semibold text-indigo-400">{isEn ? 'U/Day' : 'U/วัน'}</span></div>
                   </div>
                   <div className="bg-indigo-50 p-2.5 rounded-lg border border-indigo-100">
-                    <div className="text-[10px] text-indigo-600 font-bold uppercase mb-1">Suggested Reorder</div>
+                    <div className="text-[10px] text-indigo-600 font-bold uppercase mb-1">{isEn ? 'Suggested Reorder' : 'แนะนำสั่งเติม'}</div>
                     <div className="text-lg font-black text-indigo-700">+{topForecast.suggestedReorder} <span className="text-xs font-semibold text-indigo-500">U</span></div>
                   </div>
                 </div>
                 <div className="text-[10px] text-slate-400 font-medium">
-                  *Calculated using a 7-day simple moving average of inventory turnover.
+                  {isEn ? '*7-day simple moving average of outbound turnover.' : '*คำนวณจากค่าเฉลี่ยการเบิกออกย้อนหลัง 7 วัน'}
                 </div>
               </div>
             ) : (
               <div className="flex items-center justify-center h-24 text-xs text-slate-400">
-                No movement data for forecasting.
+                {isEn ? 'No movement data for forecasting.' : 'ยังไม่มีข้อมูลการเบิกจ่ายสำหรับคาดการณ์'}
               </div>
             )}
           </div>
@@ -1016,18 +1025,18 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
               <div className="flex items-center space-x-2">
                 <Activity className="w-5 h-5 text-blue-600" />
                 <div>
-                  <h3 className="text-sm font-bold text-slate-800">แนวโน้มการเคลื่อนไหวสินค้า 30 วันย้อนหลัง (Movement Trends - 30 Days)</h3>
-                  <p className="text-[11px] text-slate-500">เปรียบเทียบปริมาณสินค้า รับเข้า (IN) vs เบิกจ่าย (OUT) ในช่วง 30 วันที่ผ่านมา</p>
+                  <h3 className="text-sm font-bold text-slate-800">{isEn ? '30-Day Movement Trends' : 'แนวโน้มรับเข้า-เบิกจ่าย 30 วันย้อนหลัง'}</h3>
+                  <p className="text-[11px] text-slate-500">{isEn ? 'Daily comparison of Inbound (IN) vs Outbound (OUT) units' : 'เปรียบเทียบปริมาณสินค้า รับเข้า (IN) vs เบิกจ่าย (OUT) ใน 30 วัน'}</p>
                 </div>
               </div>
               <div className="flex items-center space-x-2 text-[11px] font-semibold">
                 <span className="flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                   <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                  <span>รับเข้า (IN)</span>
+                  <span>{isEn ? 'Inbound (IN)' : 'รับเข้า (IN)'}</span>
                 </span>
                 <span className="flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
                   <span className="w-2 h-2 rounded-full bg-blue-500" />
-                  <span>เบิกจ่าย (OUT)</span>
+                  <span>{isEn ? 'Outbound (OUT)' : 'เบิกจ่าย (OUT)'}</span>
                 </span>
               </div>
             </div>
@@ -1059,8 +1068,8 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
                     }}
                     labelStyle={{ color: '#94a3b8', fontWeight: 'bold' }}
                   />
-                  <Area type="monotone" dataKey="รับเข้า (IN)" stroke="#10b981" strokeWidth={2.5} fillOpacity={1} fill="url(#colorIn)" />
-                  <Area type="monotone" dataKey="เบิกจ่าย (OUT)" stroke="#3b82f6" strokeWidth={2.5} fillOpacity={1} fill="url(#colorOut)" />
+                  <Area type="monotone" dataKey="inQty" name={isEn ? 'Inbound (IN)' : 'รับเข้า (IN)'} stroke="#10b981" strokeWidth={2.5} fillOpacity={1} fill="url(#colorIn)" />
+                  <Area type="monotone" dataKey="outQty" name={isEn ? 'Outbound (OUT)' : 'เบิกจ่าย (OUT)'} stroke="#3b82f6" strokeWidth={2.5} fillOpacity={1} fill="url(#colorOut)" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -1076,8 +1085,8 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
               <div className="flex items-center space-x-2">
                 <BarChart2 className="w-5 h-5 text-indigo-600" />
                 <div>
-                  <h3 className="text-sm font-bold text-slate-800">วิเคราะห์ Turnover สินค้า</h3>
-                  <p className="text-[10px] text-slate-500">หมุนเวียนสูง vs นิ่ง/ค้างสต็อก (Stagnant)</p>
+                  <h3 className="text-sm font-bold text-slate-800">{isEn ? 'Inventory Turnover Analysis' : 'วิเคราะห์ Turnover สินค้า'}</h3>
+                  <p className="text-[10px] text-slate-500">{isEn ? 'Fast Moving vs Stagnant Stock' : 'หมุนเวียนสูง vs นิ่ง/ค้างสต็อก'}</p>
                 </div>
               </div>
             </div>
@@ -1096,7 +1105,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
                       color: '#fff',
                       fontSize: '11px',
                     }}
-                    formatter={(value: any, name: any, props: any) => [`${value} Units`, `ยอดเบิกจ่าย`]}
+                    formatter={(value: any) => [`${value} Units`, isEn ? 'Outbound Qty' : 'ยอดเบิกจ่าย']}
                   />
                   <Bar dataKey="outQty" radius={[0, 6, 6, 0]}>
                     {turnoverData.map((entry, index) => (
@@ -1113,15 +1122,15 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
             <div className="flex items-center justify-around pt-2 border-t border-slate-100 text-[10px] font-bold">
               <span className="flex items-center space-x-1 text-emerald-700">
                 <span className="w-2.5 h-2.5 rounded bg-emerald-500" />
-                <span>หมุนเวียนสูง (Fast)</span>
+                <span>{isEn ? 'Fast Moving' : 'หมุนเวียนสูง'}</span>
               </span>
               <span className="flex items-center space-x-1 text-indigo-700">
                 <span className="w-2.5 h-2.5 rounded bg-indigo-500" />
-                <span>ปกติ (Medium)</span>
+                <span>{isEn ? 'Medium' : 'ปกติ'}</span>
               </span>
               <span className="flex items-center space-x-1 text-amber-700">
                 <span className="w-2.5 h-2.5 rounded bg-amber-500" />
-                <span>นิ่ง/Aging (Stagnant)</span>
+                <span>{isEn ? 'Stagnant / Aging' : 'นิ่ง/เฝ้าระวัง'}</span>
               </span>
             </div>
           </div>
@@ -1148,10 +1157,10 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
         {/* Drag Handle Overlay Bar */}
         <div 
           className="absolute top-2 right-2 z-20 opacity-40 group-hover:opacity-100 cursor-grab active:cursor-grabbing bg-slate-800 text-white p-1 rounded shadow-md transition-opacity flex items-center space-x-1 text-[10px] font-bold px-2"
-          title="คลิกลากค้างเพื่อย้ายตำแหน่ง Widget"
+          title={isEn ? 'Drag to reorder widget' : 'คลิกลากค้างเพื่อย้ายตำแหน่ง Widget'}
         >
           <GripVertical className="w-3.5 h-3.5 text-blue-400" />
-          <span className="hidden group-hover:inline">ลากสลับตำแหน่ง</span>
+          <span className="hidden group-hover:inline">{isEn ? 'Drag to move' : 'ลากสลับตำแหน่ง'}</span>
         </div>
 
         {content}
@@ -1165,20 +1174,20 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({ stats, lowStockCou
       <div className="bg-slate-100 border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
         <div className="flex items-center space-x-2 text-xs font-bold text-slate-700">
           <LayoutGrid className="w-4 h-4 text-blue-600" />
-          <span>ระบบจัดเรียงการแสดงผล KPI แบบ Drag & Drop (Rearrange Operational Priorities)</span>
+          <span>{isEn ? 'Drag & Drop KPI Layout (Rearrange Priorities)' : 'จัดเรียงการแสดงผล KPI แบบ Drag & Drop'}</span>
         </div>
 
         <div className="flex items-center space-x-2">
           <span className="text-[11px] text-slate-500 hidden md:inline">
-            💡 สามารถคลิกลากตรงไอคอน <GripVertical className="w-3 h-3 inline text-blue-600" /> เพื่อปรับลำดับ Widget ได้ตามต้องการ
+            💡 {isEn ? <>Drag the <GripVertical className="w-3 h-3 inline text-blue-600" /> icon to reorder widgets</> : <>คลิกลากไอคอน <GripVertical className="w-3 h-3 inline text-blue-600" /> เพื่อปรับลำดับ Widget</>}
           </span>
           <button
             onClick={handleResetLayout}
             className="px-2.5 py-1 bg-white border border-slate-300 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg shadow-2xs flex items-center space-x-1 transition-all shrink-0"
-            title="คืนค่าการจัดวางแดชบอร์ดเป็นแบบเริ่มต้น"
+            title={isEn ? 'Reset dashboard layout to default' : 'คืนค่าการจัดวางแดชบอร์ดเป็นแบบเริ่มต้น'}
           >
             <RotateCcw className="w-3 h-3" />
-            <span>คืนค่าเริ่มต้น</span>
+            <span>{isEn ? 'Reset Layout' : 'คืนค่าเริ่มต้น'}</span>
           </button>
         </div>
       </div>

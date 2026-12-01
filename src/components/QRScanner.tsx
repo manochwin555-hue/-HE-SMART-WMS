@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
 import { Camera, AlertTriangle } from 'lucide-react';
+import { useTranslation } from '../i18n/i18nContext';
 
 interface QRScannerProps {
   onScan: (decodedText: string) => void;
@@ -8,6 +9,8 @@ interface QRScannerProps {
 }
 
 export const QRScanner: React.FC<QRScannerProps> = ({ onScan, onClose }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
   const [error, setError] = useState<string>('');
   const [cameras, setCameras] = useState<Array<{ id: string; label: string }>>([]);
   const [selectedCamera, setSelectedCamera] = useState<string>('');
@@ -20,11 +23,11 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScan, onClose }) => {
           setCameras(devices);
           setSelectedCamera(devices[devices.length - 1].id); // default to last camera (usually back)
         } else {
-          setError('ไม่พบกล้องในอุปกรณ์นี้ (No camera found)');
+          setError(isEn ? 'No camera found on this device' : 'ไม่พบกล้องในอุปกรณ์นี้');
         }
       })
       .catch((err) => {
-        setError('ไม่สามารถเข้าถึงกล้องได้: ' + err.message);
+        setError((isEn ? 'Cannot access camera: ' : 'ไม่สามารถเข้าถึงกล้องได้: ') + err.message);
       });
 
     return () => {
@@ -53,7 +56,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScan, onClose }) => {
           // ignore scan errors (they happen every frame when no QR is found)
         }
       ).catch((err) => {
-        setError('ไม่สามารถเปิดกล้องได้: ' + err.message);
+        setError((isEn ? 'Cannot start camera: ' : 'ไม่สามารถเปิดกล้องได้: ') + err.message);
       });
     }
 
@@ -99,7 +102,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScan, onClose }) => {
             )}
             <span className="text-xs text-blue-300 font-bold ml-auto flex items-center">
               <Camera className="w-4 h-4 mr-1" />
-              กล้องกำลังทำงาน...
+              {isEn ? 'Camera active...' : 'กล้องกำลังทำงาน...'}
             </span>
           </div>
           <div id="qr-reader" className="w-full bg-slate-950 overflow-hidden rounded-lg"></div>

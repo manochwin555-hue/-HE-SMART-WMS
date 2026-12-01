@@ -27,9 +27,10 @@ import {
   Sparkles,
   Flame,
   Clock,
-  Sliders,
   ShieldAlert,
-  Target
+  Target,
+  RotateCcw,
+  X
 } from 'lucide-react';
 
 interface MasterListPanelProps {
@@ -80,7 +81,8 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
   onClearAllData,
   onLoadSampleData
 }) => {
-  const { t } = useTranslation();
+  const { language } = useTranslation();
+  const isEn = language === 'en';
   const [activeTab, setActiveTab] = useState<'LINES' | 'TARGET_LINES' | 'MASTER_PARTS' | 'AGING_CONFIG' | 'GUIDE_LEGEND'>('MASTER_PARTS');
 
   // Local fallback for targetUseLines if not provided
@@ -102,9 +104,11 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
   const [lineFilter, setLineFilter] = useState<string>('ALL');
   const [typeFilter, setTypeFilter] = useState<string>('ALL');
   const [toolFilter, setToolFilter] = useState<string>('');
-  const [pipeFilter, setPipeFilter] = useState<string>('ALL');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<MasterDataItem | null>(null);
+  const [isBulkEditing, setIsBulkEditing] = useState<boolean>(false);
+  const [bulkDrafts, setBulkDrafts] = useState<Record<string, MasterDataItem>>({});
+  const [masterSuccessMsg, setMasterSuccessMsg] = useState<string | null>(null);
 
   // Helper to extract all assigned production lines for a item
   const getItemLines = (item: MasterDataItem): string[] => {
@@ -240,11 +244,10 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
       const matchesLine = lineFilter === 'ALL' || lines.includes(lineFilter) || d.useLine === lineFilter;
       const matchesType = typeFilter === 'ALL' || (d.productType || 'Evaporator') === typeFilter;
       const matchesTool = !toolFilter || d.partName.toLowerCase().includes(toolFilter.toLowerCase());
-      const matchesPipe = pipeFilter === 'ALL' || (d.pipeSize ? String(d.pipeSize) === pipeFilter : false);
 
-      return matchesSearch && matchesLine && matchesType && matchesTool && matchesPipe;
+      return matchesSearch && matchesLine && matchesType && matchesTool;
     });
-  }, [masterData, search, lineFilter, typeFilter, toolFilter, pipeFilter]);
+  }, [masterData, search, lineFilter, typeFilter, toolFilter]);
 
   // Filter Lines
   const filteredLines = useLines.filter(l =>
@@ -263,7 +266,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
     if (editForm) {
       const cleanModel = editForm.modelHE.trim().toUpperCase();
       if (!cleanModel) {
-        alert('กรุณากรอกรหัส Model HE (Parts No)');
+        alert(isEn ? 'Please enter Model HE (Part No.)' : 'กรุณากรอกรหัส Model HE (Parts No)');
         return;
       }
       const isDup = masterData.some(d => 
@@ -271,7 +274,10 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
         d.modelHE.trim().toUpperCase() === cleanModel
       );
       if (isDup) {
-        alert(`⚠️ แจ้งเตือน: รหัส Master Parts No "${cleanModel}" มีอยู่ในระบบแล้ว กรุณาตรวจสอบและใช้รหัสที่ไม่ซ้ำกัน`);
+        alert(isEn
+          ? `⚠️ Alert: Master Part No. "${cleanModel}" already exists. Please use a unique code.`
+          : `⚠️ แจ้งเตือน: รหัส Master Parts No "${cleanModel}" มีอยู่ในระบบแล้ว กรุณาตรวจสอบและใช้รหัสที่ไม่ซ้ำกัน`
+        );
         return;
       }
 
@@ -318,6 +324,8 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
   };
 
   const handleAddNew = () => {
+    setIsBulkEditing(false);
+    setBulkDrafts({});
     setEditingId('new');
     setEditForm({
       modelHE: '',
@@ -327,6 +335,169 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
       useLine: lineFilter !== 'ALL' ? lineFilter : (useLines[0]?.id || 'HE1'),
       productType: typeFilter !== 'ALL' ? (typeFilter as any) : 'Evaporator'
     });
+  };
+
+  // Bulk Edit Helpers & Validation across ALL Master Parts
+  const isBulkRowModified = (orig: MasterDataItem, draft?: MasterDataItem): boolean => {
+    if (!draft) return false;
+    if (orig.modelHE.trim().toUpperCase() !== draft.modelHE.trim().toUpperCase()) return true;
+    if ((orig.productType || 'Evaporator') !== (draft.productType || 'Evaporator')) return true;
+    if ((orig.partName || '').trim() !== (draft.partName || '').trim()) return true;
+    if ((orig.pipeSize ?? undefined) !== (draft.pipeSize ?? undefined)) return true;
+    if (Number(orig.stdQtyPerPallet ?? 80) !== Number(draft.stdQtyPerPallet ?? 80)) return true;
+    const origLines = getItemLines(orig).join(',');
+    const draftLines = getItemLines(draft).join(',');
+    return origLines !== draftLines;
+  };
+
+  const bulkValidation = useMemo(() => {
+    const emptyModelKeys = new Set<string>();
+    const duplicateModelKeys = new Set<string>();
+    const modifiedKeys = new Set<string>();
+    const modelOccurrences = new Map<string, string[]>();
+
+    if (!isBulkEditing) {
+      return {
+        emptyModelKeys,
+        duplicateModelKeys,
+        modifiedKeys,
+        hasErrors: false,
+      };
+    }
+
+    masterData.forEach(orig => {
+      if (!orig || !orig.modelHE) return;
+      const origKey = orig.modelHE.trim().toUpperCase();
+      const draft = bulkDrafts[origKey];
+      const effective = draft ?? orig;
+      const cleanModel = effective.modelHE.trim().toUpperCase();
+
+      if (!cleanModel) {
+        emptyModelKeys.add(origKey);
+      } else {
+        const list = modelOccurrences.get(cleanModel) || [];
+        list.push(origKey);
+        modelOccurrences.set(cleanModel, list);
+      }
+
+      if (draft && isBulkRowModified(orig, draft)) {
+        modifiedKeys.add(origKey);
+      }
+    });
+
+    modelOccurrences.forEach(keys => {
+      if (keys.length > 1) {
+        keys.forEach(k => duplicateModelKeys.add(k));
+      }
+    });
+
+    return {
+      emptyModelKeys,
+      duplicateModelKeys,
+      modifiedKeys,
+      hasErrors: emptyModelKeys.size > 0 || duplicateModelKeys.size > 0,
+    };
+  }, [isBulkEditing, masterData, bulkDrafts]);
+
+  const handleStartBulkEdit = () => {
+    setEditingId(null);
+    setEditForm(null);
+    setMasterSuccessMsg(null);
+    const initialDrafts: Record<string, MasterDataItem> = {};
+    filteredData.forEach(item => {
+      const origKey = item.modelHE.trim().toUpperCase();
+      initialDrafts[origKey] = {
+        ...item,
+        useLines: [...getItemLines(item)],
+        useLine: getItemLines(item)[0] || 'HE1',
+        productType: item.productType || 'Evaporator',
+      };
+    });
+    setBulkDrafts(initialDrafts);
+    setIsBulkEditing(true);
+  };
+
+  const handleCancelBulkEdit = () => {
+    setIsBulkEditing(false);
+    setBulkDrafts({});
+  };
+
+  const handleUpdateBulkDraft = (
+    origKey: string,
+    origItem: MasterDataItem,
+    updater: (prev: MasterDataItem) => MasterDataItem
+  ) => {
+    setBulkDrafts(prev => {
+      const current = prev[origKey] ?? {
+        ...origItem,
+        useLines: [...getItemLines(origItem)],
+        useLine: getItemLines(origItem)[0] || 'HE1',
+        productType: origItem.productType || 'Evaporator',
+      };
+      return {
+        ...prev,
+        [origKey]: updater(current),
+      };
+    });
+  };
+
+  const handleRevertBulkRow = (origKey: string, origItem: MasterDataItem) => {
+    setBulkDrafts(prev => ({
+      ...prev,
+      [origKey]: {
+        ...origItem,
+        useLines: [...getItemLines(origItem)],
+        useLine: getItemLines(origItem)[0] || 'HE1',
+        productType: origItem.productType || 'Evaporator',
+      },
+    }));
+  };
+
+  const handleSaveAllBulk = () => {
+    if (bulkValidation.hasErrors) return;
+    const changedCount = bulkValidation.modifiedKeys.size;
+    if (changedCount === 0) {
+      setIsBulkEditing(false);
+      setBulkDrafts({});
+      return;
+    }
+
+    const updated = masterData.map(orig => {
+      if (!orig || !orig.modelHE) return orig;
+      const origKey = orig.modelHE.trim().toUpperCase();
+      const draft = bulkDrafts[origKey];
+      if (!draft || !isBulkRowModified(orig, draft)) {
+        return orig;
+      }
+      const cleanModel = draft.modelHE.trim().toUpperCase();
+      const finalLines = draft.useLines && draft.useLines.length > 0
+        ? draft.useLines
+        : [draft.useLine || 'HE1'];
+      return {
+        ...draft,
+        modelHE: cleanModel,
+        partName: (draft.partName || '').trim(),
+        useLines: finalLines,
+        useLine: finalLines[0] || 'HE1',
+        productType: draft.productType || 'Evaporator',
+        pipeSize: draft.pipeSize && Number(draft.pipeSize) > 0 ? Number(draft.pipeSize) : undefined,
+        stdQtyPerPallet: Math.max(1, Number(draft.stdQtyPerPallet) || 80),
+      };
+    });
+
+    setMasterData(updated);
+    try {
+      localStorage.setItem('lge_wms_master_data', JSON.stringify(updated));
+    } catch (e) {
+      // ignore
+    }
+    setIsBulkEditing(false);
+    setBulkDrafts({});
+    setMasterSuccessMsg(isEn
+      ? `Saved ${changedCount} Master Parts changes successfully.`
+      : `บันทึกการแก้ไข Master Parts จำนวน ${changedCount} รายการเรียบร้อยแล้ว`
+    );
+    setTimeout(() => setMasterSuccessMsg(null), 4500);
   };
 
   // Use Line Handlers
@@ -346,16 +517,19 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
       const trimmedId = editLineForm.id.trim().toUpperCase();
       const trimmedName = editLineForm.name.trim();
       if (!trimmedId) {
-        alert('กรุณากรอกรหัสไลน์ผลิต (Line ID เช่น HE1, HE6)');
+        alert(isEn ? 'Please enter Production Line ID (e.g. HE1, HE6)' : 'กรุณากรอกรหัสไลน์ผลิต (Line ID เช่น HE1, HE6)');
         return;
       }
       if (!trimmedName) {
-        alert('กรุณากรอกชื่อไลน์ผลิต (Line Name เช่น Line HE6)');
+        alert(isEn ? 'Please enter Production Line Name (e.g. Line HE6)' : 'กรุณากรอกชื่อไลน์ผลิต (Line Name เช่น Line HE6)');
         return;
       }
       if (editingLineId === 'new') {
         if (useLines.some(l => l.id.toUpperCase() === trimmedId)) {
-          alert(`รหัสไลน์ผลิต "${trimmedId}" นี้มีอยู่แล้วในระบบ กรุณาใช้รหัสอื่น`);
+          alert(isEn
+            ? `Production Line ID "${trimmedId}" already exists. Please choose another ID.`
+            : `รหัสไลน์ผลิต "${trimmedId}" นี้มีอยู่แล้วในระบบ กรุณาใช้รหัสอื่น`
+          );
           return;
         }
         const newLine: UseLineMaster = { 
@@ -364,7 +538,10 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
           description: editLineForm.description?.trim() || '' 
         };
         setUseLines([...useLines, newLine]);
-        setLineSuccessMsg(`✅ เพิ่มไลน์ผลิตใหม่ [${trimmedId} - ${trimmedName}] เรียบร้อยแล้ว!`);
+        setLineSuccessMsg(isEn
+          ? `✅ Added new production line [${trimmedId} - ${trimmedName}] successfully!`
+          : `✅ เพิ่มไลน์ผลิตใหม่ [${trimmedId} - ${trimmedName}] เรียบร้อยแล้ว!`
+        );
       } else {
         // Edit existing line
         const oldId = editingLineId;
@@ -379,7 +556,10 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
         if (oldId && oldId !== trimmedId) {
           setItems(prevItems => prevItems.map(it => it.useLine === oldId ? { ...it, useLine: trimmedId } : it));
         }
-        setLineSuccessMsg(`✅ บันทึกการแก้ไขไลน์ผลิต [${trimmedId}] เรียบร้อยแล้ว!`);
+        setLineSuccessMsg(isEn
+          ? `✅ Updated production line [${trimmedId}] successfully!`
+          : `✅ บันทึกการแก้ไขไลน์ผลิต [${trimmedId}] เรียบร้อยแล้ว!`
+        );
       }
       setEditingLineId(null);
       setEditLineForm(null);
@@ -399,7 +579,10 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
       // ignore
     }
     setLastDeletedLine(targetLine);
-    setLineSuccessMsg(`🗑️ ลบไลน์ผลิต [${id} - ${targetLine.name}] ออกจากระบบเรียบร้อยแล้ว`);
+    setLineSuccessMsg(isEn
+      ? `🗑️ Deleted production line [${id} - ${targetLine.name}]`
+      : `🗑️ ลบไลน์ผลิต [${id} - ${targetLine.name}] ออกจากระบบเรียบร้อยแล้ว`
+    );
     setTimeout(() => setLineSuccessMsg(null), 5000);
   };
 
@@ -412,9 +595,11 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
       // Show in-app custom modal if items are currently stored under this line
       setConfirmDeleteModal({
         isOpen: true,
-        title: 'ยืนยันการลบไลน์ผลิต',
+        title: isEn ? 'Confirm Production Line Deletion' : 'ยืนยันการลบไลน์ผลิต',
         itemName: `${id} - ${targetLine.name}`,
-        warningText: `คำเตือน: มีสินค้า/พาเลทในระบบ ${allocatedCount} รายการที่กำลังระบุไลน์นี้ (พาเลทจะยังคงอยู่ในคลัง)`,
+        warningText: isEn
+          ? `Warning: ${allocatedCount} active pallets are assigned to this line (pallets will remain in stock).`
+          : `คำเตือน: มีสินค้า/พาเลทในระบบ ${allocatedCount} รายการที่กำลังระบุไลน์นี้ (พาเลทจะยังคงอยู่ในคลัง)`,
         onConfirm: () => {
           executeDeleteLine(id, targetLine);
           setConfirmDeleteModal(null);
@@ -436,7 +621,10 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
         // ignore
       }
       setLastDeletedLine(null);
-      setLineSuccessMsg(`✅ กู้คืนไลน์ผลิต [${lastDeletedLine.id} - ${lastDeletedLine.name}] เรียบร้อยแล้ว`);
+      setLineSuccessMsg(isEn
+        ? `✅ Restored production line [${lastDeletedLine.id} - ${lastDeletedLine.name}]`
+        : `✅ กู้คืนไลน์ผลิต [${lastDeletedLine.id} - ${lastDeletedLine.name}] เรียบร้อยแล้ว`
+      );
       setTimeout(() => setLineSuccessMsg(null), 3000);
     }
   };
@@ -475,16 +663,19 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
       const trimmedId = editTargetLineForm.id.trim().toUpperCase();
       const trimmedName = editTargetLineForm.name.trim();
       if (!trimmedId) {
-        alert('กรุณากรอกรหัสไลน์ที่นำไปใช้ (Line ID เช่น A2, A4, A6, A8, SUB_LINE)');
+        alert(isEn ? 'Please enter Target Line ID (e.g. A2, A4, A6, A8, SUB_LINE)' : 'กรุณากรอกรหัสไลน์ที่นำไปใช้ (Line ID เช่น A2, A4, A6, A8, SUB_LINE)');
         return;
       }
       if (!trimmedName) {
-        alert('กรุณากรอกชื่อไลน์ที่นำไปใช้ (Line Name เช่น Line A2)');
+        alert(isEn ? 'Please enter Target Line Name (e.g. Line A2)' : 'กรุณากรอกชื่อไลน์ที่นำไปใช้ (Line Name เช่น Line A2)');
         return;
       }
       if (editingTargetLineId === 'new') {
         if (activeTargetUseLines.some(l => l.id.toUpperCase() === trimmedId)) {
-          alert(`รหัสไลน์ที่นำไปใช้ "${trimmedId}" นี้มีอยู่แล้วในระบบ กรุณาใช้รหัสอื่น`);
+          alert(isEn
+            ? `Target Line ID "${trimmedId}" already exists. Please use another ID.`
+            : `รหัสไลน์ที่นำไปใช้ "${trimmedId}" นี้มีอยู่แล้วในระบบ กรุณาใช้รหัสอื่น`
+          );
           return;
         }
         const newLine: TargetUseLineMaster = {
@@ -497,7 +688,10 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
         try {
           localStorage.setItem('lge_wms_target_use_lines', JSON.stringify(updatedList));
         } catch (err) {}
-        setTargetLineSuccessMsg(`✅ เพิ่มไลน์ที่นำไปใช้ใหม่ [${trimmedId} - ${trimmedName}] เรียบร้อยแล้ว!`);
+        setTargetLineSuccessMsg(isEn
+          ? `✅ Added new target line [${trimmedId} - ${trimmedName}] successfully!`
+          : `✅ เพิ่มไลน์ที่นำไปใช้ใหม่ [${trimmedId} - ${trimmedName}] เรียบร้อยแล้ว!`
+        );
       } else {
         const oldId = editingTargetLineId;
         const updatedLine: TargetUseLineMaster = {
@@ -513,7 +707,10 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
         if (oldId && oldId !== trimmedId) {
           setItems(prevItems => prevItems.map(it => it.useLine === oldId ? { ...it, useLine: trimmedId } : it));
         }
-        setTargetLineSuccessMsg(`✅ บันทึกการแก้ไขไลน์ที่นำไปใช้ [${trimmedId}] เรียบร้อยแล้ว!`);
+        setTargetLineSuccessMsg(isEn
+          ? `✅ Updated target line [${trimmedId}] successfully!`
+          : `✅ บันทึกการแก้ไขไลน์ที่นำไปใช้ [${trimmedId}] เรียบร้อยแล้ว!`
+        );
       }
       setEditingTargetLineId(null);
       setEditTargetLineForm(null);
@@ -531,7 +728,10 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
       // ignore
     }
     setLastDeletedTargetLine(targetLine);
-    setTargetLineSuccessMsg(`🗑️ ลบไลน์ที่นำไปใช้ [${id} - ${targetLine.name}] ออกจากระบบเรียบร้อยแล้ว`);
+    setTargetLineSuccessMsg(isEn
+      ? `🗑️ Deleted target line [${id} - ${targetLine.name}]`
+      : `🗑️ ลบไลน์ที่นำไปใช้ [${id} - ${targetLine.name}] ออกจากระบบเรียบร้อยแล้ว`
+    );
     setTimeout(() => setTargetLineSuccessMsg(null), 5000);
   };
 
@@ -543,9 +743,11 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
     if (allocatedCount > 0) {
       setConfirmDeleteModal({
         isOpen: true,
-        title: 'ยืนยันการลบไลน์ที่นำไปใช้',
+        title: isEn ? 'Confirm Target Line Deletion' : 'ยืนยันการลบไลน์ที่นำไปใช้',
         itemName: `${id} - ${targetLine.name}`,
-        warningText: `คำเตือน: มีสินค้า/พาเลทในระบบ ${allocatedCount} รายการที่กำลังระบุไลน์นี้`,
+        warningText: isEn
+          ? `Warning: ${allocatedCount} active pallets are assigned to this line.`
+          : `คำเตือน: มีสินค้า/พาเลทในระบบ ${allocatedCount} รายการที่กำลังระบุไลน์นี้`,
         onConfirm: () => {
           executeDeleteTargetLine(id, targetLine);
           setConfirmDeleteModal(null);
@@ -566,7 +768,10 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
         // ignore
       }
       setLastDeletedTargetLine(null);
-      setTargetLineSuccessMsg(`✅ กู้คืนไลน์ที่นำไปใช้ [${lastDeletedTargetLine.id} - ${lastDeletedTargetLine.name}] เรียบร้อยแล้ว`);
+      setTargetLineSuccessMsg(isEn
+        ? `✅ Restored target line [${lastDeletedTargetLine.id} - ${lastDeletedTargetLine.name}]`
+        : `✅ กู้คืนไลน์ที่นำไปใช้ [${lastDeletedTargetLine.id} - ${lastDeletedTargetLine.name}] เรียบร้อยแล้ว`
+      );
       setTimeout(() => setTargetLineSuccessMsg(null), 3000);
     }
   };
@@ -600,7 +805,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
     e.preventDefault();
     const cleanZone = newSlotForm.zone.trim().toUpperCase();
     if (!cleanZone) {
-      alert('กรุณากรอกรหัสโซน / ชื่อ Rack');
+      alert(isEn ? 'Please enter Zone Code / Rack Name' : 'กรุณากรอกรหัสโซน / ชื่อ Rack');
       return;
     }
 
@@ -612,7 +817,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
       maxLevels: Number(newSlotForm.maxLevels),
       storageType: newSlotForm.storageType,
       capacityPerLevel: Number(newSlotForm.capacityPerLevel),
-      description: newSlotForm.description || `โซนจัดเก็บ ${cleanZone} (${newSlotForm.storageType})`,
+      description: newSlotForm.description || (isEn ? `Storage Zone ${cleanZone} (${newSlotForm.storageType})` : `โซนจัดเก็บ ${cleanZone} (${newSlotForm.storageType})`),
       status: 'ACTIVE'
     };
 
@@ -641,7 +846,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
       capacityPerLevel: 2,
       description: ''
     });
-    alert(`สร้างช่องจัดเก็บ Zone ${cleanZone} สำเร็จเรียบร้อย!`);
+    alert(isEn ? `Created storage zone ${cleanZone} successfully!` : `สร้างช่องจัดเก็บ Zone ${cleanZone} สำเร็จเรียบร้อย!`);
   };
 
   const handleEditSlot = (slot: CustomRackSlot) => {
@@ -656,7 +861,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
     setCustomSlots(customSlots.map(s => s.id === editingSlotId ? editSlotForm : s));
     setEditingSlotId(null);
     setEditSlotForm(null);
-    alert('อัปเดตข้อมูลช่องจัดเก็บเรียบร้อยแล้ว');
+    alert(isEn ? 'Storage slot updated successfully.' : 'อัปเดตข้อมูลช่องจัดเก็บเรียบร้อยแล้ว');
   };
 
   const handleDeleteSlot = (id: string, _zone: string) => {
@@ -691,7 +896,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
               }`}
             >
               <Factory className={`w-3.5 h-3.5 ${activeTab === 'LINES' ? 'text-white' : 'text-emerald-400'}`} />
-              <span>🏭 ไลน์ผลิต ({useLines.length})</span>
+              <span>{isEn ? `🏭 Production Lines (${useLines.length})` : `🏭 ไลน์ผลิต (${useLines.length})`}</span>
               {activeTab === 'LINES' && <span className="w-1.5 h-1.5 rounded-full bg-emerald-200 animate-pulse ml-0.5" />}
             </button>
 
@@ -705,7 +910,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
               }`}
             >
               <Target className={`w-3.5 h-3.5 ${activeTab === 'TARGET_LINES' ? 'text-white' : 'text-orange-400'}`} />
-              <span>🎯 ไลน์ที่นำไปใช้ ({activeTargetUseLines.length})</span>
+              <span>{isEn ? `🎯 Target Lines (${activeTargetUseLines.length})` : `🎯 ไลน์ที่นำไปใช้ (${activeTargetUseLines.length})`}</span>
               {activeTab === 'TARGET_LINES' && <span className="w-1.5 h-1.5 rounded-full bg-orange-200 animate-pulse ml-0.5" />}
             </button>
 
@@ -719,7 +924,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
               }`}
             >
               <Box className={`w-3.5 h-3.5 ${activeTab === 'MASTER_PARTS' ? 'text-white' : 'text-blue-400'}`} />
-              <span>📦 Master Parts Management ({masterData.length})</span>
+              <span>📦 Master Parts ({masterData.length})</span>
               {activeTab === 'MASTER_PARTS' && <span className="w-1.5 h-1.5 rounded-full bg-blue-200 animate-pulse ml-0.5" />}
             </button>
 
@@ -733,7 +938,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
               }`}
             >
               <Flame className={`w-3.5 h-3.5 ${activeTab === 'AGING_CONFIG' ? 'text-white' : 'text-rose-400'}`} />
-              <span>⏱️ เกณฑ์ Aging FIFO</span>
+              <span>⏱️ {isEn ? 'FIFO Aging Rules' : 'เกณฑ์เฝ้าระวัง FIFO'}</span>
               {activeTab === 'AGING_CONFIG' && <span className="w-1.5 h-1.5 rounded-full bg-rose-200 animate-pulse ml-0.5" />}
             </button>
 
@@ -747,7 +952,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
               }`}
             >
               <BookOpen className={`w-3.5 h-3.5 ${activeTab === 'GUIDE_LEGEND' ? 'text-white' : 'text-indigo-400'}`} />
-              <span>📘 คู่มือโค้ดสี &amp; รหัสพิกัด</span>
+              <span>{isEn ? '📘 Color & Locator Guide' : '📘 คู่มือโค้ดสี & รหัสพิกัด'}</span>
               {activeTab === 'GUIDE_LEGEND' && <span className="w-1.5 h-1.5 rounded-full bg-slate-300 animate-pulse ml-0.5" />}
             </button>
           </div>
@@ -757,8 +962,8 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
         {activeTab === 'GUIDE_LEGEND' && (
           <div className="flex items-center justify-between gap-3 pt-1">
             <div className="text-xs text-slate-400 font-medium flex items-center space-x-2">
-              <span className="font-bold text-slate-200">📘 คู่มือโค้ดสี &amp; โครงสร้างรหัสตำแหน่ง (Dynamic Legend &amp; Naming Convention):</span>
-              <span>มาตรฐานรหัสพิกัดทั้ง 3 โซน (A4 แร็ค/พื้น, A2 รางเลื่อน FIFO, A5 ลานกองเต็นท์) และโค้ดสีแสดงความหนาแน่น</span>
+              <span className="font-bold text-slate-200">{isEn ? '📘 Color Codes & Locator Naming Convention:' : '📘 คู่มือโค้ดสี & โครงสร้างรหัสตำแหน่ง (Dynamic Legend & Naming Convention):'}</span>
+              <span>{isEn ? 'Locator standards across A4 Rack/Floor, A2 Flow Rail, and A5 Tents with density colors' : 'มาตรฐานรหัสพิกัดทั้ง 3 โซน (A4 แร็ค/พื้น, A2 รางเลื่อน FIFO, A5 ลานกองเต็นท์) และโค้ดสีแสดงความหนาแน่น'}</span>
             </div>
           </div>
         )}
@@ -772,7 +977,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
               <input
                 type="text"
                 className="block w-full pl-9 pr-3 py-2 border border-slate-700 rounded-xl text-xs bg-slate-950 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                placeholder="ค้นหาไลน์ผลิต (e.g. HE1, Line HE2)..."
+                placeholder={isEn ? 'Search production line (e.g. HE1, Line HE2)...' : 'ค้นหาไลน์ผลิต (e.g. HE1, Line HE2)...'}
                 value={lineSearch}
                 onChange={(e) => setLineSearch(e.target.value)}
               />
@@ -782,7 +987,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
               className="flex items-center justify-center space-x-1.5 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 shadow-md active:scale-95"
             >
               <Plus className="w-4 h-4" />
-              <span>เพิ่มไลน์ผลิตใหม่</span>
+              <span>{isEn ? 'Add Production Line' : 'เพิ่มไลน์ผลิตใหม่'}</span>
             </button>
           </div>
         )}
@@ -796,7 +1001,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
               <input
                 type="text"
                 className="block w-full pl-9 pr-3 py-2 border border-slate-700 rounded-xl text-xs bg-slate-950 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                placeholder="ค้นหาไลน์ที่นำไปใช้ (e.g. A2, A4, SUB_LINE)..."
+                placeholder={isEn ? 'Search target line (e.g. A2, A4, SUB_LINE)...' : 'ค้นหาไลน์ที่นำไปใช้ (e.g. A2, A4, SUB_LINE)...'}
                 value={targetLineSearch}
                 onChange={(e) => setTargetLineSearch(e.target.value)}
               />
@@ -806,97 +1011,89 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
               className="flex items-center justify-center space-x-1.5 bg-orange-600 hover:bg-orange-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 shadow-md active:scale-95 border border-orange-400/30"
             >
               <Plus className="w-4 h-4" />
-              <span>เพิ่มไลน์ที่นำไปใช้ใหม่</span>
+              <span>{isEn ? 'Add Target Line' : 'เพิ่มไลน์ที่นำไปใช้ใหม่'}</span>
             </button>
           </div>
         )}
 
         {activeTab === 'MASTER_PARTS' && (
-          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 pt-2">
-            <div className="flex flex-1 flex-wrap items-center gap-2">
-              {/* Search Box */}
-              <div className="relative flex-1 min-w-[200px]">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Search className="h-4 w-4 text-slate-400" />
-                </div>
-                <input
-                  type="text"
-                  className="block w-full pl-9 pr-3 py-2 border border-slate-700 rounded-xl text-xs bg-slate-950 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="ค้นหา Parts No, Tool หรือประเภท (Evap/Con)..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              </div>
-
-              {/* Line Filter */}
-              <div className="flex items-center space-x-1.5 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 shrink-0">
-                <Factory className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <select
-                  value={lineFilter}
-                  onChange={(e) => setLineFilter(e.target.value)}
-                  className="bg-transparent text-xs text-white focus:outline-none font-medium cursor-pointer"
-                  title="ฟิลเตอร์ตามไลน์ผลิต"
-                >
-                  <option value="ALL" className="bg-slate-900 text-slate-200">🏭 ทุกไลน์ผลิต (ทั้งหมด)</option>
-                  {useLines.map(line => (
-                    <option key={line.id} value={line.id} className="bg-slate-900 text-slate-200">
-                      Line {line.id}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Type Filter */}
-              <div className="flex items-center space-x-1.5 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 shrink-0">
-                <Layers className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                <select
-                  value={typeFilter}
-                  onChange={(e) => setTypeFilter(e.target.value)}
-                  className="bg-transparent text-xs text-white focus:outline-none font-medium cursor-pointer"
-                  title="ฟิลเตอร์ตามประเภทงาน"
-                >
-                  <option value="ALL" className="bg-slate-900 text-slate-200">📦 ทุกประเภทงาน (ทั้งหมด)</option>
-                  <option value="Evaporator" className="bg-slate-900 text-slate-200">Evaporator (คอยล์เย็น)</option>
-                  <option value="Condenser" className="bg-slate-900 text-slate-200">Condenser (คอยล์ร้อน)</option>
-                </select>
-              </div>
-
-              {/* Pipe Size Filter */}
-              <div className="flex items-center space-x-1.5 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 shrink-0">
-                <Sliders className="w-3.5 h-3.5 text-purple-400 shrink-0" />
-                <select
-                  value={pipeFilter}
-                  onChange={(e) => setPipeFilter(e.target.value)}
-                  className="bg-transparent text-xs text-white focus:outline-none font-medium cursor-pointer"
-                  title="ฟิลเตอร์ตามขนาดท่อ (Pipe Size)"
-                >
-                  <option value="ALL" className="bg-slate-900 text-slate-200">⚡ ทุกขนาดท่อ (Pipe Size)</option>
-                  <option value="5" className="bg-slate-900 text-slate-200">Pipe 5 (Ø5)</option>
-                  <option value="7" className="bg-slate-900 text-slate-200">Pipe 7 (Ø7)</option>
-                  <option value="8" className="bg-slate-900 text-slate-200">Pipe 8 (Ø8)</option>
-                  <option value="9" className="bg-slate-900 text-slate-200">Pipe 9 (Ø9)</option>
-                </select>
-              </div>
-
-              {/* Reset filter button */}
-              {(lineFilter !== 'ALL' || typeFilter !== 'ALL' || pipeFilter !== 'ALL' || search || toolFilter) && (
-                <button
-                  onClick={() => { setSearch(''); setLineFilter('ALL'); setTypeFilter('ALL'); setPipeFilter('ALL'); setToolFilter(''); }}
-                  className="text-xs text-slate-400 hover:text-white px-2.5 py-1.5 rounded-lg hover:bg-slate-800 transition-colors border border-slate-800"
-                  title="ล้างตัวกรองทั้งหมด"
-                >
-                  ล้างตัวกรอง
-                </button>
+          <div className="flex items-center justify-end gap-2 pt-2 flex-wrap">
+            <div className="flex items-center gap-2 shrink-0 flex-wrap">
+              {isBulkEditing ? (
+                <>
+                  <span
+                    className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border tabular-nums ${
+                      bulkValidation.hasErrors
+                        ? 'bg-rose-950/70 border-rose-500/60 text-rose-200'
+                        : bulkValidation.modifiedKeys.size > 0
+                        ? 'bg-sky-950/70 border-sky-400/50 text-sky-200'
+                        : 'bg-slate-950 border-slate-700 text-slate-300'
+                    }`}
+                  >
+                    {bulkValidation.hasErrors
+                      ? (isEn
+                          ? `${bulkValidation.emptyModelKeys.size + bulkValidation.duplicateModelKeys.size} error rows`
+                          : `พบข้อผิดพลาด ${bulkValidation.emptyModelKeys.size + bulkValidation.duplicateModelKeys.size} แถว`)
+                      : (isEn
+                          ? `${bulkValidation.modifiedKeys.size} modified`
+                          : `แก้ไขแล้ว ${bulkValidation.modifiedKeys.size} รายการ`)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleSaveAllBulk}
+                    disabled={bulkValidation.hasErrors || bulkValidation.modifiedKeys.size === 0}
+                    className={`flex items-center justify-center space-x-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 border ${
+                      bulkValidation.hasErrors || bulkValidation.modifiedKeys.size === 0
+                        ? 'bg-slate-800 text-slate-500 border-slate-700 cursor-not-allowed opacity-70'
+                        : 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-400/40 shadow-md active:scale-95 cursor-pointer'
+                    }`}
+                    title={
+                      bulkValidation.hasErrors
+                        ? (isEn ? 'Fix empty or duplicate Part No. before saving' : 'กรุณาแก้ไขรหัส Part NO ที่ว่างหรือซ้ำกันก่อนบันทึก')
+                        : bulkValidation.modifiedKeys.size === 0
+                        ? (isEn ? 'No changes made yet' : 'ยังไม่มีรายการที่มีการเปลี่ยนแปลง')
+                        : (isEn ? 'Save all changes at once' : 'บันทึกการแก้ไขทั้งหมดในครั้งเดียว')
+                    }
+                  >
+                    <Save className="w-4 h-4" />
+                    <span>{isEn ? `Save All (${bulkValidation.modifiedKeys.size})` : `บันทึกทั้งหมด (${bulkValidation.modifiedKeys.size})`}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCancelBulkEdit}
+                    className="flex items-center justify-center space-x-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 border border-slate-700 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                    <span>{isEn ? 'Cancel' : 'ยกเลิก'}</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleStartBulkEdit}
+                    disabled={filteredData.length === 0}
+                    className={`flex items-center justify-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 border ${
+                      filteredData.length === 0
+                        ? 'bg-slate-800 text-slate-500 border-slate-700 cursor-not-allowed opacity-60'
+                        : 'bg-amber-600/90 hover:bg-amber-500 text-white border-amber-400/40 shadow-md active:scale-95 cursor-pointer'
+                    }`}
+                    title={isEn ? 'Edit all visible rows at once' : 'เปิดโหมดแก้ไขทุกรายการที่แสดงพร้อมกัน'}
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                    <span>{isEn ? `Edit All (${filteredData.length})` : `แก้ไขทั้งหมด (${filteredData.length})`}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleAddNew}
+                    className="flex items-center justify-center space-x-1.5 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 shadow-md active:scale-95 border border-blue-400/30 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>{isEn ? 'Add Master Part' : 'เพิ่ม Master Part ใหม่'}</span>
+                  </button>
+                </>
               )}
             </div>
-
-            <button
-              onClick={handleAddNew}
-              className="flex items-center justify-center space-x-1.5 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 shadow-md active:scale-95 border border-blue-400/30"
-            >
-              <Plus className="w-4 h-4" />
-              <span>เพิ่ม Master Part ใหม่</span>
-            </button>
           </div>
         )}
       </div>
@@ -907,15 +1104,54 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
         {activeTab === 'MASTER_PARTS' && (
           <div className="animate-fadeIn flex-1 flex flex-col min-h-0">
             <div className="bg-slate-950/80 border border-slate-800 rounded-2xl overflow-hidden shadow-xl flex-1 flex flex-col min-h-0">
-              <div className="px-4 py-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between shrink-0">
+              <div className="px-4 py-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-3 flex-wrap shrink-0">
                 <div className="flex items-center space-x-2">
                   <Box className="w-4 h-4 text-blue-400" />
                   <span className="text-xs font-bold text-white">
-                    ตารางข้อมูล Master Parts No. ทั้งหมดในระบบ (แสดง {filteredData.length} จาก {masterData.length} รายการ)
+                    {isEn
+                      ? `Master Parts List (Showing ${filteredData.length} of ${masterData.length})`
+                      : `ตารางข้อมูล Master Parts No. ทั้งหมดในระบบ (แสดง ${filteredData.length} จาก ${masterData.length} รายการ)`}
                   </span>
                 </div>
-                <span className="text-[11px] text-slate-400">เชื่อมโยงอัตโนมัติกับ QuickScannerModal</span>
+                {isBulkEditing ? (
+                  <span className="text-[11px] font-bold text-amber-300">
+                    {isEn
+                      ? 'Bulk Edit Mode (all columns) · Edit rows then click "Save All" above'
+                      : 'โหมดแก้ไขพร้อมกันทุกคอลัมน์ · ปรับข้อมูลแล้วกด "บันทึกทั้งหมด" ด้านบน'}
+                  </span>
+                ) : (
+                  <span className="text-[11px] text-slate-400">
+                    {isEn ? 'Synced automatically with QuickScannerModal' : 'เชื่อมโยงอัตโนมัติกับ QuickScannerModal'}
+                  </span>
+                )}
               </div>
+
+              {masterSuccessMsg && (
+                <div className="px-4 py-2 bg-emerald-950/75 border-b border-emerald-500/40 text-emerald-200 text-xs font-bold flex items-center justify-between gap-2 shrink-0">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>{masterSuccessMsg}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setMasterSuccessMsg(null)}
+                    className="text-emerald-300 hover:text-white cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
+              {isBulkEditing && bulkValidation.hasErrors && (
+                <div className="px-4 py-2 bg-rose-950/75 border-b border-rose-500/50 text-rose-200 text-xs font-bold flex items-center gap-2 shrink-0">
+                  <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                  <span>
+                    {isEn
+                      ? `Invalid Part No. (${bulkValidation.emptyModelKeys.size > 0 ? `${bulkValidation.emptyModelKeys.size} empty` : ''}${bulkValidation.emptyModelKeys.size > 0 && bulkValidation.duplicateModelKeys.size > 0 ? ' · ' : ''}${bulkValidation.duplicateModelKeys.size > 0 ? `${bulkValidation.duplicateModelKeys.size} duplicate` : ''}). Fix red highlights before saving.`
+                      : `พบรหัส Part NO ไม่ถูกต้อง (${bulkValidation.emptyModelKeys.size > 0 ? `ห้ามว่าง ${bulkValidation.emptyModelKeys.size} แถว` : ''}${bulkValidation.emptyModelKeys.size > 0 && bulkValidation.duplicateModelKeys.size > 0 ? ' · ' : ''}${bulkValidation.duplicateModelKeys.size > 0 ? `รหัสซ้ำในระบบ ${bulkValidation.duplicateModelKeys.size} แถว` : ''}) กรุณาแก้ไขกรอบสีแดงก่อนบันทึก`}
+                  </span>
+                </div>
+              )}
 
               <div className="overflow-auto flex-1 min-h-0">
                 <table className="w-full text-left text-xs border-collapse">
@@ -930,7 +1166,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                             type="text"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            placeholder="🔍 ค้นหา Part No..."
+                            placeholder={isEn ? '🔍 Search Part No...' : '🔍 ค้นหา Part No...'}
                             className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
                           />
                         </div>
@@ -939,14 +1175,14 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                         <div className="space-y-1">
                           <div className="flex items-center space-x-1 font-bold text-emerald-400">
                             <Factory className="w-3.5 h-3.5" />
-                            <span>ไลน์ผลิต (Line)</span>
+                            <span>{isEn ? 'Line' : 'ไลน์ผลิต (Line)'}</span>
                           </div>
                           <select
                             value={lineFilter}
                             onChange={(e) => setLineFilter(e.target.value)}
                             className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white focus:outline-none focus:border-emerald-500 cursor-pointer font-bold"
                           >
-                            <option value="ALL">🏭 ทุกไลน์ผลิต (ทั้งหมด)</option>
+                            <option value="ALL">{isEn ? '🏭 All Lines' : '🏭 ทุกไลน์ผลิต (ทั้งหมด)'}</option>
                             {useLines.map(line => (
                               <option key={line.id} value={line.id}>Line {line.id}</option>
                             ))}
@@ -957,16 +1193,16 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                         <div className="space-y-1">
                           <div className="flex items-center space-x-1 font-bold text-blue-400">
                             <Layers className="w-3.5 h-3.5" />
-                            <span>ประเภทงาน (Type)</span>
+                            <span>{isEn ? 'Type' : 'ประเภทงาน (Type)'}</span>
                           </div>
                           <select
                             value={typeFilter}
                             onChange={(e) => setTypeFilter(e.target.value)}
                             className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white focus:outline-none focus:border-blue-500 cursor-pointer font-bold"
                           >
-                            <option value="ALL">📦 ทุกประเภทงาน</option>
-                            <option value="Evaporator">Evaporator (คอยล์เย็น)</option>
-                            <option value="Condenser">Condenser (คอยล์ร้อน)</option>
+                            <option value="ALL">{isEn ? '📦 All Types' : '📦 ทุกประเภทงาน'}</option>
+                            <option value="Evaporator">{isEn ? 'Evaporator' : 'Evaporator (คอยล์เย็น)'}</option>
+                            <option value="Condenser">{isEn ? 'Condenser' : 'Condenser (คอยล์ร้อน)'}</option>
                           </select>
                         </div>
                       </th>
@@ -974,31 +1210,31 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                         <div className="space-y-1">
                           <div className="flex items-center space-x-1 font-bold text-amber-400">
                             <Box className="w-3.5 h-3.5" />
-                            <span>Tools / รายละเอียด</span>
+                            <span>{isEn ? 'Tools / Details' : 'Tools / รายละเอียด'}</span>
                           </div>
                           <input
                             type="text"
                             value={toolFilter}
                             onChange={(e) => setToolFilter(e.target.value)}
-                            placeholder="🔍 ฟิลเตอร์ Tool..."
+                            placeholder={isEn ? '🔍 Filter Tool...' : '🔍 ฟิลเตอร์ Tool...'}
                             className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
                           />
                         </div>
                       </th>
                       <th className="py-2.5 px-3 text-right min-w-[130px] bg-slate-900/95">
                         <div className="space-y-1 text-right">
-                          <span className="font-bold text-slate-300">จำนวน/พาเลท (Std Qty)</span>
+                          <span className="font-bold text-slate-300">{isEn ? 'Qty/Pallet (Std Qty)' : 'จำนวน/พาเลท (Std Qty)'}</span>
                           {(lineFilter !== 'ALL' || typeFilter !== 'ALL' || search || toolFilter) && (
                             <button
                               onClick={() => { setSearch(''); setLineFilter('ALL'); setTypeFilter('ALL'); setToolFilter(''); }}
                               className="block ml-auto text-[10px] text-rose-400 hover:text-rose-300 underline font-bold"
                             >
-                              ล้างตัวกรอง
+                              {isEn ? 'Clear Filters' : 'ล้างตัวกรอง'}
                             </button>
                           )}
                         </div>
                       </th>
-                      <th className="py-2.5 px-3 text-center min-w-[90px] bg-slate-900/95">จัดการ</th>
+                      <th className="py-2.5 px-3 text-center min-w-[90px] bg-slate-900/95">{isEn ? 'Actions' : 'จัดการ'}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/60 font-mono">
@@ -1008,7 +1244,9 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                           <div className="flex items-center space-x-2">
                             <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 animate-pulse" />
                             <span>
-                              ⚠️ แจ้งเตือน: รหัส Parts No <strong className="text-white underline font-mono">"{cleanEditingModel}"</strong> มีอยู่ในระบบแล้ว! (ข้อมูลซ้ำซ้อน ระบบไม่อนุญาตให้บันทึกซ้ำ)
+                              {isEn
+                                ? <>⚠️ Alert: Part No. <strong className="text-white underline font-mono">"{cleanEditingModel}"</strong> already exists! Duplicate records are not allowed.</>
+                                : <>⚠️ แจ้งเตือน: รหัส Parts No <strong className="text-white underline font-mono">"{cleanEditingModel}"</strong> มีอยู่ในระบบแล้ว! (ข้อมูลซ้ำซ้อน ระบบไม่อนุญาตให้บันทึกซ้ำ)</>}
                             </span>
                           </div>
                         </td>
@@ -1022,7 +1260,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                             type="text"
                             value={editForm.modelHE}
                             onChange={(e) => setEditForm({ ...editForm, modelHE: e.target.value })}
-                            placeholder="ระบุ Part No..."
+                            placeholder={isEn ? 'Enter Part No...' : 'ระบุ Part No...'}
                             className={`w-full bg-slate-900 border rounded px-2 py-1 text-xs uppercase focus:outline-none transition-all ${
                               isDuplicatePartNo 
                                 ? 'border-rose-500 text-rose-300 ring-2 ring-rose-500/40 bg-rose-950/30 font-bold' 
@@ -1032,7 +1270,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                           />
                           {isDuplicatePartNo && (
                             <span className="text-[10px] text-rose-400 font-bold mt-0.5 block">
-                              ⚠️ รหัสนี้ซ้ำกับรายการที่มีอยู่
+                              {isEn ? '⚠️ Duplicate Part No.' : '⚠️ รหัสนี้ซ้ำกับรายการที่มีอยู่'}
                             </span>
                           )}
                         </td>
@@ -1092,7 +1330,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                               onChange={(e) => setEditForm({ ...editForm, pipeSize: e.target.value ? Number(e.target.value) : undefined })}
                               placeholder="Pipe"
                               className="w-16 bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-xs text-purple-300 font-bold focus:outline-none"
-                              title="ขนาดท่อ (Pipe Size)"
+                              title={isEn ? 'Pipe Size' : 'ขนาดท่อ (Pipe Size)'}
                             />
                           </div>
                         </td>
@@ -1113,15 +1351,15 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                                 ? 'bg-slate-800 text-slate-500 cursor-not-allowed opacity-60'
                                 : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-md active:scale-95'
                             }`}
-                            title={isDuplicatePartNo ? 'ไม่สามารถบันทึกได้เนื่องจากรหัส Part No ซ้ำกัน' : 'บันทึก'}
+                            title={isDuplicatePartNo ? (isEn ? 'Cannot save: duplicate Part No.' : 'ไม่สามารถบันทึกได้เนื่องจากรหัส Part No ซ้ำกัน') : (isEn ? 'Save' : 'บันทึก')}
                           >
-                            บันทึก
+                            {isEn ? 'Save' : 'บันทึก'}
                           </button>
                           <button
                             onClick={() => { setEditingId(null); setEditForm(null); }}
                             className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[11px]"
                           >
-                            ยกเลิก
+                            {isEn ? 'Cancel' : 'ยกเลิก'}
                           </button>
                         </td>
                       </tr>
@@ -1132,13 +1370,13 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                         <td colSpan={6} className="py-12 text-center text-slate-400">
                           <div className="flex flex-col items-center justify-center space-y-2">
                             <Box className="w-8 h-8 text-slate-600" />
-                            <span className="text-xs font-medium">ไม่พบรายการ Master Parts No ตามเงื่อนไขการค้นหา/ฟิลเตอร์</span>
+                            <span className="text-xs font-medium">{isEn ? 'No Master Parts match your search or filters' : 'ไม่พบรายการ Master Parts No ตามเงื่อนไขการค้นหา/ฟิลเตอร์'}</span>
                             {(search || lineFilter !== 'ALL' || typeFilter !== 'ALL' || toolFilter) && (
                               <button
                                 onClick={() => { setSearch(''); setLineFilter('ALL'); setTypeFilter('ALL'); setToolFilter(''); }}
                                 className="text-xs text-blue-400 hover:text-blue-300 underline font-bold mt-1"
                               >
-                                ล้างตัวกรองทั้งหมด
+                                {isEn ? 'Clear All Filters' : 'ล้างตัวกรองทั้งหมด'}
                               </button>
                             )}
                           </div>
@@ -1147,6 +1385,176 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                     )}
 
                     {filteredData.map((item, idx) => {
+                      const origKey = item.modelHE.trim().toUpperCase();
+
+                      if (isBulkEditing) {
+                        const draft = bulkDrafts[origKey] ?? item;
+                        const isEmptyModel = bulkValidation.emptyModelKeys.has(origKey);
+                        const isDupModel = bulkValidation.duplicateModelKeys.has(origKey);
+                        const isInvalid = isEmptyModel || isDupModel;
+                        const isModified = bulkValidation.modifiedKeys.has(origKey);
+                        const currentLines = getItemLines(draft);
+
+                        return (
+                          <tr
+                            key={origKey}
+                            className={`transition-colors ${
+                              isInvalid
+                                ? 'bg-rose-950/45 ring-1 ring-inset ring-rose-500/60'
+                                : isModified
+                                ? 'bg-sky-950/40 ring-1 ring-inset ring-sky-400/45'
+                                : 'bg-slate-900/35 hover:bg-slate-900/65'
+                            }`}
+                          >
+                            <td className="py-2 px-3 align-top">
+                              <input
+                                type="text"
+                                value={draft.modelHE}
+                                onChange={(e) => {
+                                  const nextVal = e.target.value;
+                                  handleUpdateBulkDraft(origKey, item, prev => ({
+                                    ...prev,
+                                    modelHE: nextVal,
+                                  }));
+                                }}
+                                placeholder={isEn ? 'Enter Part No...' : 'ระบุ Part No...'}
+                                className={`w-full bg-slate-950 border rounded-lg px-2 py-1 text-xs uppercase font-bold focus:outline-none transition-all ${
+                                  isInvalid
+                                    ? 'border-rose-500 text-rose-200 ring-1 ring-rose-500/40'
+                                    : isModified
+                                    ? 'border-sky-400/70 text-cyan-200'
+                                    : 'border-slate-700 text-cyan-300 focus:border-blue-500'
+                                }`}
+                              />
+                              {(isEmptyModel || isDupModel) && (
+                                <span className="text-[10px] text-rose-300 font-bold mt-0.5 block font-sans">
+                                  {isEmptyModel
+                                    ? (isEn ? 'Part No. required' : 'ห้ามเว้นว่าง Part NO')
+                                    : (isEn ? 'Duplicate Part No.' : 'รหัส Part NO ซ้ำในระบบ')}
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-2 px-3 align-top">
+                              <div className="flex flex-wrap gap-1 max-w-[220px]">
+                                {useLines.map(line => {
+                                  const isSelected = currentLines.includes(line.id);
+                                  return (
+                                    <button
+                                      key={line.id}
+                                      type="button"
+                                      onClick={() => {
+                                        handleUpdateBulkDraft(origKey, item, prev => {
+                                          const existing = getItemLines(prev);
+                                          const newLines = existing.includes(line.id)
+                                            ? existing.filter(l => l !== line.id)
+                                            : [...existing, line.id];
+                                          return {
+                                            ...prev,
+                                            useLines: newLines.length > 0 ? newLines : [line.id],
+                                            useLine: newLines[0] || line.id,
+                                          };
+                                        });
+                                      }}
+                                      className={`px-1.5 py-0.5 text-[10px] font-bold rounded border transition-all cursor-pointer ${
+                                        isSelected
+                                          ? 'bg-emerald-600 text-white border-emerald-400 font-black shadow-xs'
+                                          : 'bg-slate-950 text-slate-400 border-slate-700 hover:bg-slate-800 hover:text-slate-200'
+                                      }`}
+                                    >
+                                      {line.id}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </td>
+                            <td className="py-2 px-3 align-top">
+                              <select
+                                value={draft.productType || 'Evaporator'}
+                                onChange={(e) => {
+                                  const nextType = e.target.value as MasterDataItem['productType'];
+                                  handleUpdateBulkDraft(origKey, item, prev => ({
+                                    ...prev,
+                                    productType: nextType,
+                                  }));
+                                }}
+                                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white focus:outline-none focus:border-blue-500 cursor-pointer"
+                              >
+                                <option value="Evaporator">Evaporator</option>
+                                <option value="Condenser">Condenser</option>
+                              </select>
+                            </td>
+                            <td className="py-2 px-3 align-top">
+                              <div className="flex items-center space-x-1">
+                                <input
+                                  type="text"
+                                  value={draft.partName}
+                                  onChange={(e) => {
+                                    const nextName = e.target.value;
+                                    handleUpdateBulkDraft(origKey, item, prev => ({
+                                      ...prev,
+                                      partName: nextName,
+                                    }));
+                                  }}
+                                  placeholder="Tool (SK, U12)"
+                                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white focus:outline-none focus:border-amber-500"
+                                />
+                                <input
+                                  type="number"
+                                  min={1}
+                                  value={draft.pipeSize ?? ''}
+                                  onChange={(e) => {
+                                    const nextPipe = e.target.value ? Number(e.target.value) : undefined;
+                                    handleUpdateBulkDraft(origKey, item, prev => ({
+                                      ...prev,
+                                      pipeSize: nextPipe,
+                                    }));
+                                  }}
+                                  placeholder="Pipe"
+                                  className="w-16 bg-slate-950 border border-slate-700 rounded-lg px-1.5 py-1 text-xs text-purple-300 font-bold focus:outline-none focus:border-purple-500 tabular-nums"
+                                  title="ขนาดท่อ (Pipe Size)"
+                                />
+                              </div>
+                            </td>
+                            <td className="py-2 px-3 text-right align-top">
+                              <input
+                                type="number"
+                                min={1}
+                                value={draft.stdQtyPerPallet ?? 80}
+                                onChange={(e) => {
+                                  const nextQty = Number(e.target.value);
+                                  handleUpdateBulkDraft(origKey, item, prev => ({
+                                    ...prev,
+                                    stdQtyPerPallet: nextQty,
+                                  }));
+                                }}
+                                className="w-20 text-right bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs text-cyan-300 font-bold focus:outline-none focus:border-cyan-500 tabular-nums"
+                              />
+                            </td>
+                            <td className="py-2 px-3 text-center align-top font-sans">
+                              {isInvalid ? (
+                                <span className="text-[11px] font-extrabold text-rose-300">
+                                  {isEmptyModel ? (isEn ? 'Empty!' : 'ว่าง!') : (isEn ? 'Dup!' : 'ซ้ำ!')}
+                                </span>
+                              ) : isModified ? (
+                                <div className="flex items-center justify-center gap-1">
+                                  <span className="text-[11px] font-extrabold text-sky-300">{isEn ? 'Edited' : 'แก้ไขแล้ว'}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRevertBulkRow(origKey, item)}
+                                    className="p-1 rounded-md text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer"
+                                    title={isEn ? 'Revert row changes' : 'คืนค่าเดิมของแถวนี้'}
+                                  >
+                                    <RotateCcw className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              ) : (
+                                <span className="text-[11px] font-medium text-slate-500">{isEn ? 'Unchanged' : 'เดิม'}</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      }
+
                       const isEditing = editingId === item.modelHE;
                       if (isEditing && editForm) {
                         return (
@@ -1208,7 +1616,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                                   onChange={(e) => setEditForm({ ...editForm, pipeSize: e.target.value ? Number(e.target.value) : undefined })}
                                   placeholder="Pipe"
                                   className="w-16 bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-xs text-purple-300 font-bold focus:outline-none"
-                                  title="ขนาดท่อ (Pipe Size)"
+                                  title={isEn ? 'Pipe Size' : 'ขนาดท่อ (Pipe Size)'}
                                 />
                               </div>
                             </td>
@@ -1225,13 +1633,13 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                                 onClick={handleSave}
                                 className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-[11px] font-bold"
                               >
-                                บันทึก
+                                {isEn ? 'Save' : 'บันทึก'}
                               </button>
                               <button
                                 onClick={() => { setEditingId(null); setEditForm(null); }}
                                 className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[11px]"
                               >
-                                ยกเลิก
+                                {isEn ? 'Cancel' : 'ยกเลิก'}
                               </button>
                             </td>
                           </tr>
@@ -1277,14 +1685,14 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                             </div>
                           </td>
                           <td className="py-2 px-3 text-right font-black text-cyan-300 text-sm">
-                            {item.stdQtyPerPallet} <span className="text-[10px] text-slate-300 font-bold">ชิ้น</span>
+                            {item.stdQtyPerPallet} <span className="text-[10px] text-slate-300 font-bold">{isEn ? 'pcs' : 'ชิ้น'}</span>
                           </td>
                           <td className="py-2 px-3 text-center">
                             <div className="flex items-center justify-center space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
                               <button
                                 onClick={() => handleEdit(item)}
                                 className="p-1.5 text-blue-400 hover:text-white hover:bg-blue-600 rounded-lg transition-all"
-                                title="แก้ไขข้อมูล"
+                                title={isEn ? 'Edit item' : 'แก้ไขข้อมูล'}
                               >
                                 <Edit2 className="w-3.5 h-3.5" />
                               </button>
@@ -1292,9 +1700,9 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                                 onClick={() => {
                                   setConfirmDeleteModal({
                                     isOpen: true,
-                                    title: 'ยืนยันการลบข้อมูล Master Part',
+                                    title: isEn ? 'Confirm Master Part Deletion' : 'ยืนยันการลบข้อมูล Master Part',
                                     itemName: item.modelHE,
-                                    warningText: 'คำเตือน: ข้อมูลนี้จะถูกลบออกจากฐานข้อมูลหลัก',
+                                    warningText: isEn ? 'Warning: This item will be removed from the master database.' : 'คำเตือน: ข้อมูลนี้จะถูกลบออกจากฐานข้อมูลหลัก',
                                     onConfirm: () => {
                                       handleDelete(item.modelHE);
                                       setConfirmDeleteModal(null);
@@ -1302,7 +1710,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                                   });
                                 }}
                                 className="p-1.5 text-rose-400 hover:text-white hover:bg-rose-600 rounded-lg transition-all"
-                                title="ลบข้อมูล"
+                                title={isEn ? 'Delete item' : 'ลบข้อมูล'}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -1333,10 +1741,10 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                       type="button"
                       onClick={handleUndoDeleteLine}
                       className="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg text-xs font-bold shadow-xs transition-all active:scale-95 flex items-center space-x-1"
-                      title="กู้คืนไลน์ที่เพิ่งลบ"
+                      title={isEn ? 'Restore last deleted line' : 'กู้คืนไลน์ที่เพิ่งลบ'}
                     >
                       <RefreshCw className="w-3 h-3" />
-                      <span>เลิกทำ (Undo)</span>
+                      <span>{isEn ? 'Undo' : 'เลิกทำ (Undo)'}</span>
                     </button>
                   )}
                   <button 
@@ -1360,15 +1768,19 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                     </div>
                     <div>
                       <h3 className="text-sm font-black text-white flex items-center space-x-2">
-                        <span>{editingLineId === 'new' ? '➕ เพิ่มไลน์ผลิตใหม่ (Add New Line)' : `✏️ แก้ไขข้อมูลไลน์ผลิต [${editingLineId}]`}</span>
+                        <span>
+                          {editingLineId === 'new'
+                            ? (isEn ? '➕ Add New Production Line' : '➕ เพิ่มไลน์ผลิตใหม่ (Add New Line)')
+                            : (isEn ? `✏️ Edit Production Line [${editingLineId}]` : `✏️ แก้ไขข้อมูลไลน์ผลิต [${editingLineId}]`)}
+                        </span>
                         <span className="px-2 py-0.5 rounded bg-emerald-900/60 text-emerald-300 font-mono text-[10px] font-bold border border-emerald-500/40">
                           {editingLineId === 'new' ? 'NEW RECORD' : 'EDIT MODE'}
                         </span>
                       </h3>
                       <p className="text-[11px] text-slate-400">
                         {editingLineId === 'new' 
-                          ? 'ระบุรหัสไลน์ ชื่อเรียกสายการผลิต และรายละเอียดเพื่อใช้ในการเบิก-จ่ายและพิมพ์ฉลาก QR' 
-                          : 'สามารถแก้ไขรหัสไลน์ ชื่อเรียก และคำอธิบายสายการผลิต (ระบบจะอัปเดตข้อมูลพาเลทที่เกี่ยวข้องอัตโนมัติ)'}
+                          ? (isEn ? 'Specify Line ID, display name, and details for picking and QR labeling' : 'ระบุรหัสไลน์ ชื่อเรียกสายการผลิต และรายละเอียดเพื่อใช้ในการเบิก-จ่ายและพิมพ์ฉลาก QR')
+                          : (isEn ? 'Update Line ID, name, and description (linked pallets update automatically)' : 'สามารถแก้ไขรหัสไลน์ ชื่อเรียก และคำอธิบายสายการผลิต (ระบบจะอัปเดตข้อมูลพาเลทที่เกี่ยวข้องอัตโนมัติ)')}
                       </p>
                     </div>
                   </div>
@@ -1376,7 +1788,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                     type="button"
                     onClick={handleCancelLine}
                     className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-                    title="ยกเลิก"
+                    title={isEn ? 'Cancel' : 'ยกเลิก'}
                   >
                     ✕
                   </button>
@@ -1385,7 +1797,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-1">
                   <div className="sm:col-span-3">
                     <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                      รหัสไลน์ผลิต (Line ID) <span className="text-rose-400">*</span>:
+                      {isEn ? 'Line ID' : 'รหัสไลน์ผลิต (Line ID)'} <span className="text-rose-400">*</span>:
                     </label>
                     <input
                       type="text"
@@ -1395,12 +1807,12 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                       onChange={e => setEditLineForm({ ...editLineForm, id: e.target.value.toUpperCase() })}
                       required
                     />
-                    <p className="text-[10px] text-slate-500 mt-1 font-mono">ตัวพิมพ์ใหญ่ เช่น HE1, HE2, HE6</p>
+                    <p className="text-[10px] text-slate-500 mt-1 font-mono">{isEn ? 'Uppercase e.g. HE1, HE2, HE6' : 'ตัวพิมพ์ใหญ่ เช่น HE1, HE2, HE6'}</p>
                   </div>
 
                   <div className="sm:col-span-4">
                     <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                      ชื่อไลน์ผลิต (Line Name) <span className="text-rose-400">*</span>:
+                      {isEn ? 'Line Name' : 'ชื่อไลน์ผลิต (Line Name)'} <span className="text-rose-400">*</span>:
                     </label>
                     <input
                       type="text"
@@ -1410,21 +1822,21 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                       onChange={e => setEditLineForm({ ...editLineForm, name: e.target.value })}
                       required
                     />
-                    <p className="text-[10px] text-slate-500 mt-1">ชื่อเรียกทางการของสายการผลิต</p>
+                    <p className="text-[10px] text-slate-500 mt-1">{isEn ? 'Official production line name' : 'ชื่อเรียกทางการของสายการผลิต'}</p>
                   </div>
 
                   <div className="sm:col-span-5">
                     <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                      คำอธิบาย / สายงาน (Description):
+                      {isEn ? 'Description:' : 'คำอธิบาย / สายงาน (Description):'}
                     </label>
                     <input
                       type="text"
                       className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs"
-                      placeholder="e.g. สายการผลิตเครื่องทำความร้อน HE6 (โรง A2/A4)"
+                      placeholder={isEn ? 'e.g. Heat exchanger line HE6 (Plant A2/A4)' : 'e.g. สายการผลิตเครื่องทำความร้อน HE6 (โรง A2/A4)'}
                       value={editLineForm.description || ''}
                       onChange={e => setEditLineForm({ ...editLineForm, description: e.target.value })}
                     />
-                    <p className="text-[10px] text-slate-500 mt-1">อาคารโรงงานหรือวัตถุประสงค์การใช้งาน</p>
+                    <p className="text-[10px] text-slate-500 mt-1">{isEn ? 'Plant building or purpose' : 'อาคารโรงงานหรือวัตถุประสงค์การใช้งาน'}</p>
                   </div>
                 </div>
 
@@ -1434,14 +1846,18 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                     onClick={handleCancelLine}
                     className="px-3.5 py-1.5 rounded-lg border border-slate-700 text-xs font-bold text-slate-400 hover:text-white hover:bg-slate-850 transition-colors"
                   >
-                    ยกเลิก (Cancel)
+                    {isEn ? 'Cancel' : 'ยกเลิก (Cancel)'}
                   </button>
                   <button
                     type="submit"
                     className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-md flex items-center space-x-1.5 transition-all active:scale-95"
                   >
                     <Save className="w-3.5 h-3.5" />
-                    <span>{editingLineId === 'new' ? 'บันทึกและเพิ่มไลน์ใหม่' : 'บันทึกการแก้ไขไลน์'}</span>
+                    <span>
+                      {editingLineId === 'new'
+                        ? (isEn ? 'Save & Add Line' : 'บันทึกและเพิ่มไลน์ใหม่')
+                        : (isEn ? 'Save Changes' : 'บันทึกการแก้ไขไลน์')}
+                    </span>
                   </button>
                 </div>
               </form>
@@ -1453,11 +1869,11 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                 <thead className="bg-slate-900/90 text-slate-300 font-bold uppercase text-[11px] border-b border-slate-800">
                   <tr>
                     <th className="px-3.5 py-3">#</th>
-                    <th className="px-3.5 py-3">รหัสไลน์ (Line ID)</th>
-                    <th className="px-3.5 py-3">ชื่อไลน์ผลิต (Line Name)</th>
-                    <th className="px-3.5 py-3">คำอธิบาย / รายละเอียด</th>
-                    <th className="px-3.5 py-3 text-center">พาเลทที่ใช้งานในคลัง</th>
-                    <th className="px-3.5 py-3 text-right">จัดการรายการ</th>
+                    <th className="px-3.5 py-3">{isEn ? 'Line ID' : 'รหัสไลน์ (Line ID)'}</th>
+                    <th className="px-3.5 py-3">{isEn ? 'Line Name' : 'ชื่อไลน์ผลิต (Line Name)'}</th>
+                    <th className="px-3.5 py-3">{isEn ? 'Description' : 'คำอธิบาย / รายละเอียด'}</th>
+                    <th className="px-3.5 py-3 text-center">{isEn ? 'Active Pallets' : 'พาเลทที่ใช้งานในคลัง'}</th>
+                    <th className="px-3.5 py-3 text-right">{isEn ? 'Actions' : 'จัดการรายการ'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/80">
@@ -1486,7 +1902,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                               ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30' 
                               : 'bg-slate-800 text-slate-400'
                           }`}>
-                            {allocatedItemsCount} พาเลท
+                            {allocatedItemsCount} {isEn ? 'Pallets' : 'พาเลท'}
                           </span>
                         </td>
                         <td className="px-3.5 py-2.5 text-right">
@@ -1494,15 +1910,15 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                             <button
                               onClick={() => handleEditLine(line)}
                               className="px-2.5 py-1.5 rounded-lg text-emerald-300 hover:text-white bg-emerald-950/60 hover:bg-emerald-600 border border-emerald-500/30 transition-all font-bold text-[11px] flex items-center space-x-1 shadow-2xs"
-                              title="แก้ไขข้อมูลไลน์ผลิตนี้"
+                              title={isEn ? 'Edit production line' : 'แก้ไขข้อมูลไลน์ผลิตนี้'}
                             >
                               <Edit2 className="w-3 h-3" />
-                              <span>แก้ไข</span>
+                              <span>{isEn ? 'Edit' : 'แก้ไข'}</span>
                             </button>
                             <button 
                               onClick={() => handleDeleteLine(line.id)} 
                               className="p-1.5 rounded-lg text-rose-400 hover:text-rose-200 hover:bg-rose-950/60 border border-transparent hover:border-rose-800/50 transition-all" 
-                              title="ลบไลน์นี้"
+                              title={isEn ? 'Delete line' : 'ลบไลน์นี้'}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1514,7 +1930,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                   {filteredLines.length === 0 && (
                     <tr>
                       <td colSpan={6} className="text-center py-8 text-slate-500">
-                        ไม่พบข้อมูลไลน์ผลิตที่ตรงกับการค้นหา
+                        {isEn ? 'No production lines match your search' : 'ไม่พบข้อมูลไลน์ผลิตที่ตรงกับการค้นหา'}
                       </td>
                     </tr>
                   )}
@@ -1539,10 +1955,10 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                       type="button"
                       onClick={handleUndoDeleteTargetLine}
                       className="px-2.5 py-1 bg-orange-700 hover:bg-orange-600 text-white rounded-lg text-xs font-bold shadow-xs transition-all active:scale-95 flex items-center space-x-1"
-                      title="กู้คืนไลน์ที่เพิ่งลบ"
+                      title={isEn ? 'Restore last deleted target line' : 'กู้คืนไลน์ที่เพิ่งลบ'}
                     >
                       <RefreshCw className="w-3 h-3" />
-                      <span>เลิกทำ (Undo)</span>
+                      <span>{isEn ? 'Undo' : 'เลิกทำ (Undo)'}</span>
                     </button>
                   )}
                   <button 
@@ -1566,15 +1982,19 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                     </div>
                     <div>
                       <h3 className="text-sm font-black text-white flex items-center space-x-2">
-                        <span>{editingTargetLineId === 'new' ? '🎯 เพิ่มไลน์ที่นำไปใช้ใหม่ (Add Target Line)' : `✏️ แก้ไขข้อมูลไลน์ที่นำไปใช้ [${editingTargetLineId}]`}</span>
+                        <span>
+                          {editingTargetLineId === 'new'
+                            ? (isEn ? '🎯 Add New Target Line' : '🎯 เพิ่มไลน์ที่นำไปใช้ใหม่ (Add Target Line)')
+                            : (isEn ? `✏️ Edit Target Line [${editingTargetLineId}]` : `✏️ แก้ไขข้อมูลไลน์ที่นำไปใช้ [${editingTargetLineId}]`)}
+                        </span>
                         <span className="px-2 py-0.5 rounded bg-orange-950/80 text-amber-300 font-mono text-[10px] font-bold border border-orange-500/40">
                           {editingTargetLineId === 'new' ? 'NEW TARGET RECORD' : 'EDIT TARGET LINE'}
                         </span>
                       </h3>
                       <p className="text-[11px] text-slate-400">
                         {editingTargetLineId === 'new' 
-                          ? 'ระบุรหัสไลน์ที่นำไปใช้ (เช่น A2, A4, A6, A7, A8, A9, SUB_LINE) เพื่ออ้างอิงสายการผลิตเป้าหมาย' 
-                          : 'สามารถแก้ไขรหัสไลน์ที่นำไปใช้ ชื่อเรียก และรายละเอียดสายงาน'}
+                          ? (isEn ? 'Specify target Line ID (e.g. A2, A4, A6, A7, A8, A9, SUB_LINE) for outbound destinations' : 'ระบุรหัสไลน์ที่นำไปใช้ (เช่น A2, A4, A6, A7, A8, A9, SUB_LINE) เพื่ออ้างอิงสายการผลิตเป้าหมาย')
+                          : (isEn ? 'Update target Line ID, name, and description' : 'สามารถแก้ไขรหัสไลน์ที่นำไปใช้ ชื่อเรียก และรายละเอียดสายงาน')}
                       </p>
                     </div>
                   </div>
@@ -1582,7 +2002,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                     type="button"
                     onClick={handleCancelTargetLine}
                     className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-                    title="ยกเลิก"
+                    title={isEn ? 'Cancel' : 'ยกเลิก'}
                   >
                     ✕
                   </button>
@@ -1591,7 +2011,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-1">
                   <div className="sm:col-span-3">
                     <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                      รหัสไลน์ที่นำไปใช้ (LINE ID) <span className="text-rose-400">*</span>:
+                      {isEn ? 'Target Line ID' : 'รหัสไลน์ที่นำไปใช้ (LINE ID)'} <span className="text-rose-400">*</span>:
                     </label>
                     <input
                       type="text"
@@ -1601,12 +2021,12 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                       onChange={e => setEditTargetLineForm({ ...editTargetLineForm, id: e.target.value.toUpperCase() })}
                       required
                     />
-                    <p className="text-[10px] text-slate-500 mt-1 font-mono">ตัวพิมพ์ใหญ่ เช่น A2, A4, A6, A8, SUB_LINE</p>
+                    <p className="text-[10px] text-slate-500 mt-1 font-mono">{isEn ? 'Uppercase e.g. A2, A4, A6, A8, SUB_LINE' : 'ตัวพิมพ์ใหญ่ เช่น A2, A4, A6, A8, SUB_LINE'}</p>
                   </div>
 
                   <div className="sm:col-span-4">
                     <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                      ชื่อไลน์ที่นำไปใช้ (LINE NAME) <span className="text-rose-400">*</span>:
+                      {isEn ? 'Target Line Name' : 'ชื่อไลน์ที่นำไปใช้ (LINE NAME)'} <span className="text-rose-400">*</span>:
                     </label>
                     <input
                       type="text"
@@ -1616,21 +2036,21 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                       onChange={e => setEditTargetLineForm({ ...editTargetLineForm, name: e.target.value })}
                       required
                     />
-                    <p className="text-[10px] text-slate-500 mt-1">ชื่อเรียกสายการผลิตปลายทางที่นำไปใช้</p>
+                    <p className="text-[10px] text-slate-500 mt-1">{isEn ? 'Destination assembly line name' : 'ชื่อเรียกสายการผลิตปลายทางที่นำไปใช้'}</p>
                   </div>
 
                   <div className="sm:col-span-5">
                     <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                      คำอธิบาย / รายละเอียด (Description):
+                      {isEn ? 'Description:' : 'คำอธิบาย / รายละเอียด (Description):'}
                     </label>
                     <input
                       type="text"
                       className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-2xs"
-                      placeholder="e.g. สายการประกอบหลัก A2 โรงงานเตรียมชิ้นส่วน"
+                      placeholder={isEn ? 'e.g. Main assembly line A2' : 'e.g. สายการประกอบหลัก A2 โรงงานเตรียมชิ้นส่วน'}
                       value={editTargetLineForm.description || ''}
                       onChange={e => setEditTargetLineForm({ ...editTargetLineForm, description: e.target.value })}
                     />
-                    <p className="text-[10px] text-slate-500 mt-1">รายละเอียดแผนกหรืออาคารการประกอบ</p>
+                    <p className="text-[10px] text-slate-500 mt-1">{isEn ? 'Department or assembly plant details' : 'รายละเอียดแผนกหรืออาคารการประกอบ'}</p>
                   </div>
                 </div>
 
@@ -1640,14 +2060,18 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                     onClick={handleCancelTargetLine}
                     className="px-3.5 py-1.5 rounded-lg border border-slate-700 text-xs font-bold text-slate-400 hover:text-white hover:bg-slate-850 transition-colors"
                   >
-                    ยกเลิก (Cancel)
+                    {isEn ? 'Cancel' : 'ยกเลิก (Cancel)'}
                   </button>
                   <button
                     type="submit"
                     className="px-4 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-black shadow-md flex items-center space-x-1.5 transition-all active:scale-95 border border-orange-400/30"
                   >
                     <Save className="w-3.5 h-3.5" />
-                    <span>{editingTargetLineId === 'new' ? 'บันทึกและเพิ่มไลน์ใหม่' : 'บันทึกการแก้ไขไลน์'}</span>
+                    <span>
+                      {editingTargetLineId === 'new'
+                        ? (isEn ? 'Save & Add Line' : 'บันทึกและเพิ่มไลน์ใหม่')
+                        : (isEn ? 'Save Changes' : 'บันทึกการแก้ไขไลน์')}
+                    </span>
                   </button>
                 </div>
               </form>
@@ -1659,11 +2083,11 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                 <thead className="bg-slate-900/90 text-slate-300 font-bold uppercase text-[11px] border-b border-slate-800">
                   <tr>
                     <th className="px-3.5 py-3">#</th>
-                    <th className="px-3.5 py-3">รหัสไลน์ที่นำไปใช้ (LINE ID)</th>
-                    <th className="px-3.5 py-3">ชื่อไลน์นำไปใช้ (LINE NAME)</th>
-                    <th className="px-3.5 py-3">คำอธิบาย / รายละเอียด</th>
-                    <th className="px-3.5 py-3 text-center">พาเลทที่ใช้งานในคลัง</th>
-                    <th className="px-3.5 py-3 text-right">จัดการรายการ</th>
+                    <th className="px-3.5 py-3">{isEn ? 'Target Line ID' : 'รหัสไลน์ที่นำไปใช้ (LINE ID)'}</th>
+                    <th className="px-3.5 py-3">{isEn ? 'Target Line Name' : 'ชื่อไลน์นำไปใช้ (LINE NAME)'}</th>
+                    <th className="px-3.5 py-3">{isEn ? 'Description' : 'คำอธิบาย / รายละเอียด'}</th>
+                    <th className="px-3.5 py-3 text-center">{isEn ? 'Active Pallets' : 'พาเลทที่ใช้งานในคลัง'}</th>
+                    <th className="px-3.5 py-3 text-right">{isEn ? 'Actions' : 'จัดการรายการ'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/80">
@@ -1692,7 +2116,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                               ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' 
                               : 'bg-slate-800 text-slate-400'
                           }`}>
-                            {allocatedItemsCount} พาเลท
+                            {allocatedItemsCount} {isEn ? 'Pallets' : 'พาเลท'}
                           </span>
                         </td>
                         <td className="px-3.5 py-2.5 text-right">
@@ -1700,15 +2124,15 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                             <button
                               onClick={() => handleEditTargetLine(line)}
                               className="px-2.5 py-1.5 rounded-lg text-amber-300 hover:text-white bg-orange-950/70 hover:bg-orange-600 border border-orange-500/40 transition-all font-bold text-[11px] flex items-center space-x-1 shadow-2xs"
-                              title="แก้ไขข้อมูลไลน์ที่นำไปใช้"
+                              title={isEn ? 'Edit target line' : 'แก้ไขข้อมูลไลน์ที่นำไปใช้'}
                             >
                               <Edit2 className="w-3 h-3" />
-                              <span>แก้ไข</span>
+                              <span>{isEn ? 'Edit' : 'แก้ไข'}</span>
                             </button>
                             <button 
                               onClick={() => handleDeleteTargetLine(line.id)} 
                               className="p-1.5 rounded-lg text-rose-400 hover:text-rose-200 hover:bg-rose-950/60 border border-transparent hover:border-rose-800/50 transition-all" 
-                              title="ลบไลน์นี้"
+                              title={isEn ? 'Delete line' : 'ลบไลน์นี้'}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1720,7 +2144,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                   {filteredTargetLines.length === 0 && (
                     <tr>
                       <td colSpan={6} className="text-center py-8 text-slate-500">
-                        ไม่พบข้อมูลไลน์ที่นำไปใช้ที่ตรงกับการค้นหา
+                        {isEn ? 'No target lines match your search' : 'ไม่พบข้อมูลไลน์ที่นำไปใช้ที่ตรงกับการค้นหา'}
                       </td>
                     </tr>
                   )}
@@ -1771,7 +2195,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
             )}
 
             <p className="text-xs text-slate-300">
-              คุณแน่ใจหรือไม่ว่าต้องการลบรายการนี้ออกจากระบบอย่างถาวร?
+              {isEn ? 'Are you sure you want to permanently delete this item?' : 'คุณแน่ใจหรือไม่ว่าต้องการลบรายการนี้ออกจากระบบอย่างถาวร?'}
             </p>
 
             <div className="flex items-center justify-end space-x-2.5 pt-2 border-t border-slate-800">
@@ -1780,7 +2204,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                 onClick={() => setConfirmDeleteModal(null)}
                 className="px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 transition-colors"
               >
-                ยกเลิก (Cancel)
+                {isEn ? 'Cancel' : 'ยกเลิก (Cancel)'}
               </button>
               <button
                 type="button"
@@ -1788,7 +2212,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                 className="px-4 py-2 rounded-xl text-xs font-black text-white bg-rose-600 hover:bg-rose-500 shadow-md flex items-center space-x-1.5 transition-all active:scale-95 border border-rose-400/30"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>ยืนยันการลบ (Delete)</span>
+                <span>{isEn ? 'Confirm Delete' : 'ยืนยันการลบ (Delete)'}</span>
               </button>
             </div>
           </div>

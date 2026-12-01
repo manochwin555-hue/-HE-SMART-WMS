@@ -99,15 +99,15 @@ export const AGING_TIER_META: Record<
     barClass: 'bg-sky-500',
   },
   WARNING: {
-    label: 'เฝ้าระวัง (Warning)',
-    shortLabel: 'เตือน',
+    label: 'เฝ้าระวัง',
+    shortLabel: 'เฝ้าระวัง',
     hex: '#f59e0b',
     badgeText: 'WARN',
     pillClass: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
     barClass: 'bg-amber-500',
   },
   URGENT: {
-    label: 'เร่งด่วน (Urgent)',
+    label: 'เร่งด่วน',
     shortLabel: 'ด่วน',
     hex: '#f97316',
     badgeText: 'URG',
@@ -124,11 +124,39 @@ export const AGING_TIER_META: Record<
   },
 };
 
+export function getAgingTierMeta(tier: AgingTier, language: 'th' | 'en' = 'th') {
+  const base = AGING_TIER_META[tier];
+  if (language !== 'en') return base;
+  const enLabels: Record<AgingTier, { label: string; shortLabel: string }> = {
+    NORMAL: { label: 'Normal', shortLabel: 'Normal' },
+    WARNING: { label: 'Aging', shortLabel: 'Aging' },
+    URGENT: { label: 'Urgent', shortLabel: 'Urgent' },
+    OVERDUE: { label: 'Overdue / NG', shortLabel: 'Overdue' },
+  };
+  return { ...base, ...enLabels[tier] };
+}
+
 export function resolveEffectiveAgingThresholds(agingConfig?: AgingThresholdConfig) {
-  const safeDaysMax = agingConfig?.safeDaysMax ?? 14;
-  const warningDaysMax = agingConfig?.warningDaysMax ?? Math.max(safeDaysMax + 7, 24);
-  const criticalDays = agingConfig?.criticalDays ?? Math.max(warningDaysMax + 4, 30);
-  return { safeDaysMax, warningDaysMax, criticalDays };
+  const safeDaysMin = agingConfig?.safeDaysMin ?? 0;
+  const safeDaysMax = agingConfig?.safeDaysMax ?? 21;
+  const warningDaysMin = agingConfig?.warningDaysMin ?? safeDaysMax + 1;
+  const warningDaysMax = agingConfig?.warningDaysMax ?? Math.max(warningDaysMin + 2, 24);
+  const urgentDaysMin = agingConfig?.urgentDaysMin ?? warningDaysMax + 1;
+  const urgentDaysMax = agingConfig?.urgentDaysMax ?? Math.max(urgentDaysMin + 2, 27);
+  const dueDay = agingConfig?.dueDay ?? agingConfig?.criticalDays ?? 28;
+  const criticalDays = agingConfig?.criticalDays ?? dueDay;
+  const indoorRubberCapDays = agingConfig?.indoorRubberCapDays ?? criticalDays;
+  return {
+    safeDaysMin,
+    safeDaysMax,
+    warningDaysMin,
+    warningDaysMax,
+    urgentDaysMin,
+    urgentDaysMax,
+    dueDay,
+    criticalDays,
+    indoorRubberCapDays,
+  };
 }
 
 export function resolveItemAgingTier(
@@ -193,22 +221,26 @@ const SUB_ZONE_DEFS: Array<{
   zoneKey: Exclude<ZoneKey, 'ALL' | 'A4'>;
   buildingKey: BuildingKey;
   label: string;
+  labelEn: string;
   shortLabel: string;
+  shortLabelEn: string;
   code: string;
 }> = [
-  { zoneKey: 'A2', buildingKey: 'A2', label: 'A2 Flow Rail', shortLabel: 'A2 ราง', code: 'DA2D-1' },
-  { zoneKey: 'A4_RACK', buildingKey: 'A4', label: 'A4 Selective Racks', shortLabel: 'A4 แร็ค', code: 'DA4D-2/3' },
-  { zoneKey: 'A4_FLOOR', buildingKey: 'A4', label: 'A4 Floor Staging', shortLabel: 'A4 วางพื้น', code: 'DA4D-1' },
-  { zoneKey: 'A5', buildingKey: 'A5', label: 'A5 Canopy Tents (1-4)', shortLabel: 'A5 เต็นท์', code: 'DA5T-1..4' },
-  { zoneKey: 'CY3', buildingKey: 'CY3', label: 'CY3 High-Bay Tent', shortLabel: 'CY3 แร็ค', code: 'DY3T-1.01..04' },
+  { zoneKey: 'A2', buildingKey: 'A2', label: 'A2 รางเลื่อน', labelEn: 'A2 Flow Rail', shortLabel: 'A2 ราง', shortLabelEn: 'A2 Rail', code: 'DA2D-1' },
+  { zoneKey: 'A4_RACK', buildingKey: 'A4', label: 'A4 แร็คสูง', labelEn: 'A4 Rack', shortLabel: 'A4 แร็ค', shortLabelEn: 'A4 Rack', code: 'DA4D-2/3' },
+  { zoneKey: 'A4_FLOOR', buildingKey: 'A4', label: 'A4 วางพื้น', labelEn: 'A4 Floor', shortLabel: 'A4 วางพื้น', shortLabelEn: 'A4 Floor', code: 'DA4D-1' },
+  { zoneKey: 'A5', buildingKey: 'A5', label: 'A5 เต็นท์ (1-4)', labelEn: 'A5 Tents (1-4)', shortLabel: 'A5 เต็นท์', shortLabelEn: 'A5 Tents', code: 'DA5T-1..4' },
+  { zoneKey: 'CY3', buildingKey: 'CY3', label: 'CY3 แร็คเต็นท์', labelEn: 'CY3 Rack Tent', shortLabel: 'CY3 แร็ค', shortLabelEn: 'CY3 Rack', code: 'DY3T-1.01..04' },
 ];
 
 export function computeSmartFactoryTelemetry(
   items: InventoryItem[] = [],
   logs: MovementLog[] = [],
   agingConfig?: AgingThresholdConfig,
-  stats?: WmsStats
+  stats?: WmsStats,
+  language: 'th' | 'en' = 'th'
 ): SmartFactoryTelemetry {
+  const isEn = language === 'en';
   const validItems = items.filter(it => it && Number(it.quantity) > 0);
   const totalAgingCounts = emptyCounts();
   const alerts: FactoryAlertItem[] = [];
@@ -239,10 +271,10 @@ export function computeSmartFactoryTelemetry(
           Math.min(99, Number(it.agingDays || 0));
 
         const reasonParts: string[] = [];
-        if (tier === 'OVERDUE') reasonParts.push(`เกินกำหนด ${it.agingDays} วัน`);
-        else if (tier === 'URGENT') reasonParts.push(`เร่งด่วน ${it.agingDays} วัน`);
-        else if (tier === 'WARNING') reasonParts.push(`เฝ้าระวัง ${it.agingDays} วัน`);
-        if (isLowSafety) reasonParts.push(`ต่ำกว่า Safety (${it.quantity}/${safety})`);
+        if (tier === 'OVERDUE') reasonParts.push(isEn ? `Overdue ${it.agingDays}d` : `เกินกำหนด ${it.agingDays} วัน`);
+        else if (tier === 'URGENT') reasonParts.push(isEn ? `Urgent ${it.agingDays}d` : `เร่งด่วน ${it.agingDays} วัน`);
+        else if (tier === 'WARNING') reasonParts.push(isEn ? `Aging ${it.agingDays}d` : `เฝ้าระวัง ${it.agingDays} วัน`);
+        if (isLowSafety) reasonParts.push(isEn ? `Low Safety (${it.quantity}/${safety})` : `ต่ำกว่า Safety (${it.quantity}/${safety})`);
 
         alerts.push({
           id: it.id || `${it.locatorCode}-${it.modelHE}`,
@@ -267,7 +299,7 @@ export function computeSmartFactoryTelemetry(
     const occupied = zItems.length;
     const capacity = spec.capacity;
     const empty = Math.max(0, capacity - occupied);
-    const occupancyPct = Math.min(100, Math.round((occupied / Math.max(1, capacity)) * 100));
+    const occupancyPct = Number(Math.min(100, (occupied / Math.max(1, capacity)) * 100).toFixed(2));
 
     let status: 'ALERT' | 'ACTIVE' | 'STANDBY' = 'STANDBY';
     if (counts.OVERDUE > 0 || counts.URGENT > 0 || lowSafetyCount > 0) {
@@ -279,8 +311,8 @@ export function computeSmartFactoryTelemetry(
     return {
       zoneKey: def.zoneKey,
       buildingKey: def.buildingKey,
-      label: def.label,
-      shortLabel: def.shortLabel,
+      label: isEn ? def.labelEn : def.label,
+      shortLabel: isEn ? def.shortLabelEn : def.shortLabel,
       code: def.code,
       capacity,
       occupied,
@@ -320,7 +352,7 @@ export function computeSmartFactoryTelemetry(
       buildingKey: bKey,
       occupied,
       total,
-      percent: Math.min(100, Math.round((occupied / Math.max(1, total)) * 100)),
+      percent: Number(Math.min(100, (occupied / Math.max(1, total)) * 100).toFixed(2)),
       totalUnits,
       inCount,
       outCount,
@@ -336,7 +368,7 @@ export function computeSmartFactoryTelemetry(
   const totalCapacity = subZones.reduce((a, b) => a + b.capacity, 0); // 2,400 P
   const occupiedPallets = subZones.reduce((a, b) => a + b.occupied, 0);
   const emptyPallets = Math.max(0, totalCapacity - occupiedPallets);
-  const occupancyPct = Math.min(100, Math.round((occupiedPallets / Math.max(1, totalCapacity)) * 100));
+  const occupancyPct = Number(Math.min(100, (occupiedPallets / Math.max(1, totalCapacity)) * 100).toFixed(2));
   const totalUnits = subZones.reduce((a, b) => a + b.totalUnits, 0);
   const logInTotal = logs.filter(l => l.type === 'IN').length;
   const logOutTotal = logs.filter(l => l.type === 'OUT').length;

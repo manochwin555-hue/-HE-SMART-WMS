@@ -1,5 +1,6 @@
 import React from 'react';
 import { InventoryItem } from '../../types';
+import { useTranslation } from '../../i18n/i18nContext';
 
 export interface ZoneSlotHoverData {
   zoneLabel: string;
@@ -18,38 +19,46 @@ const STATUS_STYLE_MAP: Record<
   {
     container: string;
     badge: string;
-    label: string;
+    labelTh: string;
+    labelEn: string;
     dot: string;
   }
 > = {
   EMPTY: {
     container: 'bg-slate-900/95 border-emerald-500/55 shadow-emerald-950/40',
     badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
-    label: 'ช่องว่าง (READY)',
+    labelTh: 'ช่องว่าง (READY)',
+    labelEn: 'EMPTY (READY)',
     dot: 'bg-emerald-400',
   },
   OCCUPIED: {
     container: 'bg-slate-900/95 border-cyan-500/55 shadow-cyan-950/40',
     badge: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
-    label: 'มีสินค้า (STORED)',
+    labelTh: 'มีสินค้า (STORED)',
+    labelEn: 'OCCUPIED',
     dot: 'bg-cyan-400',
   },
   AGING: {
     container: 'bg-slate-900/95 border-amber-500/60 shadow-amber-950/40',
     badge: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
-    label: 'AGING > 28 วัน',
+    labelTh: 'เฝ้าระวัง > 28 วัน',
+    labelEn: 'AGING > 28 Days',
     dot: 'bg-amber-400',
   },
   OVERDUE: {
     container: 'bg-slate-900/95 border-rose-500/60 shadow-rose-950/40',
     badge: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
-    label: 'OVERDUE > 45 วัน',
+    labelTh: 'เกินกำหนด > 45 วัน',
+    labelEn: 'OVERDUE > 45 Days',
     dot: 'bg-rose-400',
   },
 };
 
 export const ZoneSlotHoverCard: React.FC<ZoneSlotHoverCardProps> = ({ data }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
   const style = STATUS_STYLE_MAP[data.statusMode];
+  const displayStatusLabel = isEn ? style.labelEn : style.labelTh;
   const item = data.item;
 
   // Suppress redundant partName such as "Part ADL74920904" when identical to modelHE
@@ -73,7 +82,7 @@ export const ZoneSlotHoverCard: React.FC<ZoneSlotHoverCardProps> = ({ data }) =>
         <span
           className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border shrink-0 ${style.badge}`}
         >
-          {style.label}
+          {displayStatusLabel}
         </span>
       </div>
 
@@ -100,7 +109,7 @@ export const ZoneSlotHoverCard: React.FC<ZoneSlotHoverCardProps> = ({ data }) =>
           )}
           <div className="flex items-center justify-between pt-1.5 text-[11px] font-mono tabular-nums text-slate-300">
             <span>
-              จำนวน: <strong className="text-white font-bold">{item.quantity.toLocaleString()}</strong> EA
+              {isEn ? 'Qty:' : 'จำนวน:'} <strong className="text-white font-bold">{item.quantity.toLocaleString()}</strong> EA
             </span>
             <span
               className={
@@ -111,21 +120,21 @@ export const ZoneSlotHoverCard: React.FC<ZoneSlotHoverCardProps> = ({ data }) =>
                   : 'text-slate-300'
               }
             >
-              Aging: {item.agingDays} วัน
+              {isEn ? 'Aging' : 'เฝ้าระวัง'}: {item.agingDays} {isEn ? 'd' : 'วัน'}
             </span>
           </div>
         </div>
       ) : (
         <div className="pt-2 border-t border-slate-800/80 text-[11px] text-emerald-300/90 font-medium">
-          ตำแหน่งว่าง พร้อมรับเข้าสินค้า
+          {isEn ? 'Empty slot — ready to receive' : 'ตำแหน่งว่าง พร้อมรับเข้าสินค้า'}
         </div>
       )}
 
       {/* Row 4: Action Hint */}
       <div className="mt-2 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
-        <span>คลิก 1 ครั้งเพื่อเปิดจัดการ</span>
+        <span>{isEn ? 'Click once to manage' : 'คลิก 1 ครั้งเพื่อเปิดจัดการ'}</span>
         <span className="font-semibold text-slate-200">
-          {item ? 'รับเข้า / เบิกออก / ย้าย' : 'บันทึกรับเข้า (IN)'}
+          {item ? (isEn ? 'IN / OUT / Move' : 'รับเข้า / เบิกออก / ย้าย') : (isEn ? 'Receive (IN)' : 'บันทึกรับเข้า (IN)')}
         </span>
       </div>
     </div>

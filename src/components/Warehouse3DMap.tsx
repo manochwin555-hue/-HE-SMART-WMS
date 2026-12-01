@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { InventoryItem, StorageZone } from '../types';
+import { useTranslation } from '../i18n/i18nContext';
 import { 
   Maximize2, 
   MousePointerClick, 
@@ -36,6 +37,8 @@ export const Warehouse3DMap: React.FC<Warehouse3DMapProps> = ({
   onSelectBay, 
   isDashboardFullscreen 
 }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
   const mountRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
@@ -697,7 +700,7 @@ export const Warehouse3DMap: React.FC<Warehouse3DMapProps> = ({
               </div>
               <div className="flex items-center space-x-2">
                 <span className="w-3 h-3 rounded-sm bg-amber-500 border border-amber-300 shadow-[0_0_8px_#f59e0b]" />
-                <span className="text-amber-300 font-semibold">สินค้า Aging (&gt;30 วัน)</span>
+                <span className="text-amber-300 font-semibold">{isEn ? 'Aging Stock (>30d)' : 'สินค้าเฝ้าระวัง (>30 วัน)'}</span>
               </div>
               <div className="flex items-center space-x-2">
                 <span className="w-3 h-3 rounded-sm bg-red-500 border border-red-300 shadow-[0_0_8px_#ef4444]" />

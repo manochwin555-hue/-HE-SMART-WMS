@@ -7,6 +7,7 @@ import { ZoneKpiFormalDashboard } from './ZoneKpiFormalDashboard';
 import { UnifiedSlotModal } from './UnifiedSlotModal';
 import { isA2InventoryItem } from '../utils/zoneKpiHelper';
 import { useTranslation } from '../i18n/i18nContext';
+import { LanguageToggle } from './common/LanguageToggle';
 import { 
   GitCommit, 
   Layers, 
@@ -60,7 +61,8 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
   onRelocateItem,
   onNavigateToCampus
 }) => {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const isEn = language === 'en';
   const [viewMode, setViewMode] = useState<'3D' | '2D'>('3D');
   const [selectedRailFilter, setSelectedRailFilter] = useState<'ALL' | 'TOP' | 'BOTTOM'>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'OCCUPIED' | 'EMPTY' | 'AGING'>('ALL');
@@ -173,19 +175,19 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
             <button
               onClick={onNavigateToCampus}
               className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-bold border border-slate-700/80 transition-all shadow-sm shrink-0 active:scale-95"
-              title="กลับสู่ผังรวมแคมปัส"
+              title={isEn ? 'Back to Master Blueprint' : 'กลับสู่ผังรวมแคมปัส'}
             >
               <ArrowLeft className="w-3.5 h-3.5 text-blue-400" />
-              <span className="hidden sm:inline">โซน A2 รางเลื่อน (DA2D-1)</span>
-              <span className="sm:hidden">A2 รางเลื่อน</span>
+              <span className="hidden sm:inline">{isEn ? 'Zone A2 Flow Rail (DA2D-1)' : 'โซน A2 รางเลื่อน (DA2D-1)'}</span>
+              <span className="sm:hidden">{isEn ? 'A2 Flow Rail' : 'A2 รางเลื่อน'}</span>
               <span className="px-1.5 py-0.2 rounded-full bg-blue-600/30 text-blue-300 font-mono text-[10px] border border-blue-500/30">
                 104P
               </span>
             </button>
           ) : (
             <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800/90 text-slate-200 rounded-xl text-xs font-bold border border-slate-700/80 shadow-sm shrink-0">
-              <span className="hidden sm:inline">โซน A2 รางเลื่อน (DA2D-1)</span>
-              <span className="sm:hidden">A2 รางเลื่อน</span>
+              <span className="hidden sm:inline">{isEn ? 'Zone A2 Flow Rail (DA2D-1)' : 'โซน A2 รางเลื่อน (DA2D-1)'}</span>
+              <span className="sm:hidden">{isEn ? 'A2 Flow Rail' : 'A2 รางเลื่อน'}</span>
               <span className="px-1.5 py-0.2 rounded-full bg-blue-600/30 text-blue-300 font-mono text-[10px] border border-blue-500/30">
                 104P
               </span>
@@ -203,7 +205,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                   ? 'bg-blue-600 text-white shadow-md ring-1 ring-blue-400/50'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
               }`}
-              title="แสดงโมเดล 3D Twin รางเลื่อน"
+              title={isEn ? 'Show 3D Flow Rail Twin' : 'แสดงโมเดล 3D Twin รางเลื่อน'}
             >
               <Eye className="w-3.5 h-3.5 text-cyan-200" />
               <span>3D Twin</span>
@@ -215,7 +217,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                   ? 'bg-blue-600 text-white shadow-md ring-1 ring-blue-400/50'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
               }`}
-              title="แสดงแปลนราง 2 มิติ (2D Matrix)"
+              title={isEn ? 'Show 2D Rail Matrix' : 'แสดงแปลนราง 2 มิติ (2D Matrix)'}
             >
               <Grid className="w-3.5 h-3.5 text-amber-200" />
               <span>2D Matrix</span>
@@ -223,13 +225,13 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
           </div>
         </div>
 
-        {/* ด้านขวา: ช่องค้นหาด่วนมาตรฐานเดียวกันทุกโซน */}
+        {/* ด้านขวา: ช่องค้นหาด่วน + สลับภาษา */}
         <div className="flex items-center gap-2 shrink-0">
-          <div className="relative w-40 sm:w-56 h-8">
+          <div className="relative w-36 sm:w-52 h-8">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
-              placeholder="ค้นหา Model, Locator..."
+              placeholder={isEn ? 'Search Model, Locator...' : 'ค้นหา Model, Locator...'}
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
               className="w-full h-8 bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-7 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/50 transition-colors shadow-inner"
@@ -238,12 +240,13 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
               <button
                 onClick={() => setLocalSearch('')}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
-                title="ล้างคำค้นหา"
+                title={isEn ? 'Clear search' : 'ล้างคำค้นหา'}
               >
                 ×
               </button>
             )}
           </div>
+          <LanguageToggle size="xs" />
         </div>
       </header>
 
@@ -287,7 +290,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
               <div className="flex items-center space-x-2">
                 <span className="w-2 h-2 rounded-full bg-blue-500" />
                 <span className="text-xs font-black text-slate-200">
-                  DA2D-1 Rail Matrix (13 ราง x 8 ช่อง = 104P)
+                  {isEn ? 'DA2D-1 Rail Matrix (13 Rails x 8 Slots = 104P)' : 'DA2D-1 Rail Matrix (13 ราง x 8 ช่อง = 104P)'}
                 </span>
                 <span className="text-[10px] text-slate-400 font-mono font-semibold hidden sm:inline">
                   (Single Continuous Flow Grid • FIFO Gravity Rollers)
@@ -315,14 +318,14 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                 <div className="flex items-center space-x-2">
                   <span className="w-2.5 h-2.5 rounded bg-blue-600" />
                   <span className="text-xs font-black text-slate-200">
-                    {selectedRailFilter === 'ALL' 
-                      ? 'ผังรวมรางเลื่อน R1 - R13 (Continuous Single Grid)' 
-                      : selectedRailFilter === 'TOP' 
-                      ? 'รางเลื่อน R8 - R13' 
-                      : 'รางเลื่อน R1 - R7'}
+                    {selectedRailFilter === 'ALL'
+                      ? (isEn ? 'All Flow Rails R1 - R13 (Continuous Single Grid)' : 'ผังรวมรางเลื่อน R1 - R13 (Continuous Single Grid)')
+                      : selectedRailFilter === 'TOP'
+                      ? (isEn ? 'Flow Rails R8 - R13' : 'รางเลื่อน R8 - R13')
+                      : (isEn ? 'Flow Rails R1 - R7' : 'รางเลื่อน R1 - R7')}
                   </span>
                   <span className="text-[10px] text-slate-400 font-mono font-semibold hidden sm:inline">
-                    ({displayedRails.length} Rails x 8 Positions = {displayedRails.length * 8} Pallets)
+                    ({displayedRails.length} {isEn ? 'Rails x 8 Slots' : 'ราง x 8 ช่อง'} = {displayedRails.length * 8} P)
                   </span>
                 </div>
 
@@ -364,7 +367,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                         statusFilter === 'ALL' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-slate-200'
                       }`}
                     >
-                      ทั้งหมด
+                      {isEn ? 'All' : 'ทั้งหมด'}
                     </button>
                     <button
                       onClick={() => setStatusFilter('OCCUPIED')}
@@ -372,7 +375,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                         statusFilter === 'OCCUPIED' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-200'
                       }`}
                     >
-                      มีสินค้า
+                      {isEn ? 'Occupied' : 'มีสินค้า'}
                     </button>
                     <button
                       onClick={() => setStatusFilter('EMPTY')}
@@ -380,7 +383,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                         statusFilter === 'EMPTY' ? 'bg-slate-800 text-emerald-300' : 'text-slate-400 hover:text-slate-200'
                       }`}
                     >
-                      ช่องว่าง
+                      {isEn ? 'Empty' : 'ช่องว่าง'}
                     </button>
                     <button
                       onClick={() => setStatusFilter('AGING')}
@@ -388,7 +391,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                         statusFilter === 'AGING' ? 'bg-amber-600 text-white' : 'text-slate-400 hover:text-slate-200'
                       }`}
                     >
-                      Aging
+                      {isEn ? 'Aging' : 'เฝ้าระวัง'}
                     </button>
                   </div>
                 </div>
@@ -401,8 +404,8 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                     <div className="py-0.5 bg-slate-950 rounded border border-slate-800 flex items-center justify-center gap-1">
                       <span className="text-slate-500 text-[9px]">BLK</span>
                       <span className="text-slate-200 font-black">{col}</span>
-                      {idx === 0 && <span className="text-[8px] text-emerald-400 font-sans">(หน้าไลน์)</span>}
-                      {idx === 7 && <span className="text-[8px] text-blue-400 font-sans">(รับเข้า)</span>}
+                      {idx === 0 && <span className="text-[8px] text-emerald-400 font-sans">{isEn ? '(Front Line)' : '(หน้าไลน์)'}</span>}
+                      {idx === 7 && <span className="text-[8px] text-blue-400 font-sans">{isEn ? '(Infeed)' : '(รับเข้า)'}</span>}
                     </div>
                   </div>
                 ))}
@@ -467,7 +470,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                                       }
                                     }}
                                     onMouseLeave={() => setHoveredSlot(null)}
-                                    title={`Locator: ${locatorCode}${item ? `\nModel: ${item.modelHE}\nQty: ${item.quantity} U\nLine: ${item.useLine}` : ' (ว่าง - คลิกเพื่อรับเข้า)'}`}
+                                    title={`Locator: ${locatorCode}${item ? `\nModel: ${item.modelHE}\nQty: ${item.quantity} U\nLine: ${item.useLine}` : (isEn ? ' (Empty - Click to receive)' : ' (ว่าง - คลิกเพื่อรับเข้า)')}`}
                                     className={`h-7.5 sm:h-8 rounded p-0.5 flex flex-col justify-between text-left transition-all cursor-pointer relative overflow-hidden border select-none ${
                                       !isSlotActive
                                         ? 'opacity-20 grayscale'
@@ -529,7 +532,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                                             {formattedPos}
                                           </span>
                                         </div>
-                                        <span className="text-[7px] font-sans text-slate-300 leading-none">ว่าง</span>
+                                        <span className="text-[7px] font-sans text-slate-300 leading-none">{isEn ? 'Free' : 'ว่าง'}</span>
                                         <div className="text-[6px] font-mono text-slate-300 text-right w-full">
                                           -
                                         </div>
@@ -578,9 +581,11 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
         onClose={() => setSelectedSlot(null)}
         slotData={selectedSlot ? {
           sectorType: 'FLOW_RAIL',
-          buildingName: 'อาคาร A2 รางเลื่อน (DA2D-1)',
+          buildingName: isEn ? 'Zone A2 Flow Rail (DA2D-1)' : 'อาคาร A2 รางเลื่อน (DA2D-1)',
           facilityId: 'FAC-A2-FLOW',
-          zoneName: `รางที่ ${selectedSlot.railNumber} · ช่องที่ ${String(selectedSlot.positionNumber).padStart(2, '0')}`,
+          zoneName: isEn
+            ? `Rail ${selectedSlot.railNumber} · Slot ${String(selectedSlot.positionNumber).padStart(2, '0')}`
+            : `รางที่ ${selectedSlot.railNumber} · ช่องที่ ${String(selectedSlot.positionNumber).padStart(2, '0')}`,
           locatorCode: selectedSlot.locatorCode,
           columnOrRailNumber: selectedSlot.railNumber,
           bayOrGroupNumber: selectedSlot.positionNumber,

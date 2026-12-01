@@ -3,6 +3,7 @@ import { InventoryItem, MovementType, ShelfLevel, StorageZone } from '../../type
 import { SingleLevelZoneLayout, SingleLevelSectionConfig, SingleLevelSlotDefinition } from './SingleLevelZoneLayout';
 import { MultiLevelRackZoneLayout, MultiLevelRackRowConfig } from './MultiLevelRackZoneLayout';
 import { Layers, LayoutGrid, Box, Tent, GitCommit } from 'lucide-react';
+import { useTranslation } from '../../i18n/i18nContext';
 
 export interface StandardZoneViewerProps {
   items: InventoryItem[];
@@ -27,6 +28,8 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
   isDashboardFullscreen,
   onToggleFullscreen
 }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
   const [activeZone, setActiveZone] = useState<'A4_RACK' | 'CY3_TENT' | 'A4_FLOOR' | 'A2_FLOW' | 'A5_TENT'>(initialZone);
 
   // =========================================================================
@@ -38,16 +41,16 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
       zoneId: 'CY3-A',
       locatorSign: 'DY3T-1.01',
       totalBays: 25,
-      description: 'แร็คแถว A (ทิศเหนือ) - 25 ช่องเสา x 4 ชั้น = 100 พาเลท',
+      description: isEn ? 'Row A (North) - 25 Bays x 4 Levels = 100 Pallets' : 'แร็คแถว A (ทิศเหนือ) - 25 ช่องเสา x 4 ชั้น = 100 พาเลท',
       hasBottomDriveway: true,
-      drivewayLabel: 'ทางวิ่งรถยก Forklift Aisle A-B (กว้าง 4.0 ม. | จำกัดความเร็ว ≤ 10 km/h)'
+      drivewayLabel: isEn ? 'Forklift Aisle A-B (Width 4.0m | Speed ≤ 10 km/h)' : 'ทางวิ่งรถยก Forklift Aisle A-B (กว้าง 4.0 ม. | ≤ 10 km/h)'
     },
     {
       rowCode: 'Row B',
       zoneId: 'CY3-B',
       locatorSign: 'DY3T-1.02',
       totalBays: 25,
-      description: 'แร็คแถว B (ประกบแถว C) - 25 ช่องเสา x 4 ชั้น = 100 พาเลท',
+      description: isEn ? 'Row B (Back-to-back C) - 25 Bays x 4 Levels = 100 Pallets' : 'แร็คแถว B (ประกบแถว C) - 25 ช่องเสา x 4 ชั้น = 100 พาเลท',
       hasBottomDriveway: false
     },
     {
@@ -55,16 +58,16 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
       zoneId: 'CY3-C',
       locatorSign: 'DY3T-1.03',
       totalBays: 25,
-      description: 'แร็คแถว C (ประกบแถว B) - 25 ช่องเสา x 4 ชั้น = 100 พาเลท',
+      description: isEn ? 'Row C (Back-to-back B) - 25 Bays x 4 Levels = 100 Pallets' : 'แร็คแถว C (ประกบแถว B) - 25 ช่องเสา x 4 ชั้น = 100 พาเลท',
       hasBottomDriveway: true,
-      drivewayLabel: 'ทางวิ่งรถยก Forklift Aisle C-D (กว้าง 4.0 ม. | จำกัดความเร็ว ≤ 10 km/h)'
+      drivewayLabel: isEn ? 'Forklift Aisle C-D (Width 4.0m | Speed ≤ 10 km/h)' : 'ทางวิ่งรถยก Forklift Aisle C-D (กว้าง 4.0 ม. | ≤ 10 km/h)'
     },
     {
       rowCode: 'Row D',
       zoneId: 'CY3-D',
       locatorSign: 'DY3T-1.04',
       totalBays: 25,
-      description: 'แร็คแถว D (ทิศใต้) - 25 ช่องเสา x 4 ชั้น = 100 พาเลท',
+      description: isEn ? 'Row D (South) - 25 Bays x 4 Levels = 100 Pallets' : 'แร็คแถว D (ทิศใต้) - 25 ช่องเสา x 4 ชั้น = 100 พาเลท',
       hasBottomDriveway: false
     }
   ];
@@ -73,16 +76,16 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
   // 2. CONFIGURATION: A4 SELECTIVE RACK (Template 2: MultiLevelRackZoneLayout)
   // =========================================================================
   const a4RackRows: MultiLevelRackRowConfig[] = [
-    { rowCode: 'Rack B', zoneId: 'B', locatorSign: 'DA4D-2-B', totalBays: 12, description: 'แร็ค B (Selective Rack) - 12 ช่องเสา x 4 ชั้น', hasBottomDriveway: true },
-    { rowCode: 'Rack C', zoneId: 'C', locatorSign: 'DA4D-2-C', totalBays: 12, description: 'แร็ค C (Selective Rack) - 12 ช่องเสา x 4 ชั้น', hasBottomDriveway: false },
-    { rowCode: 'Rack D', zoneId: 'D', locatorSign: 'DA4D-2-D', totalBays: 12, description: 'แร็ค D (Selective Rack) - 12 ช่องเสา x 4 ชั้น', hasBottomDriveway: true },
-    { rowCode: 'Rack E', zoneId: 'E', locatorSign: 'DA4D-2-E', totalBays: 12, description: 'แร็ค E (Selective Rack) - 12 ช่องเสา x 4 ชั้น', hasBottomDriveway: false },
-    { rowCode: 'Rack F', zoneId: 'F', locatorSign: 'DA4D-2-F', totalBays: 12, description: 'แร็ค F (Selective Rack) - 12 ช่องเสา x 4 ชั้น', hasBottomDriveway: true },
-    { rowCode: 'Rack G', zoneId: 'G', locatorSign: 'DA4D-3-G', totalBays: 5, description: 'แร็ค G (Selective Rack) - 5 ช่องเสา x 4 ชั้น', hasBottomDriveway: false },
-    { rowCode: 'Rack H', zoneId: 'H', locatorSign: 'DA4D-3-H', totalBays: 5, description: 'แร็ค H (Selective Rack) - 5 ช่องเสา x 4 ชั้น', hasBottomDriveway: false },
-    { rowCode: 'Rack I', zoneId: 'I', locatorSign: 'DA4D-3-I', totalBays: 5, description: 'แร็ค I (Selective Rack) - 5 ช่องเสา x 4 ชั้น', hasBottomDriveway: false },
-    { rowCode: 'Rack J', zoneId: 'J', locatorSign: 'DA4D-3-J', totalBays: 5, description: 'แร็ค J (Selective Rack) - 5 ช่องเสา x 4 ชั้น', hasBottomDriveway: false },
-    { rowCode: 'Rack K', zoneId: 'K', locatorSign: 'DA4D-3-K', totalBays: 5, description: 'แร็ค K (Selective Rack) - 5 ช่องเสา x 4 ชั้น', hasBottomDriveway: false },
+    { rowCode: 'Rack B', zoneId: 'B', locatorSign: 'DA4D-2-B', totalBays: 12, description: isEn ? 'Rack B (Selective Rack) - 12 Bays x 4 Levels' : 'แร็ค B (Selective Rack) - 12 ช่องเสา x 4 ชั้น', hasBottomDriveway: true },
+    { rowCode: 'Rack C', zoneId: 'C', locatorSign: 'DA4D-2-C', totalBays: 12, description: isEn ? 'Rack C (Selective Rack) - 12 Bays x 4 Levels' : 'แร็ค C (Selective Rack) - 12 ช่องเสา x 4 ชั้น', hasBottomDriveway: false },
+    { rowCode: 'Rack D', zoneId: 'D', locatorSign: 'DA4D-2-D', totalBays: 12, description: isEn ? 'Rack D (Selective Rack) - 12 Bays x 4 Levels' : 'แร็ค D (Selective Rack) - 12 ช่องเสา x 4 ชั้น', hasBottomDriveway: true },
+    { rowCode: 'Rack E', zoneId: 'E', locatorSign: 'DA4D-2-E', totalBays: 12, description: isEn ? 'Rack E (Selective Rack) - 12 Bays x 4 Levels' : 'แร็ค E (Selective Rack) - 12 ช่องเสา x 4 ชั้น', hasBottomDriveway: false },
+    { rowCode: 'Rack F', zoneId: 'F', locatorSign: 'DA4D-2-F', totalBays: 12, description: isEn ? 'Rack F (Selective Rack) - 12 Bays x 4 Levels' : 'แร็ค F (Selective Rack) - 12 ช่องเสา x 4 ชั้น', hasBottomDriveway: true },
+    { rowCode: 'Rack G', zoneId: 'G', locatorSign: 'DA4D-3-G', totalBays: 5, description: isEn ? 'Rack G (Selective Rack) - 5 Bays x 4 Levels' : 'แร็ค G (Selective Rack) - 5 ช่องเสา x 4 ชั้น', hasBottomDriveway: false },
+    { rowCode: 'Rack H', zoneId: 'H', locatorSign: 'DA4D-3-H', totalBays: 5, description: isEn ? 'Rack H (Selective Rack) - 5 Bays x 4 Levels' : 'แร็ค H (Selective Rack) - 5 ช่องเสา x 4 ชั้น', hasBottomDriveway: false },
+    { rowCode: 'Rack I', zoneId: 'I', locatorSign: 'DA4D-3-I', totalBays: 5, description: isEn ? 'Rack I (Selective Rack) - 5 Bays x 4 Levels' : 'แร็ค I (Selective Rack) - 5 ช่องเสา x 4 ชั้น', hasBottomDriveway: false },
+    { rowCode: 'Rack J', zoneId: 'J', locatorSign: 'DA4D-3-J', totalBays: 5, description: isEn ? 'Rack J (Selective Rack) - 5 Bays x 4 Levels' : 'แร็ค J (Selective Rack) - 5 ช่องเสา x 4 ชั้น', hasBottomDriveway: false },
+    { rowCode: 'Rack K', zoneId: 'K', locatorSign: 'DA4D-3-K', totalBays: 5, description: isEn ? 'Rack K (Selective Rack) - 5 Bays x 4 Levels' : 'แร็ค K (Selective Rack) - 5 ช่องเสา x 4 ชั้น', hasBottomDriveway: false },
   ];
 
   // =========================================================================
@@ -91,8 +94,8 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
   const a4FloorSections: SingleLevelSectionConfig[] = [
     {
       id: 'X8',
-      title: 'ลานวางพื้น Group X8 (Block ด้านบน)',
-      subtitle: '4 แถว x 12 ช่อง = 48 พาเลท',
+      title: isEn ? 'Floor Group X8 (Upper Block)' : 'ลานวางพื้น Group X8 (บล็อกบน)',
+      subtitle: isEn ? '4 Rows x 12 Slots = 48 Pallets' : '4 แถว x 12 ช่อง = 48 พาเลท',
       locatorPrefix: 'DA4D-1.01-X8',
       columns: 12,
       slots: Array.from({ length: 48 }, (_, i) => {
@@ -111,8 +114,8 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
     },
     {
       id: 'X7',
-      title: 'ลานวางพื้น Group X7 (Block ด้านบน)',
-      subtitle: '6 แถว x 12 ช่อง = 72 พาเลท',
+      title: isEn ? 'Floor Group X7 (Upper Block)' : 'ลานวางพื้น Group X7 (บล็อกบน)',
+      subtitle: isEn ? '6 Rows x 12 Slots = 72 Pallets' : '6 แถว x 12 ช่อง = 72 พาเลท',
       locatorPrefix: 'DA4D-1.01-X7',
       columns: 12,
       slots: Array.from({ length: 72 }, (_, i) => {
@@ -131,8 +134,8 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
     },
     {
       id: 'X4',
-      title: 'ลานวางพื้น Group X4 (Block ด้านล่าง)',
-      subtitle: '6 แถว x 7 ช่อง = 42 พาเลท',
+      title: isEn ? 'Floor Group X4 (Lower Block)' : 'ลานวางพื้น Group X4 (บล็อกล่าง)',
+      subtitle: isEn ? '6 Rows x 7 Slots = 42 Pallets' : '6 แถว x 7 ช่อง = 42 พาเลท',
       locatorPrefix: 'DA4D-1.02-X4',
       columns: 7,
       slots: Array.from({ length: 42 }, (_, i) => {
@@ -151,8 +154,8 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
     },
     {
       id: 'X1',
-      title: 'ลานวางพื้น Group X1 (Block ด้านล่าง)',
-      subtitle: '6 แถว x 7 ช่อง = 42 พาเลท',
+      title: isEn ? 'Floor Group X1 (Lower Block)' : 'ลานวางพื้น Group X1 (บล็อกล่าง)',
+      subtitle: isEn ? '6 Rows x 7 Slots = 42 Pallets' : '6 แถว x 7 ช่อง = 42 พาเลท',
       locatorPrefix: 'DA4D-1.02-X1',
       columns: 7,
       slots: Array.from({ length: 42 }, (_, i) => {
@@ -177,8 +180,8 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
   const a2RailSections: SingleLevelSectionConfig[] = [
     {
       id: 'A2_FLOW_ALL',
-      title: 'ผังรวมรางเลื่อน R1 - R13 (13 ราง x 8 ช่อง = 104 พาเลท)',
-      subtitle: 'ระบบลูกกลิ้งไหลต่อเนื่อง FIFO (Single Compact Grid)',
+      title: isEn ? 'Flow Rails R1 - R13 (13 Rails x 8 Slots = 104 Pallets)' : 'ผังรางเลื่อน R1 - R13 (13 ราง x 8 ช่อง = 104 พาเลท)',
+      subtitle: isEn ? 'FIFO Gravity Flow Rollers (Compact Grid)' : 'ระบบลูกกลิ้งไหลต่อเนื่อง FIFO (Compact Grid)',
       locatorPrefix: 'DA2D-1-R1-13',
       columns: 8,
       slots: [13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1].flatMap((railNum) =>
@@ -201,8 +204,8 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
   const a5TentSections: SingleLevelSectionConfig[] = [
     {
       id: 'TENT_1_FRONT',
-      title: 'เต็นท์ที่ 1 (A5 Tent 1) - กลุ่มเสา 01-04',
-      subtitle: '4 กลุ่ม x 28 พาเลท = 112 พาเลท',
+      title: isEn ? 'A5 Tent 1 - Column Groups 01-04' : 'เต็นท์ที่ 1 (A5 Tent 1) - กลุ่มเสา 01-04',
+      subtitle: isEn ? '4 Groups x 28 Pallets = 112 Pallets' : '4 กลุ่ม x 28 พาเลท = 112 พาเลท',
       locatorPrefix: 'DA5T-1.01',
       columns: 7,
       slots: Array.from({ length: 28 }, (_, idx) => ({
@@ -216,8 +219,8 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
     },
     {
       id: 'TENT_1_BACK',
-      title: 'เต็นท์ที่ 1 (A5 Tent 1) - กลุ่มเสา 05-07',
-      subtitle: '3 กลุ่ม x 28 พาเลท = 84 พาเลท',
+      title: isEn ? 'A5 Tent 1 - Column Groups 05-07' : 'เต็นท์ที่ 1 (A5 Tent 1) - กลุ่มเสา 05-07',
+      subtitle: isEn ? '3 Groups x 28 Pallets = 84 Pallets' : '3 กลุ่ม x 28 พาเลท = 84 พาเลท',
       locatorPrefix: 'DA5T-1.02',
       columns: 7,
       slots: Array.from({ length: 28 }, (_, idx) => ({
@@ -237,7 +240,7 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
       <div className="bg-slate-900 border border-slate-800 rounded-xl p-2 flex flex-wrap items-center justify-between gap-2 shadow-sm">
         <div className="flex items-center gap-2">
           <span className="text-xs font-black text-slate-300 uppercase tracking-wider">
-            เลือกโซนคลังสินค้า (Standardized WMS):
+            {isEn ? 'Select Zone (Standard WMS):' : 'เลือกโซนคลังสินค้า (Standard WMS):'}
           </span>
         </div>
 
@@ -246,7 +249,7 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
           <div className="flex items-center bg-slate-950 p-1 rounded-lg border border-blue-500/30 gap-1">
             <span className="text-[10px] font-bold text-blue-400 px-1 uppercase flex items-center gap-1">
               <Layers className="w-3 h-3" />
-              Template 2 (แร็ค 4 ชั้น):
+              {isEn ? 'Template 2 (4-Tier Rack):' : 'Template 2 (แร็ค 4 ชั้น):'}
             </span>
             <button
               onClick={() => setActiveZone('CY3_TENT')}
@@ -256,7 +259,7 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
                   : 'text-slate-300 hover:text-white hover:bg-slate-800'
               }`}
             >
-              CY3 Tent (4 ชั้น)
+              {isEn ? 'CY3 Tent (4-Tier)' : 'CY3 Tent (4 ชั้น)'}
             </button>
             <button
               onClick={() => setActiveZone('A4_RACK')}
@@ -266,7 +269,7 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
                   : 'text-slate-300 hover:text-white hover:bg-slate-800'
               }`}
             >
-              A4 Rack (B-K 4 ชั้น)
+              {isEn ? 'A4 Rack (B-K 4-Tier)' : 'A4 Rack (B-K 4 ชั้น)'}
             </button>
           </div>
 
@@ -274,7 +277,7 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
           <div className="flex items-center bg-slate-950 p-1 rounded-lg border border-amber-500/30 gap-1">
             <span className="text-[10px] font-bold text-amber-400 px-1 uppercase flex items-center gap-1">
               <LayoutGrid className="w-3 h-3" />
-              Template 1 (วางพื้น 1:1):
+              {isEn ? 'Template 1 (Floor 1:1):' : 'Template 1 (วางพื้น 1:1):'}
             </span>
             <button
               onClick={() => setActiveZone('A4_FLOOR')}
@@ -284,7 +287,7 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
                   : 'text-slate-300 hover:text-white hover:bg-slate-800'
               }`}
             >
-              A4 วางพื้น (DA4D-1)
+              {isEn ? 'A4 Floor (DA4D-1)' : 'A4 วางพื้น (DA4D-1)'}
             </button>
             <button
               onClick={() => setActiveZone('A2_FLOW')}
@@ -294,7 +297,7 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
                   : 'text-slate-300 hover:text-white hover:bg-slate-800'
               }`}
             >
-              A2 Flow Rail (รางเลื่อน)
+              {isEn ? 'A2 Flow Rail' : 'A2 Flow Rail (รางเลื่อน)'}
             </button>
             <button
               onClick={() => setActiveZone('A5_TENT')}
@@ -304,7 +307,7 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
                   : 'text-slate-300 hover:text-white hover:bg-slate-800'
               }`}
             >
-              A5 Tent (ลานเต็นท์)
+              {isEn ? 'A5 Tent Yard' : 'A5 Tent (ลานเต็นท์)'}
             </button>
           </div>
         </div>
@@ -313,8 +316,8 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
       {/* RENDER ZONE BY TEMPLATE */}
       {activeZone === 'CY3_TENT' && (
         <MultiLevelRackZoneLayout
-          zoneTitle="โซน CY3 เต็นท์คลังสินค้า (4-Tier Selective Rack)"
-          zoneSubtitle="เต็นท์จัดเก็บภายนอก CY3 &bull; แร็ค 4 ชั้น"
+          zoneTitle={isEn ? 'CY3 Tent Rack (4-Tier Selective Rack)' : 'โซน CY3 เต็นท์คลังสินค้า (4-Tier Selective Rack)'}
+          zoneSubtitle={isEn ? 'CY3 Outdoor Tent • 4-Tier Rack' : 'เต็นท์จัดเก็บภายนอก CY3 • แร็ค 4 ชั้น'}
           locatorSign="DY3T-1"
           facilityCode="FAC-CY3-TENT"
           rows={cy3Rows}
@@ -331,8 +334,8 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
 
       {activeZone === 'A4_RACK' && (
         <MultiLevelRackZoneLayout
-          zoneTitle="โซน A4 แร็คจัดเก็บสูง (DA4D-2 & DA4D-3 680P)"
-          zoneSubtitle="โรงงาน 4 อาคาร A4 &bull; แร็ค B ถึง K สูง 4 ชั้น"
+          zoneTitle={isEn ? 'A4 High Rack (DA4D-2 & DA4D-3 680P)' : 'โซน A4 แร็คจัดเก็บสูง (DA4D-2 & DA4D-3 680P)'}
+          zoneSubtitle={isEn ? 'Building A4 • Racks B-K (4-Tier)' : 'โรงงาน 4 อาคาร A4 • แร็ค B ถึง K สูง 4 ชั้น'}
           locatorSign="DA4D-2/3"
           facilityCode="FAC-A4-RACK"
           rows={a4RackRows}
@@ -349,8 +352,8 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
 
       {activeZone === 'A4_FLOOR' && (
         <SingleLevelZoneLayout
-          zoneTitle="โซน A4 ลานวางพื้น (DA4D-1 Floor Staging 432P)"
-          zoneSubtitle="โรงงาน 4 อาคาร A4 &bull; ลานวางพื้น Group X1-X8"
+          zoneTitle={isEn ? 'A4 Floor Staging (DA4D-1 432P)' : 'โซน A4 ลานวางพื้น (DA4D-1 432P)'}
+          zoneSubtitle={isEn ? 'Building A4 • Floor Groups X1-X8' : 'โรงงาน 4 อาคาร A4 • ลานวางพื้น Group X1-X8'}
           locatorSign="DA4D-1"
           facilityCode="FAC-A4-FLOOR"
           sections={a4FloorSections}
@@ -366,8 +369,8 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
 
       {activeZone === 'A2_FLOW' && (
         <SingleLevelZoneLayout
-          zoneTitle="โซน A2 รางเลื่อนลูกกลิ้ง (A2 Flow Rail DA2D-1 160P)"
-          zoneSubtitle="โรงงาน 2 อาคาร A2 &bull; ราง R1-R20 ลูกกลิ้ง FIFO"
+          zoneTitle={isEn ? 'A2 Flow Rail (DA2D-1 160P)' : 'โซน A2 รางเลื่อนลูกกลิ้ง (A2 Flow Rail DA2D-1 160P)'}
+          zoneSubtitle={isEn ? 'Building A2 • FIFO Rollers R1-R20' : 'โรงงาน 2 อาคาร A2 • ราง R1-R20 ลูกกลิ้ง FIFO'}
           locatorSign="DA2D-1"
           facilityCode="FAC-A2-RAIL"
           sections={a2RailSections}
@@ -383,8 +386,8 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
 
       {activeZone === 'A5_TENT' && (
         <SingleLevelZoneLayout
-          zoneTitle="โซน A5 ลานเต็นท์จัดเก็บ (A5 Outdoor Tents 1-4)"
-          zoneSubtitle="ลานจัดเก็บเต็นท์ภายนอก A5 &bull; 1:1 พาเลท"
+          zoneTitle={isEn ? 'A5 Outdoor Tents (Tents 1-4)' : 'โซน A5 ลานเต็นท์จัดเก็บ (A5 Outdoor Tents 1-4)'}
+          zoneSubtitle={isEn ? 'A5 Canopy Yard • 1:1 Pallet' : 'ลานเต็นท์ภายนอก A5 • 1:1 พาเลท'}
           locatorSign="DA5T-1"
           facilityCode="FAC-A5-TENT"
           sections={a5TentSections}

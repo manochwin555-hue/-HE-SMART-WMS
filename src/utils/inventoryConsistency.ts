@@ -45,7 +45,12 @@ export interface PalletCapacityEvaluation {
 /**
  * Evaluates whether a pallet's quantity is within standard capacity, full, or overcapacity.
  */
-export const evaluatePalletCapacity = (quantity: number, stdCapacity: number): PalletCapacityEvaluation => {
+export const evaluatePalletCapacity = (
+  quantity: number,
+  stdCapacity: number,
+  language: 'th' | 'en' = 'th'
+): PalletCapacityEvaluation => {
+  const isEn = language === 'en';
   const cap = stdCapacity > 0 ? stdCapacity : 80;
   const qty = Math.max(0, quantity);
   const ratio = Number((qty / cap).toFixed(2));
@@ -58,7 +63,7 @@ export const evaluatePalletCapacity = (quantity: number, stdCapacity: number): P
       capacityPercent: percent,
       badgeColor: 'bg-amber-500/20 border-amber-500/40 text-amber-300',
       badgeTextColor: 'text-amber-400',
-      label: `⚠️ เกินความจุพาเลท (${percent}%) [Flexible Batch]`,
+      label: isEn ? `⚠️ Overcapacity (${percent}%) [Flexible Batch]` : `⚠️ เกินความจุพาเลท (${percent}%) [Flexible Batch]`,
       status: 'OVER'
     };
   }
@@ -70,7 +75,7 @@ export const evaluatePalletCapacity = (quantity: number, stdCapacity: number): P
       capacityPercent: 100,
       badgeColor: 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300',
       badgeTextColor: 'text-emerald-400',
-      label: `✅ เต็มพาเลทมาตรฐาน (100%)`,
+      label: isEn ? '✅ Full Standard Pallet (100%)' : '✅ เต็มพาเลทมาตรฐาน (100%)',
       status: 'FULL'
     };
   }
@@ -81,7 +86,7 @@ export const evaluatePalletCapacity = (quantity: number, stdCapacity: number): P
     capacityPercent: percent,
     badgeColor: 'bg-blue-500/20 border-blue-500/40 text-blue-300',
     badgeTextColor: 'text-blue-400',
-    label: `📦 ปกติ (${percent}%)`,
+    label: isEn ? `📦 Normal (${percent}%)` : `📦 ปกติ (${percent}%)`,
     status: 'UNDER'
   };
 };
@@ -127,12 +132,14 @@ export const validateSlotPlacement = (
   incomingModel: string,
   existingItems: InventoryItem[],
   incomingQty: number = 0,
-  masterData: MasterDataItem[] = []
+  masterData: MasterDataItem[] = [],
+  language: 'th' | 'en' = 'th'
 ): SlotValidationResult => {
   if (!incomingModel || !targetLocator) {
     return { allowed: true, canMerge: false };
   }
 
+  const isEn = language === 'en';
   const cleanIncomingModel = incomingModel.trim().toUpperCase();
   const cleanTargetLoc = targetLocator.trim().toUpperCase();
   const cleanPos = (targetPalletPos || (cleanTargetLoc.includes('-P2') ? 'P2' : 'P1')).toUpperCase();
@@ -173,10 +180,12 @@ export const validateSlotPlacement = (
   }
 
   // Strict Single-Item Occupancy Guard: Block Infeed if slot already contains an item
-  const dateStr = existing.storageInDate ? new Date(existing.storageInDate).toLocaleDateString('th-TH') : '';
+  const dateStr = existing.storageInDate ? new Date(existing.storageInDate).toLocaleDateString(isEn ? 'en-US' : 'th-TH') : '';
   return {
     allowed: false,
-    reason: `⛔ พิกัด ${cleanTargetLoc} มีสินค้าจัดเก็บอยู่แล้ว (Model: ${existing.modelHE}, จำนวน: ${existing.quantity.toLocaleString()} ชิ้น${dateStr ? `, วันที่รับเข้า: ${dateStr}` : ''}) — ไม่สามารถรับสินค้าเข้าในตำแหน่งนี้ได้`,
+    reason: isEn
+      ? `⛔ Locator ${cleanTargetLoc} is already occupied (Model: ${existing.modelHE}, Qty: ${existing.quantity.toLocaleString()} pcs${dateStr ? `, Inbound Date: ${dateStr}` : ''}) — cannot receive stock here`
+      : `⛔ พิกัด ${cleanTargetLoc} มีสินค้าจัดเก็บอยู่แล้ว (Model: ${existing.modelHE}, จำนวน: ${existing.quantity.toLocaleString()} ชิ้น${dateStr ? `, วันที่รับเข้า: ${dateStr}` : ''}) — ไม่สามารถรับสินค้าเข้าในตำแหน่งนี้ได้`,
     existingItem: existing,
     canMerge: false
   };

@@ -10,6 +10,7 @@ import {
   Layers,
   ArrowRight
 } from 'lucide-react';
+import { useTranslation } from '../../i18n/i18nContext';
 
 export interface UnifiedPalletSlotProps {
   /** Target locator code (e.g. DA2D-1.01-R01-01, DA4D-1.01-X1-R01-01, DA4D-2.01-B01-L1) */
@@ -51,10 +52,12 @@ export const UnifiedPalletSlot: React.FC<UnifiedPalletSlotProps> = ({
   showTooltip = false,
   className = '',
 }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
   const [isHovered, setIsHovered] = useState(false);
 
   // Evaluate status and design color tokens
-  const statusInfo = evaluateSlotStatus(item, isSearchMatch, warningDays, criticalDays);
+  const statusInfo = evaluateSlotStatus(item, isSearchMatch, warningDays, criticalDays, language);
 
   return (
     <div className="relative group inline-block w-full">
@@ -136,31 +139,31 @@ export const UnifiedPalletSlot: React.FC<UnifiedPalletSlotProps> = ({
                 <span className="text-slate-200 truncate max-w-[140px]">{item.partName}</span>
               </div>
               <div className="flex items-baseline justify-between">
-                <span className="text-[#8B949E] text-[11px]">จำนวน:</span>
-                <span className="font-bold font-mono text-emerald-400">{item.quantity.toLocaleString()} {item.unit || 'Units'}</span>
+                <span className="text-[#8B949E] text-[11px]">{isEn ? 'Qty:' : 'จำนวน:'}</span>
+                <span className="font-bold font-mono text-emerald-400">{item.quantity.toLocaleString()} {item.unit || (isEn ? 'pcs' : 'ชิ้น')}</span>
               </div>
               <div className="flex items-baseline justify-between">
-                <span className="text-[#8B949E] text-[11px]">อายุจัดเก็บ (Aging):</span>
+                <span className="text-[#8B949E] text-[11px]">{isEn ? 'Aging:' : 'เฝ้าระวัง:'}</span>
                 <span className={`font-bold font-mono ${
                   item.agingDays > criticalDays ? 'text-rose-400' : item.agingDays > warningDays ? 'text-amber-400' : 'text-slate-300'
                 }`}>
-                  {item.agingDays} วัน {item.agingDays > criticalDays ? '(วิกฤต)' : item.agingDays > warningDays ? '(เตือน FIFO)' : '(ปกติ)'}
+                  {item.agingDays}{isEn ? 'd' : ' วัน'} {item.agingDays > criticalDays ? (isEn ? '(Critical)' : '(วิกฤต)') : item.agingDays > warningDays ? (isEn ? '(FIFO Alert)' : '(เตือน FIFO)') : (isEn ? '(Normal)' : '(ปกติ)')}
                 </span>
               </div>
               <div className="flex items-baseline justify-between">
-                <span className="text-[#8B949E] text-[11px]">ไลน์เป้าหมาย:</span>
+                <span className="text-[#8B949E] text-[11px]">{isEn ? 'Target Line:' : 'ไลน์เป้าหมาย:'}</span>
                 <span className="text-blue-300 font-mono text-[11px]">{item.useLine || 'Main HE'}</span>
               </div>
             </div>
           ) : (
             <div className="mt-2 text-center py-2 text-xs text-[#8B949E]">
-              <span>ช่องว่างพร้อมจัดเก็บ (Empty Position)</span>
+              <span>{isEn ? 'Empty slot — ready to store' : 'ช่องว่างพร้อมจัดเก็บ'}</span>
             </div>
           )}
 
           {/* Footer hint */}
           <div className="mt-2 pt-1.5 border-t border-[#30363D] flex items-center justify-between text-[10px] text-[#8B949E]">
-            <span>คลิกเพื่อดูรายละเอียด / สแกน</span>
+            <span>{isEn ? 'Click for details / scan' : 'คลิกเพื่อดูรายละเอียด / สแกน'}</span>
             <ArrowRight className="w-3 h-3 text-blue-400" />
           </div>
         </div>

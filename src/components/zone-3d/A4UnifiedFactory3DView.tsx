@@ -90,7 +90,11 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
   onOpenScanner,
   onNavigateToCampus
 }) => {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const isEn = language === 'en';
+  const isEnRef = useRef(isEn);
+  isEnRef.current = isEn;
+  const decalUpdatersRef = useRef<((en: boolean) => void)[]>([]);
   const mountRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
@@ -268,6 +272,7 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
 
   // 3D Scene Initialization
   useEffect(() => {
+    decalUpdatersRef.current = [];
     if (!mountRef.current) return;
     const container = mountRef.current;
     const width = container.clientWidth;
@@ -464,8 +469,8 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
     // Floor Marking Lines (Yellow Safety Demarcation)
     const lineYellowMat = new THREE.MeshBasicMaterial({ color: '#facc15' });
 
-    // Helper: Create Large Rack Head Decal Texture for A4 (สำหรับหัวแร็ค B-F และ G-K)
-    const createA4RackHeadDecalTexture = (rowName: string, subCode: string, color: string, totalBays: number) => {
+    // Helper: Create Large Rack Head Decal Texture for A4
+    const createA4RackHeadDecalTexture = (rowName: string, subCode: string, color: string, totalBays: number, en: boolean) => {
       const canvas = document.createElement('canvas');
       canvas.width = 512;
       canvas.height = 256;
@@ -485,11 +490,11 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
         ctx.font = '900 90px "Segoe UI", Arial, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`แร็ค ${rowName}`, 256, 82);
+        ctx.fillText(en ? `RACK ${rowName}` : `แร็ค ${rowName}`, 256, 82);
 
         ctx.fillStyle = '#38bdf8';
         ctx.font = 'bold 36px "Segoe UI", Arial, sans-serif';
-        ctx.fillText(`${subCode} (${totalBays} ช่อง x 4 ชั้น)`, 256, 172);
+        ctx.fillText(en ? `${subCode} (${totalBays} Bays x 4 Lv)` : `${subCode} (${totalBays} ช่อง x 4 ชั้น)`, 256, 172);
       }
       const tex = new THREE.CanvasTexture(canvas);
       tex.anisotropy = 8;
@@ -497,8 +502,8 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
       return tex;
     };
 
-    // Helper: Create Floating 3D Zone Header Sprite (สำหรับโซนวางพื้น X1 - X8 ลอยเหนือพื้นที่)
-    const createFloatingZoneHeaderSprite = (zoneId: string, rows: number, cols: number) => {
+    // Helper: Create Floating 3D Zone Header Texture
+    const createFloatingZoneHeaderTexture = (zoneId: string, rows: number, cols: number, en: boolean) => {
       const canvas = document.createElement('canvas');
       canvas.width = 512;
       canvas.height = 256;
@@ -518,17 +523,28 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
         ctx.font = '900 68px "Segoe UI", Arial, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`โซน ${zoneId}`, 256, 70);
+        ctx.fillText(en ? `ZONE ${zoneId}` : `โซน ${zoneId}`, 256, 70);
 
         ctx.fillStyle = '#facc15';
         ctx.font = 'bold 24px "Segoe UI", Arial, sans-serif';
-        ctx.fillText(`DA4D-1.01 • ${cols} ช่อง x ${rows} แถว (${cols * rows} PL)`, 256, 180);
+        ctx.fillText(en ? `DA4D-1.01 • ${cols} Cols x ${rows} Rows (${cols * rows} PL)` : `DA4D-1.01 • ${cols} ช่อง x ${rows} แถว (${cols * rows} PL)`, 256, 180);
       }
       const tex = new THREE.CanvasTexture(canvas);
       tex.anisotropy = 8;
+      tex.needsUpdate = true;
+      return tex;
+    };
+
+    const createFloatingZoneHeaderSprite = (zoneId: string, rows: number, cols: number, en: boolean) => {
+      const tex = createFloatingZoneHeaderTexture(zoneId, rows, cols, en);
       const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 1.0 });
       const sprite = new THREE.Sprite(mat);
       sprite.scale.set(2.8, 1.4, 1.0);
+      decalUpdatersRef.current.push((nextEn: boolean) => {
+        if (mat.map) mat.map.dispose();
+        mat.map = createFloatingZoneHeaderTexture(zoneId, rows, cols, nextEn);
+        mat.needsUpdate = true;
+      });
       return sprite;
     };
 
@@ -672,8 +688,13 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
 
       const rackColor = '#2563eb';
       const rackHeadMat = new THREE.MeshBasicMaterial({
-        map: createA4RackHeadDecalTexture(r.name, 'DA4D-2', rackColor, 12),
+        map: createA4RackHeadDecalTexture(r.name, 'DA4D-2', rackColor, 12, isEnRef.current),
         side: THREE.DoubleSide
+      });
+      decalUpdatersRef.current.push((nextEn: boolean) => {
+        if (rackHeadMat.map) rackHeadMat.map.dispose();
+        rackHeadMat.map = createA4RackHeadDecalTexture(r.name, 'DA4D-2', rackColor, 12, nextEn);
+        rackHeadMat.needsUpdate = true;
       });
 
       // Overhead End Sign Plate (Facing front aisle +Z)
@@ -877,8 +898,13 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
 
       const rackColor = '#8b5cf6';
       const rackHeadMat = new THREE.MeshBasicMaterial({
-        map: createA4RackHeadDecalTexture(r.name, 'DA4D-3', rackColor, 5),
+        map: createA4RackHeadDecalTexture(r.name, 'DA4D-3', rackColor, 5, isEnRef.current),
         side: THREE.DoubleSide
+      });
+      decalUpdatersRef.current.push((nextEn: boolean) => {
+        if (rackHeadMat.map) rackHeadMat.map.dispose();
+        rackHeadMat.map = createA4RackHeadDecalTexture(r.name, 'DA4D-3', rackColor, 5, nextEn);
+        rackHeadMat.needsUpdate = true;
       });
 
       // Overhead End Sign Plate mounted directly on front rack head frame (bay 1 starts at z = -27.6)
@@ -1114,7 +1140,7 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
       zoneGroup.add(groupBorder);
 
       // Floating 3D Zone Header Badge (โซน X1, X2... floating overhead above zone center)
-      const floatingSprite = createFloatingZoneHeaderSprite(zone.id, zone.rows, zone.cols);
+      const floatingSprite = createFloatingZoneHeaderSprite(zone.id, zone.rows, zone.cols, isEnRef.current);
       floatingSprite.position.set(groupCenterX, 3.2, zone.zCenter);
       scene.add(floatingSprite);
       floatingZoneSpritesRef.current.push(floatingSprite);
@@ -1324,13 +1350,16 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
           rackBayNeon.setBay(hit.x, hit.y, hit.z, hit.w, hit.h, hit.d, neonColor);
           rackBayNeon.show();
 
+          const en = isEnRef.current;
           setHoveredInfo({
-            zoneLabel: hit.zoneName,
+            zoneLabel: hit.type === 'RACK'
+              ? (en ? `A4 Rack (Row ${hit.rowName})` : `แร็ค A4 (Row ${hit.rowName})`)
+              : (en ? `A4 Floor Staging (${hit.group})` : `ลานวางพื้น A4 (${hit.group})`),
             locator: hit.locator,
             positionLabel:
               hit.type === 'RACK'
-                ? `เสา ${String(hit.bay || 1).padStart(2, '0')} · ชั้น L${hit.level || 1} · ${hit.palletPosition || 'P1'}`
-                : `${hit.group} · แถว R${String(hit.row || 1).padStart(2, '0')} · ช่อง C${String(hit.col || 1).padStart(2, '0')}`,
+                ? (en ? `Bay ${String(hit.bay || 1).padStart(2, '0')} · Level L${hit.level || 1} · ${hit.palletPosition || 'P1'}` : `เสา ${String(hit.bay || 1).padStart(2, '0')} · ชั้น L${hit.level || 1} · ${hit.palletPosition || 'P1'}`)
+                : (en ? `${hit.group} · Row R${String(hit.row || 1).padStart(2, '0')} · Col C${String(hit.col || 1).padStart(2, '0')}` : `${hit.group} · แถว R${String(hit.row || 1).padStart(2, '0')} · ช่อง C${String(hit.col || 1).padStart(2, '0')}`),
             statusMode: hit.statusMode,
             item: hit.item,
           });
@@ -1437,10 +1466,15 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
       container.removeEventListener('click', onPointerClick);
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
       if (currentEmissiveRestore) currentEmissiveRestore();
+      decalUpdatersRef.current = [];
       rackBayNeon.dispose();
       renderer.dispose();
     };
   }, [items]);
+
+  useEffect(() => {
+    decalUpdatersRef.current.forEach(fn => fn(isEn));
+  }, [isEn]);
 
   const handlePan = (dx: number, dz: number) => {
     if (!controlsRef.current || !cameraRef.current) return;
@@ -1492,17 +1526,17 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
           onPreset={(presetKey) => handleCameraPreset(presetKey as CameraPresetKey)}
           activePreset={cameraFocus}
           presets={[
-            { key: 'ALL_A4', label: 'ภาพรวม 45°' },
-            { key: 'TOP_DOWN', label: 'แปลนบน 85°' },
-            { key: 'RACKS', label: 'มุมมองแร็ค B-K' },
-            { key: 'FLOOR', label: 'ลานกองพื้น X1-X8' }
+            { key: 'ALL_A4', label: isEn ? 'Overview 45°' : 'ภาพรวม 45°' },
+            { key: 'TOP_DOWN', label: isEn ? 'Top 85°' : 'แปลนบน 85°' },
+            { key: 'RACKS', label: isEn ? 'Racks B-K' : 'มุมมองแร็ค B-K' },
+            { key: 'FLOOR', label: isEn ? 'Floor X1-X8' : 'ลานกองพื้น X1-X8' }
           ]}
         />
 
 
         {/* Individual Row & Floor Zone Isolator Pills Bar (Moved to Top Left) */}
         <div className="absolute top-3 left-3 z-20 bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-xl p-2 shadow-lg flex flex-row items-center gap-1.5 text-[11px] font-bold flex-wrap max-w-[60vw]">
-          <span className="text-slate-400 px-1 shrink-0">แถวแร็ค:</span>
+          <span className="text-slate-400 px-1 shrink-0">{isEn ? 'Rack Row:' : 'แถวแร็ค:'}</span>
           {(['B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'] as const).map(rowKey => {
             const presetKey = `ROW_${rowKey}` as CameraPresetKey;
             return (
@@ -1522,7 +1556,7 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
 
           <div className="w-[1px] h-4 bg-slate-700 mx-1 shrink-0" />
 
-          <span className="text-slate-400 px-1 shrink-0">ลานพื้น:</span>
+          <span className="text-slate-400 px-1 shrink-0">{isEn ? 'Floor:' : 'ลานพื้น:'}</span>
           {(['X1', 'X2', 'X3', 'X4', 'X5', 'X6', 'X7', 'X8'] as const).map(zoneKey => {
             const presetKey = `ZONE_${zoneKey}` as CameraPresetKey;
             return (

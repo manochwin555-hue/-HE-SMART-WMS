@@ -33,6 +33,7 @@ import {
   Printer
 } from 'lucide-react';
 import { HighlightText, getZoneMeta } from './GlobalSearchZoneLookup';
+import { useTranslation } from '../i18n/i18nContext';
 
 interface InventoryListPanelProps {
   items: InventoryItem[];
@@ -80,6 +81,8 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
   agingConfig,
   onQuickPickItem,
 }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
   const [searchTerm, setSearchTerm] = useState<string>(globalSearchQuery);
   const [filterMode, setFilterMode] = useState<'ALL' | 'LOW_STOCK' | 'SAFE_STOCK'>('ALL');
   const [globalSafetyThreshold, setGlobalSafetyThreshold] = useState<number>(300);
@@ -144,14 +147,14 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
       return {
         level: 'EXPIRED' as const,
         label: 'EXPIRED',
-        thaiLabel: `เกินเกณฑ์วิกฤต (>${critD} วัน)`,
-        daysText: `${days} วัน (เกินเกณฑ์)`,
+        thaiLabel: isEn ? `Critical (>${critD}d)` : `เกินเกณฑ์วิกฤต (>${critD} วัน)`,
+        daysText: isEn ? `${days}d (Overdue)` : `${days} วัน (เกินเกณฑ์)`,
         badgeBg: 'bg-rose-100 text-rose-800 border-rose-300',
         badgePill: 'bg-rose-600 text-white',
         borderCard: 'border-rose-400 bg-rose-50/50',
         activeRing: 'ring-2 ring-rose-500 bg-rose-100/70 border-rose-500',
         dotColor: 'bg-rose-500',
-        actionNeeded: 'Re-wrap / ตรวจสภาพด่วน',
+        actionNeeded: isEn ? 'Re-wrap / Inspect' : 'Re-wrap / ตรวจสภาพด่วน',
         icon: Flame
       };
     }
@@ -159,14 +162,14 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
       return {
         level: 'DUE_TODAY' as const,
         label: 'DUE TODAY',
-        thaiLabel: `ครบกำหนดวันนี้ (${dueD} วัน)`,
-        daysText: `${dueD} วัน (วันสุดท้าย)`,
+        thaiLabel: isEn ? `Due Today (${dueD}d)` : `ครบกำหนดวันนี้ (${dueD} วัน)`,
+        daysText: isEn ? `${dueD}d (Final Day)` : `${dueD} วัน (วันสุดท้าย)`,
         badgeBg: 'bg-red-50 text-red-700 border-red-300 font-bold',
         badgePill: 'bg-red-600 text-white',
         borderCard: 'border-red-400 bg-red-50/50',
         activeRing: 'ring-2 ring-red-500 bg-red-100/70 border-red-500',
         dotColor: 'bg-red-500',
-        actionNeeded: 'เบิกจ่ายเข้าไลน์วันนี้',
+        actionNeeded: isEn ? 'Dispatch to line today' : 'เบิกจ่ายเข้าไลน์วันนี้',
         icon: CalendarClock
       };
     }
@@ -174,43 +177,43 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
       return {
         level: 'URGENT' as const,
         label: 'URGENT',
-        thaiLabel: `เร่งด่วน (${urgMin}-${urgMax} วัน)`,
-        daysText: `${days} วัน (เร่งด่วน)`,
+        thaiLabel: isEn ? `Urgent (${urgMin}-${urgMax}d)` : `เร่งด่วน (${urgMin}-${urgMax} วัน)`,
+        daysText: isEn ? `${days}d (Urgent)` : `${days} วัน (เร่งด่วน)`,
         badgeBg: 'bg-amber-100 text-amber-900 border-amber-300',
         badgePill: 'bg-amber-600 text-white',
         borderCard: 'border-amber-400 bg-amber-50/40',
         activeRing: 'ring-2 ring-amber-500 bg-amber-100/70 border-amber-500',
         dotColor: 'bg-amber-500',
-        actionNeeded: 'เร่งระบายสินค้าเข้าไลน์',
+        actionNeeded: isEn ? 'Expedite dispatch' : 'เร่งระบายสินค้าเข้าไลน์',
         icon: AlertTriangle
       };
     }
     if ((days >= warnMin && days <= warnMax) || status === 'WARNING') {
       return {
         level: 'WARNING' as const,
-        label: 'WARNING',
-        thaiLabel: `เฝ้าระวัง (${warnMin}-${warnMax} วัน)`,
-        daysText: `${days} วัน (เฝ้าระวัง)`,
+        label: isEn ? 'AGING' : 'เฝ้าระวัง',
+        thaiLabel: isEn ? `Aging (${warnMin}-${warnMax}d)` : `เฝ้าระวัง (${warnMin}-${warnMax} วัน)`,
+        daysText: isEn ? `${days}d (Aging)` : `${days} วัน (เฝ้าระวัง)`,
         badgeBg: 'bg-yellow-100 text-yellow-900 border-yellow-300',
         badgePill: 'bg-yellow-600 text-white',
         borderCard: 'border-yellow-400 bg-yellow-50/30',
         activeRing: 'ring-2 ring-yellow-500 bg-yellow-100/70 border-yellow-500',
         dotColor: 'bg-yellow-500',
-        actionNeeded: 'จัดเตรียมแผนเบิกจ่าย',
+        actionNeeded: isEn ? 'Plan FIFO dispatch' : 'จัดเตรียมแผนเบิกจ่าย',
         icon: Clock
       };
     }
     return {
       level: 'NORMAL' as const,
       label: 'NORMAL',
-      thaiLabel: `ปกติ (0-${safeMax} วัน)`,
-      daysText: `${days} วัน`,
+      thaiLabel: isEn ? `Normal (0-${safeMax}d)` : `ปกติ (0-${safeMax} วัน)`,
+      daysText: isEn ? `${days}d` : `${days} วัน`,
       badgeBg: 'bg-emerald-50 text-emerald-700 border-emerald-300',
       badgePill: 'bg-emerald-600 text-white',
       borderCard: 'border-emerald-300 bg-emerald-50/20',
       activeRing: 'ring-2 ring-emerald-500 bg-emerald-100/70 border-emerald-500',
       dotColor: 'bg-emerald-500',
-      actionNeeded: 'หมุนเวียนสต็อกปกติ',
+      actionNeeded: isEn ? 'Normal FIFO flow' : 'หมุนเวียนสต็อกปกติ',
       icon: CheckCircle2
     };
   };
@@ -225,20 +228,20 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
     if (isOutdoor) {
       return {
         required: true,
-        reason: 'Outdoor (CY3/A5 บังคับใส่วันแรก Day 0+)',
+        reason: isEn ? 'Outdoor (CY3/A5 Day 0+ mandatory)' : 'Outdoor (CY3/A5 บังคับใส่วันแรก Day 0+)',
         label: 'Outdoor Cap'
       };
     }
     if (days > indoorThreshold) {
       return {
         required: true,
-        reason: `Indoor > ${indoorThreshold} วัน (บังคับใส่จุกยาง/Re-wrapping)`,
+        reason: isEn ? `Indoor > ${indoorThreshold}d (Rubber Cap / Re-wrap required)` : `Indoor > ${indoorThreshold} วัน (บังคับใส่จุกยาง/Re-wrapping)`,
         label: 'Overdue Cap'
       };
     }
     return {
       required: false,
-      reason: `Indoor ≤ ${indoorThreshold} วัน (อนุโลม)`,
+      reason: isEn ? `Indoor ≤ ${indoorThreshold}d (Exempt)` : `Indoor ≤ ${indoorThreshold} วัน (อนุโลม)`,
       label: 'Cap OK'
     };
   };
@@ -510,7 +513,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
       }
 
       const zoneList = Array.from(zoneGroup.entries()).map(([z, data]) => {
-        const meta = getZoneMeta(z);
+        const meta = getZoneMeta(z, isEn);
         return {
           zone: z,
           meta,
@@ -533,7 +536,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
 
     results.sort((a, b) => b.totalQty - a.totalQty);
     return results;
-  }, [filteredAndSortedItems, searchTerm]);
+  }, [filteredAndSortedItems, searchTerm, isEn]);
 
   // Export filtered inventory list to CSV
   const handleExportCSV = () => {
@@ -613,27 +616,19 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
           <div className="flex items-center space-x-2">
             <Package className="w-5 h-5 text-blue-600" />
             <h2 className="text-lg font-bold text-slate-800">
-              รายการสต็อก &amp; ควบคุม Safety Stock (Inventory Master List)
+              {isEn ? 'Inventory & Safety Stock Control (Master List)' : 'รายการสต็อก & ควบคุม Safety Stock (Inventory Master List)'}
             </h2>
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">
-            รวมศูนย์ควบคุมสต็อก Safety Stock และติดตามอายุจัดเก็บ (FIFO / Aging 5 ระดับ) ในหน้าเดียว
-          </p>
         </div>
 
-        {/* Quick Summary KPIs & Export */}
+        {/* Export */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="px-3 py-1.5 rounded-lg bg-red-50 border border-red-200 text-red-700 flex items-center space-x-1.5 text-xs font-bold">
-            <AlertTriangle className="w-3.5 h-3.5 text-red-600 animate-pulse" />
-            <span>ต่ำกว่า Safety: {lowStockItems.length} รายการ</span>
-          </div>
-
           <button
             onClick={handleExportCSV}
             className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm flex items-center space-x-1.5 transition-all"
           >
             <Download className="w-4 h-4 text-white" />
-            <span>ส่งออก Excel (.csv)</span>
+            <span>{isEn ? 'Export Excel (.csv)' : 'ส่งออก Excel (.csv)'}</span>
           </button>
         </div>
       </div>
@@ -643,8 +638,8 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center space-x-2 text-xs font-bold text-slate-300">
             <ClockAlert className="w-3.5 h-3.5 text-amber-400" />
-            <span>สถานะสต็อก &amp; อายุจัดเก็บ (Aging 5 ระดับ + Safety Stock)</span>
-            <span className="text-[10px] text-slate-400 hidden sm:inline">(คลิกแท็บเพื่อกรองทันที)</span>
+            <span>{isEn ? 'Stock Status & Storage Age (5-Level Aging + Safety Stock)' : 'สถานะสต็อก & อายุจัดเก็บ (เฝ้าระวัง 5 ระดับ + Safety Stock)'}</span>
+            <span className="text-[10px] text-slate-400 hidden sm:inline">{isEn ? '(Click tab to filter)' : '(คลิกแท็บเพื่อกรองทันที)'}</span>
           </div>
           {(agingFilter !== 'ALL' || filterMode !== 'ALL') && (
             <button
@@ -654,7 +649,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
               }}
               className="text-[11px] font-bold text-blue-400 hover:text-blue-300 inline-flex items-center space-x-1"
             >
-              <span>รีเซ็ตตัวกรองสถานะ</span>
+              <span>{isEn ? 'Reset Status Filter' : 'รีเซ็ตตัวกรองสถานะ'}</span>
               <X className="w-3 h-3 ml-0.5" />
             </button>
           )}
@@ -676,7 +671,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
             }`}
           >
             <div className="flex items-center justify-between text-[10px] font-bold text-slate-400">
-              <span className="truncate">ทั้งหมด (ALL)</span>
+              <span className="truncate">{isEn ? 'ALL' : 'ทั้งหมด (ALL)'}</span>
               <Boxes className="w-3 h-3 text-slate-400" />
             </div>
             <div className="mt-1 flex items-baseline justify-between">
@@ -731,7 +726,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
             <div className="flex items-center justify-between text-[10px] font-bold">
               <span className="flex items-center gap-1 text-yellow-400 truncate">
                 <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 shrink-0"></span>
-                2. WARNING
+                {isEn ? '2. AGING' : '2. เฝ้าระวัง'}
               </span>
               <span className="text-[9px] text-slate-400 font-mono">{agingConfig?.warningDaysMin ?? 22}-{agingConfig?.warningDaysMax ?? 24}d</span>
             </div>
@@ -844,7 +839,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
             <div className="flex items-center justify-between text-[10px] font-bold">
               <span className="flex items-center gap-1 text-red-400 truncate">
                 <AlertTriangle className="w-3 h-3 text-red-400 shrink-0" />
-                ขาด Safety
+                {isEn ? 'Low Safety' : 'ขาด Safety'}
               </span>
               <span className="text-[9px] text-slate-400 font-mono">&lt;Deficit</span>
             </div>
@@ -874,7 +869,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
             <div className="flex items-center justify-between text-[10px] font-bold">
               <span className="flex items-center gap-1 text-indigo-400 truncate">
                 <Wrench className="w-2.5 h-2.5 text-indigo-400 shrink-0" />
-                จุกยาง
+                {isEn ? 'Rubber Cap' : 'จุกยาง'}
               </span>
               <span className="text-[9px] text-slate-400 font-mono">&gt;{agingConfig?.indoorRubberCapDays ?? 28}d</span>
             </div>
@@ -899,7 +894,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
               type="text"
               value={searchTerm}
               onChange={(e) => handleSearchChange(e.target.value)}
-              placeholder="ค้นหา P/No, Model, Locator, Zone, Line, QR..."
+              placeholder={isEn ? 'Search P/No, Model, Locator, Zone, Line, QR...' : 'ค้นหา P/No, Model, Locator, Zone, Line, QR...'}
               className="w-full bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-lg pl-8 pr-7 py-1 text-xs text-white placeholder-slate-400 focus:outline-none"
             />
             {searchTerm && (
@@ -936,7 +931,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
               }}
               className="bg-slate-800 border border-slate-700 text-blue-300 font-bold px-2 py-1 rounded-lg text-xs focus:outline-none focus:border-blue-500"
             >
-              <option value="ALL">🌐 ทุกคลัง</option>
+              <option value="ALL">{isEn ? '🌐 All Warehouses' : '🌐 ทุกคลัง'}</option>
               {facilities.map((fac) => (
                 <option key={fac.id} value={fac.id}>
                   {fac.name}
@@ -951,13 +946,13 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
             onChange={(e) => setZoneFilter(e.target.value)}
             className="bg-slate-800 border border-slate-700 text-slate-200 font-bold px-2 py-1 rounded-lg text-xs focus:outline-none focus:border-blue-500"
           >
-            <option value="ALL">🌐 ทุกโซน/ทุกคลัง</option>
-            <optgroup label="📍 โซนหลัก (Main Campus Zones)">
-              <option value="A2">โรง 2: A2 (รางเลื่อน DA2D-1)</option>
-              <option value="A4_FLOOR">โรง 4: A4 วางพื้น (DA4D-1 Staging)</option>
-              <option value="A4_RACK">โรง 4: A4 แร็ค (Selective B-K)</option>
-              <option value="A5">ลานเต็นท์ A5 (Tents 1-4)</option>
-              <option value="CY3">เต็นท์คลัง CY3 (4-Tier Racks)</option>
+            <option value="ALL">{isEn ? '🌐 All Zones' : '🌐 ทุกโซน/ทุกคลัง'}</option>
+            <optgroup label={isEn ? '📍 Main Campus Zones' : '📍 โซนหลัก (Main Campus Zones)'}>
+              <option value="A2">{isEn ? 'Plant 2: A2 (Flow Rail DA2D-1)' : 'โรง 2: A2 (รางเลื่อน DA2D-1)'}</option>
+              <option value="A4_FLOOR">{isEn ? 'Plant 4: A4 Floor (DA4D-1 Staging)' : 'โรง 4: A4 วางพื้น (DA4D-1 Staging)'}</option>
+              <option value="A4_RACK">{isEn ? 'Plant 4: A4 Rack (Selective B-K)' : 'โรง 4: A4 แร็ค (Selective B-K)'}</option>
+              <option value="A5">{isEn ? 'A5 Tent Yard (Tents 1-4)' : 'ลานเต็นท์ A5 (Tents 1-4)'}</option>
+              <option value="CY3">{isEn ? 'CY3 Warehouse Tent (4-Tier Racks)' : 'เต็นท์คลัง CY3 (4-Tier Racks)'}</option>
             </optgroup>
             <optgroup label="📦 Selective Racks (A4)">
               {(['B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'] as StorageZone[]).map((z) => (
@@ -981,7 +976,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
             onChange={(e) => setLineFilter(e.target.value)}
             className="bg-slate-800 border border-slate-700 text-slate-200 font-bold px-2 py-1 rounded-lg text-xs focus:outline-none focus:border-blue-500"
           >
-            <option value="ALL">ทุก Line</option>
+            <option value="ALL">{isEn ? 'All Lines' : 'ทุก Line'}</option>
             {['HE1', 'HE2', 'HE3', 'REPAIR'].map((line) => (
               <option key={line} value={line}>
                 Line {line}
@@ -995,11 +990,11 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
             onChange={(e) => setLevelFilter(e.target.value)}
             className="bg-slate-800 border border-slate-700 text-slate-200 font-bold px-2 py-1 rounded-lg text-xs focus:outline-none focus:border-blue-500"
           >
-            <option value="ALL">ทุกชั้น</option>
-            <option value="1">ชั้น 1</option>
-            <option value="2">ชั้น 2</option>
-            <option value="3">ชั้น 3</option>
-            <option value="4">ชั้น 4</option>
+            <option value="ALL">{isEn ? 'All Levels' : 'ทุกชั้น'}</option>
+            <option value="1">{isEn ? 'Level 1' : 'ชั้น 1'}</option>
+            <option value="2">{isEn ? 'Level 2' : 'ชั้น 2'}</option>
+            <option value="3">{isEn ? 'Level 3' : 'ชั้น 3'}</option>
+            <option value="4">{isEn ? 'Level 4' : 'ชั้น 4'}</option>
           </select>
 
           {/* Comprehensive 5-Level Aging Status Filter Dropdown */}
@@ -1012,14 +1007,14 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                 : 'bg-slate-800 border-slate-700 text-slate-200 focus:border-blue-500'
             }`}
           >
-            <option value="ALL">ทุก Aging (ทั้งหมด)</option>
-            <option value="NORMAL">🟢 1. NORMAL (0-21 วัน)</option>
-            <option value="WARNING">🟡 2. WARNING (22-24 วัน)</option>
-            <option value="URGENT">🟠 3. URGENT (25-27 วัน)</option>
-            <option value="DUE_TODAY">🔴 4. DUE TODAY (28 วัน)</option>
-            <option value="EXPIRED">🚨 5. EXPIRED (&gt; 28 วัน)</option>
-            <option value="OVERDUE_GROUP">⚠️ กลุ่มเตือน/ค้างทั้งหมด (&ge; 22 วัน)</option>
-            <option value="RUBBER_CAP">🪛 ต้องใส่ Rubber Cap (จุกยาง)</option>
+            <option value="ALL">{isEn ? 'All Aging Statuses' : 'ทุกสถานะเฝ้าระวัง (ทั้งหมด)'}</option>
+            <option value="NORMAL">{isEn ? '🟢 1. NORMAL (0-21d)' : '🟢 1. NORMAL (0-21 วัน)'}</option>
+            <option value="WARNING">{isEn ? '🟡 2. AGING (22-24d)' : '🟡 2. เฝ้าระวัง (22-24 วัน)'}</option>
+            <option value="URGENT">{isEn ? '🟠 3. URGENT (25-27d)' : '🟠 3. URGENT (25-27 วัน)'}</option>
+            <option value="DUE_TODAY">{isEn ? '🔴 4. DUE TODAY (28d)' : '🔴 4. DUE TODAY (28 วัน)'}</option>
+            <option value="EXPIRED">{isEn ? '🚨 5. EXPIRED (> 28d)' : '🚨 5. EXPIRED (> 28 วัน)'}</option>
+            <option value="OVERDUE_GROUP">{isEn ? '⚠️ All Warning/Overdue (≥ 22d)' : '⚠️ กลุ่มเตือน/ค้างทั้งหมด (≥ 22 วัน)'}</option>
+            <option value="RUBBER_CAP">{isEn ? '🪛 Rubber Cap Required' : '🪛 ต้องใส่ Rubber Cap (จุกยาง)'}</option>
           </select>
 
           {/* Sort By Dropdown Selector */}
@@ -1050,14 +1045,14 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
               }}
               className="bg-transparent text-slate-200 font-bold text-xs focus:outline-none cursor-pointer"
             >
-              <option value="AGING_DAYS_DESC">⏰ FIFO (เก่าสุดไปใหม่สุด)</option>
-              <option value="AGING_DAYS_ASC">🆕 LIFO (ใหม่สุดไปเก่าสุด)</option>
-              <option value="STATUS_ASC">⚠️ ขาด Safety Stock มากสุด</option>
-              <option value="QTY_ASC">📉 ยอดเหลือน้อยสุด &rarr; มากสุด</option>
-              <option value="QTY_DESC">📈 ยอดเหลือมากสุด &rarr; น้อยสุด</option>
-              <option value="MODEL_ASC">🔤 รหัส Model HE (A - Z)</option>
-              <option value="LOCATOR_ASC">📍 พิกัดจัดเก็บ (Locator)</option>
-              <option value="LINE_ASC">🏭 ไลน์ผลิต (Line)</option>
+              <option value="AGING_DAYS_DESC">{isEn ? '⏰ FIFO (Oldest First)' : '⏰ FIFO (เก่าสุดไปใหม่สุด)'}</option>
+              <option value="AGING_DAYS_ASC">{isEn ? '🆕 LIFO (Newest First)' : '🆕 LIFO (ใหม่สุดไปเก่าสุด)'}</option>
+              <option value="STATUS_ASC">{isEn ? '⚠️ Most Safety Deficit' : '⚠️ ขาด Safety Stock มากสุด'}</option>
+              <option value="QTY_ASC">{isEn ? '📉 Qty: Low → High' : '📉 ยอดเหลือน้อยสุด → มากสุด'}</option>
+              <option value="QTY_DESC">{isEn ? '📈 Qty: High → Low' : '📈 ยอดเหลือมากสุด → น้อยสุด'}</option>
+              <option value="MODEL_ASC">{isEn ? '🔤 Model HE (A - Z)' : '🔤 รหัส Model HE (A - Z)'}</option>
+              <option value="LOCATOR_ASC">{isEn ? '📍 Locator' : '📍 พิกัดจัดเก็บ (Locator)'}</option>
+              <option value="LINE_ASC">{isEn ? '🏭 Production Line' : '🏭 ไลน์ผลิต (Line)'}</option>
             </select>
           </div>
         </div>
@@ -1068,7 +1063,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
           <div className="flex items-center flex-wrap gap-1.5 font-bold">
             <span className="text-slate-400 text-[11px] font-semibold flex items-center gap-1 mr-0.5">
               <ArrowUpDown className="w-3 h-3 text-slate-400" />
-              เรียงด่วน:
+              {isEn ? 'Quick Sort:' : 'เรียงด่วน:'}
             </span>
 
             {/* Quick Sorters: Featured FIFO Button */}
@@ -1079,10 +1074,10 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                   ? 'bg-amber-400 text-slate-950 border-amber-300 font-black shadow-xs ring-1 ring-amber-300'
                   : 'bg-slate-800/90 text-amber-300 border-amber-600/40 hover:bg-amber-950/40'
               }`}
-              title="จัดเรียงสินค้าตามหลัก FIFO (ค้างนานสุด/เข้าก่อน อยู่บนสุดเพื่อเบิกจ่ายก่อน)"
+              title={isEn ? 'Sort by FIFO (oldest pallets first for priority picking)' : 'จัดเรียงสินค้าตามหลัก FIFO (ค้างนานสุด/เข้าก่อน อยู่บนสุดเพื่อเบิกจ่ายก่อน)'}
             >
               <Clock className="w-3.5 h-3.5" />
-              <span>⏰ FIFO (เก่าสุดก่อน)</span>
+              <span>{isEn ? '⏰ FIFO (Oldest)' : '⏰ FIFO (เก่าสุดก่อน)'}</span>
             </button>
 
             <button
@@ -1092,9 +1087,9 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                   ? 'bg-slate-100 text-slate-900 border-white font-black shadow-xs'
                   : 'bg-slate-800/90 text-slate-300 border-slate-700 hover:bg-slate-700'
               }`}
-              title="จัดเรียงสินค้าใหม่สุดก่อน"
+              title={isEn ? 'Sort newest pallets first' : 'จัดเรียงสินค้าใหม่สุดก่อน'}
             >
-              🆕 ใหม่สุดก่อน
+              {isEn ? '🆕 Newest First' : '🆕 ใหม่สุดก่อน'}
             </button>
 
             <button
@@ -1104,9 +1099,9 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                   ? 'bg-rose-600 text-white border-rose-500 font-black shadow-xs'
                   : 'bg-slate-800/90 text-slate-300 border-slate-700 hover:bg-slate-700'
               }`}
-              title="ขาด Safety Stock มากสุด"
+              title={isEn ? 'Most Safety Stock deficit' : 'ขาด Safety Stock มากสุด'}
             >
-              ⚠️ ขาด Safety มากสุด
+              {isEn ? '⚠️ Most Deficit' : '⚠️ ขาด Safety มากสุด'}
             </button>
 
             <button
@@ -1117,7 +1112,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                   : 'bg-slate-800/90 text-slate-300 border-slate-700 hover:bg-slate-700'
               }`}
             >
-              📉 ยอดน้อยสุด
+              {isEn ? '📉 Lowest Qty' : '📉 ยอดน้อยสุด'}
             </button>
 
             <button
@@ -1128,14 +1123,18 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                   : 'bg-slate-800/90 text-slate-300 border-slate-700 hover:bg-slate-700'
               }`}
             >
-              🏢 พิกัดจัดเก็บ
+              {isEn ? '🏢 Locator' : '🏢 พิกัดจัดเก็บ'}
             </button>
           </div>
 
           {/* Reset Filters / Showing stats */}
           <div className="flex items-center gap-2 ml-auto">
             <span className="text-[11px] font-mono text-slate-400">
-              แสดง <strong className="text-white font-bold">{filteredAndSortedItems.length}</strong> จาก {items.length} รายการ
+              {isEn ? (
+                <>Showing <strong className="text-white font-bold">{filteredAndSortedItems.length}</strong> of {items.length}</>
+              ) : (
+                <>แสดง <strong className="text-white font-bold">{filteredAndSortedItems.length}</strong> จาก {items.length} รายการ</>
+              )}
             </span>
 
             {(zoneFilter !== 'ALL' || lineFilter !== 'ALL' || levelFilter !== 'ALL' || agingFilter !== 'ALL' || filterMode !== 'ALL' || facilityFilter !== 'ALL' || searchTerm) && (
@@ -1153,7 +1152,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                 className="px-2 py-1 bg-red-900/40 hover:bg-red-900/60 text-red-300 rounded-lg text-[11px] font-bold transition-all border border-red-800 flex items-center gap-1"
               >
                 <X className="w-3 h-3" />
-                <span>ล้างตัวกรองทั้งหมด</span>
+                <span>{isEn ? 'Clear All Filters' : 'ล้างตัวกรองทั้งหมด'}</span>
               </button>
             )}
           </div>
@@ -1170,13 +1169,13 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
               </div>
               <div>
                 <h3 className="text-xs sm:text-sm font-black text-white flex items-center gap-1.5">
-                  <span>📍 สรุปตำแหน่งจัดเก็บของ Part No. ที่ค้นหา (Stock by Zone)</span>
+                  <span>{isEn ? '📍 Searched Part No. Zone Breakdown (Stock by Zone)' : '📍 สรุปตำแหน่งจัดเก็บของ Part No. ที่ค้นหา (Stock by Zone)'}</span>
                   <span className="text-[11px] font-normal text-slate-300">
-                    — คำค้น: <span className="font-mono font-bold text-amber-300">"{searchTerm}"</span>
+                    — {isEn ? 'Query:' : 'คำค้น:'} <span className="font-mono font-bold text-amber-300">"{searchTerm}"</span>
                   </span>
                 </h3>
                 <p className="text-[11px] text-slate-400">
-                  บอกพิกัดทันทีว่า Part No. นี้เก็บไว้ที่โซนไหนบ้าง และมีจำนวนเท่าไหร่ (คลิกที่โซนเพื่อกรองตารางได้ทันที)
+                  {isEn ? 'Shows all zones storing this Part No. and quantities (click a zone to filter)' : 'บอกพิกัดทันทีว่า Part No. นี้เก็บไว้ที่โซนไหนบ้าง และมีจำนวนเท่าไหร่ (คลิกที่โซนเพื่อกรองตารางได้ทันที)'}
                 </p>
               </div>
             </div>
@@ -1186,7 +1185,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                 onClick={() => setZoneFilter('ALL')}
                 className="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs inline-flex items-center gap-1 transition-all"
               >
-                <span>กำลังกรอง Zone {zoneFilter} (คลิกเพื่อดูทุกโซน)</span>
+                <span>{isEn ? `Filtering Zone ${zoneFilter} (Click to show all)` : `กำลังกรอง Zone ${zoneFilter} (คลิกเพื่อดูทุกโซน)`}</span>
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
@@ -1213,7 +1212,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                       {p.totalQty.toLocaleString()} U
                     </span>
                     <div className="text-[10px] text-slate-400">
-                      ({p.totalPallets} พาเลท / {p.locationCount} ช่อง)
+                      ({p.totalPallets} {isEn ? 'Pallets' : 'พาเลท'} / {p.locationCount} {isEn ? 'Slots' : 'ช่อง'})
                     </div>
                   </div>
                 </div>
@@ -1221,7 +1220,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                 {/* Zone Breakdown Pills */}
                 <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-800/60">
                   <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
-                    เก็บอยู่ที่:
+                    {isEn ? 'Stored at:' : 'เก็บอยู่ที่:'}
                   </span>
                   {p.zones.map((z) => (
                     <button
@@ -1232,16 +1231,16 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                           ? 'bg-blue-600 text-white border-blue-400 ring-2 ring-blue-400/50 scale-105'
                           : `${z.meta.colorBg} hover:brightness-125`
                       }`}
-                      title={`คลิกเพื่อกรองตารางดูเฉพาะ Zone ${z.zone}`}
+                      title={isEn ? `Click to filter by Zone ${z.zone}` : `คลิกเพื่อกรองตารางดูเฉพาะ Zone ${z.zone}`}
                     >
                       <span className={`px-1 py-0.2 rounded text-[9.5px] font-black ${z.meta.badgeBg}`}>
                         Zone {z.zone}
                       </span>
                       <span className="font-mono font-black text-white">
-                        {z.qty.toLocaleString()} ชิ้น
+                        {z.qty.toLocaleString()} {isEn ? 'pcs' : 'ชิ้น'}
                       </span>
                       <span className="text-[9.5px] opacity-80">
-                        ({z.count} ช่อง)
+                        ({z.count} {isEn ? 'slots' : 'ช่อง'})
                       </span>
                     </button>
                   ))}
@@ -1251,7 +1250,9 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
           </div>
           {searchedPartDistributions.length > 4 && (
             <div className="text-[11px] text-slate-400 text-center font-medium">
-              และอีก {searchedPartDistributions.length - 4} รหัส Part No. แสดงในตารางด้านล่าง...
+              {isEn
+                ? `+ ${searchedPartDistributions.length - 4} more Part Nos. shown in the table below...`
+                : `และอีก ${searchedPartDistributions.length - 4} รหัส Part No. แสดงในตารางด้านล่าง...`}
             </div>
           )}
         </div>
@@ -1266,10 +1267,10 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
               <th 
                 onClick={() => handleSortClick('STATUS')}
                 className="px-3.5 py-3 cursor-pointer hover:bg-slate-100 transition-colors group"
-                title="คลิกเพื่อสลับการเรียงลำดับสถานะความปลอดภัย"
+                title={isEn ? 'Click to sort by safety status' : 'คลิกเพื่อสลับการเรียงลำดับสถานะความปลอดภัย'}
               >
                 <div className="flex items-center space-x-1">
-                  <span>สถานะ Safety Stock</span>
+                  <span>{isEn ? 'Safety Status' : 'สถานะ Safety Stock'}</span>
                   {renderSortIndicator('STATUS')}
                 </div>
               </th>
@@ -1278,10 +1279,10 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
               <th 
                 onClick={() => handleSortClick('MODEL')}
                 className="px-3.5 py-3 cursor-pointer hover:bg-slate-100 transition-colors group"
-                title="คลิกเพื่อเรียงรหัส Model HE (A-Z / Z-A)"
+                title={isEn ? 'Click to sort Model HE (A-Z / Z-A)' : 'คลิกเพื่อเรียงรหัส Model HE (A-Z / Z-A)'}
               >
                 <div className="flex items-center space-x-1">
-                  <span>รหัสวัตถุดิบ (Model HE)</span>
+                  <span>{isEn ? 'Part No. (Model HE)' : 'รหัสวัตถุดิบ (Model HE)'}</span>
                   {renderSortIndicator('MODEL')}
                 </div>
               </th>
@@ -1290,10 +1291,10 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
               <th 
                 onClick={() => handleSortClick('PART_NAME')}
                 className="px-3.5 py-3 cursor-pointer hover:bg-slate-100 transition-colors group"
-                title="คลิกเพื่อเรียงชื่อ Tool Name"
+                title={isEn ? 'Click to sort Tool Name' : 'คลิกเพื่อเรียงชื่อ Tool Name'}
               >
                 <div className="flex items-center space-x-1">
-                  <span>ชื่อ Tool (Tool Name)</span>
+                  <span>{isEn ? 'Tool Name' : 'ชื่อ Tool (Tool Name)'}</span>
                   {renderSortIndicator('PART_NAME')}
                 </div>
               </th>
@@ -1302,10 +1303,10 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
               <th 
                 onClick={() => handleSortClick('LOCATOR')}
                 className="px-3.5 py-3 cursor-pointer hover:bg-slate-100 transition-colors group"
-                title="คลิกเพื่อเรียงตำแหน่งจัดเก็บตามพิกัด Rack / Bay / ชั้น"
+                title={isEn ? 'Click to sort by Rack / Bay / Level' : 'คลิกเพื่อเรียงตำแหน่งจัดเก็บตามพิกัด Rack / Bay / ชั้น'}
               >
                 <div className="flex items-center space-x-1">
-                  <span>ตำแหน่ง (Rack &amp; ชั้น)</span>
+                  <span>{isEn ? 'Locator (Rack & Lvl)' : 'ตำแหน่ง (Rack & ชั้น)'}</span>
                   {renderSortIndicator('LOCATOR')}
                 </div>
               </th>
@@ -1314,10 +1315,10 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
               <th 
                 onClick={() => handleSortClick('QTY')}
                 className="px-3.5 py-3 text-right cursor-pointer hover:bg-slate-100 transition-colors group"
-                title="คลิกเพื่อเรียงยอดคงเหลือ (น้อยไปมาก หรือ มากไปน้อย)"
+                title={isEn ? 'Click to sort by remaining quantity' : 'คลิกเพื่อเรียงยอดคงเหลือ (น้อยไปมาก หรือ มากไปน้อย)'}
               >
                 <div className="flex items-center justify-end space-x-1">
-                  <span>ยอดคงเหลือ (Qty)</span>
+                  <span>{isEn ? 'Qty' : 'ยอดคงเหลือ (Qty)'}</span>
                   {renderSortIndicator('QTY')}
                 </div>
               </th>
@@ -1326,10 +1327,10 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
               <th 
                 onClick={() => handleSortClick('PALLETS')}
                 className="px-3.5 py-3 text-center cursor-pointer hover:bg-slate-100 transition-colors group"
-                title="คลิกเพื่อเรียงตามจำนวนพาเลท"
+                title={isEn ? 'Click to sort by pallet count' : 'คลิกเพื่อเรียงตามจำนวนพาเลท'}
               >
                 <div className="flex items-center justify-center space-x-1">
-                  <span>จำนวนพาเลท</span>
+                  <span>{isEn ? 'Pallets' : 'จำนวนพาเลท'}</span>
                   {renderSortIndicator('PALLETS')}
                 </div>
               </th>
@@ -1338,10 +1339,10 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
               <th 
                 onClick={() => handleSortClick('SAFETY_STOCK')}
                 className="px-3.5 py-3 text-right cursor-pointer hover:bg-slate-100 transition-colors group"
-                title="คลิกเพื่อเรียงตามเกณฑ์ Safety Stock"
+                title={isEn ? 'Click to sort by Safety Stock threshold' : 'คลิกเพื่อเรียงตามเกณฑ์ Safety Stock'}
               >
                 <div className="flex items-center justify-end space-x-1">
-                  <span>เกณฑ์ Safety</span>
+                  <span>{isEn ? 'Safety Threshold' : 'เกณฑ์ Safety'}</span>
                   {renderSortIndicator('SAFETY_STOCK')}
                 </div>
               </th>
@@ -1350,10 +1351,10 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
               <th 
                 onClick={() => handleSortClick('AGING_DAYS')}
                 className="px-3.5 py-3 text-center cursor-pointer hover:bg-slate-100 transition-colors group"
-                title="คลิกเพื่อสลับเรียงตามหลัก FIFO (ค้างนานสุดก่อน หรือ ใหม่สุดก่อน)"
+                title={isEn ? 'Click to sort by FIFO age' : 'คลิกเพื่อสลับเรียงตามหลัก FIFO (ค้างนานสุดก่อน หรือ ใหม่สุดก่อน)'}
               >
                 <div className="flex items-center justify-center space-x-1">
-                  <span>อายุสต็อก (FIFO/Aging)</span>
+                  <span>{isEn ? 'Stock Age (FIFO/Aging)' : 'อายุสต็อก (FIFO/เฝ้าระวัง)'}</span>
                   {renderSortIndicator('AGING_DAYS')}
                 </div>
               </th>
@@ -1362,16 +1363,16 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
               <th 
                 onClick={() => handleSortClick('LINE')}
                 className="px-3.5 py-3 text-center cursor-pointer hover:bg-slate-100 transition-colors group"
-                title="คลิกเพื่อเรียงตามไลน์ผลิต"
+                title={isEn ? 'Click to sort by production line' : 'คลิกเพื่อเรียงตามไลน์ผลิต'}
               >
                 <div className="flex items-center justify-center space-x-1">
-                  <span>ไลน์ผลิต</span>
+                  <span>{isEn ? 'Line' : 'ไลน์ผลิต'}</span>
                   {renderSortIndicator('LINE')}
                 </div>
               </th>
 
               {/* Column 10: Action buttons */}
-              <th className="px-3.5 py-3 text-center">จัดการ</th>
+              <th className="px-3.5 py-3 text-center">{isEn ? 'Actions' : 'จัดการ'}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -1398,12 +1399,12 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                       {isLowStock ? (
                         <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded bg-rose-50 text-rose-700 font-extrabold border border-rose-200 text-[10px]">
                           <AlertTriangle className="w-3 h-3 text-rose-600 shrink-0" />
-                          <span>ต่ำกว่าเกณฑ์ (ขาด {gapToSafety})</span>
+                          <span>{isEn ? `Low (-${gapToSafety})` : `ต่ำกว่าเกณฑ์ (ขาด ${gapToSafety})`}</span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-extrabold border border-emerald-200 text-[10px]">
                           <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
-                          <span>ปกติ (Safe)</span>
+                          <span>{isEn ? 'Safe' : 'ปกติ (Safe)'}</span>
                         </span>
                       )}
                     </td>
@@ -1430,7 +1431,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                           Rack <HighlightText text={`${item.zone}${item.bayNumber}`} search={searchTerm} />
                         </span>
                         <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-extrabold text-[10px] border border-amber-200">
-                          ชั้น <HighlightText text={item.level} search={searchTerm} />
+                          {isEn ? 'Lvl' : 'ชั้น'} <HighlightText text={item.level} search={searchTerm} />
                         </span>
                       </div>
                       <div className="text-[10px] text-slate-400 font-mono mt-0.5">
@@ -1471,7 +1472,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                           ) : (
                             <Check className="w-3 h-3 text-emerald-600" />
                           )}
-                          <span>{agingDays} วัน ({agingInfo.label})</span>
+                          <span>{agingDays} {isEn ? 'd' : 'วัน'} ({agingInfo.label})</span>
                         </span>
 
                         {/* Rubber Cap Alert Badge if required */}
@@ -1481,7 +1482,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                             title={rubberCap.reason}
                           >
                             <Wrench className="w-2.5 h-2.5 text-indigo-600 mr-0.5" />
-                            <span>ใส่จุกยาง</span>
+                            <span>{isEn ? 'Rubber Cap' : 'ใส่จุกยาง'}</span>
                           </span>
                         )}
                       </div>
@@ -1500,7 +1501,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                         <button
                           onClick={() => onOpen3DForLocator(item.zone, item.bayNumber)}
                           className="p-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 transition-all border border-blue-200 inline-flex items-center justify-center"
-                          title="ส่องช่องนี้ในรูปแบบ 3D"
+                          title={isEn ? 'View slot in 3D' : 'ส่องช่องนี้ในรูปแบบ 3D'}
                         >
                           <Layers className="w-4 h-4" />
                         </button>
@@ -1508,17 +1509,17 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                         <button
                           onClick={() => onOpenScanForLevel(item.zone, item.bayNumber, item.level, 'IN')}
                           className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center space-x-1 shadow-sm transition-all active:scale-95"
-                          title="เติมสินค้าเพิ่ม"
+                          title={isEn ? 'Restock / Receive IN' : 'เติมสินค้าเพิ่ม'}
                         >
                           <ArrowDownRight className="w-3.5 h-3.5" />
-                          <span>เติม</span>
+                          <span>{isEn ? 'IN' : 'เติม'}</span>
                         </button>
                         
                         {item.protectionMethod === 'VINYL_WRAPPING' && onOpenVinylAction && (
                            <button
                              onClick={() => onOpenVinylAction(item)}
                              className="px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs inline-flex items-center space-x-1 shadow-sm transition-all active:scale-95"
-                             title="จัดการ Vinyl Wrapping (ต่ออายุ / อัปเดตสถานะ NG)"
+                             title={isEn ? 'Manage Vinyl Wrapping (Renew / Report NG)' : 'จัดการ Vinyl Wrapping (ต่ออายุ / อัปเดตสถานะ NG)'}
                            >
                              <Flame className="w-3.5 h-3.5" />
                            </button>
@@ -1535,10 +1536,10 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                             }
                           }}
                           className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs border border-slate-300 inline-flex items-center space-x-1 shadow-sm transition-all active:scale-95"
-                          title={onQuickPickItem ? "เบิกจ่ายด่วน (FIFO Pick)" : "เบิกออก"}
+                          title={onQuickPickItem ? (isEn ? 'Quick FIFO Pick' : 'เบิกจ่ายด่วน (FIFO Pick)') : (isEn ? 'Pick OUT' : 'เบิกออก')}
                         >
                           <ArrowUpRight className="w-3.5 h-3.5 text-blue-600" />
-                          <span>เบิก</span>
+                          <span>{isEn ? 'OUT' : 'เบิก'}</span>
                         </button>
                       </div>
                     </td>
@@ -1548,7 +1549,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
             ) : (
               <tr>
                 <td colSpan={10} className="py-8 text-center text-slate-500 font-medium">
-                  ไม่พบวัตถุดิบตรงกับเงื่อนไขการค้นหา
+                  {isEn ? 'No inventory items match your search criteria' : 'ไม่พบวัตถุดิบตรงกับเงื่อนไขการค้นหา'}
                 </td>
               </tr>
             )}
@@ -1560,7 +1561,9 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
       <div className="pt-2 text-[11px] text-slate-500 flex items-center space-x-2">
         <Sparkles className="w-4 h-4 text-blue-600 shrink-0" />
         <span>
-          💡 คุณสามารถคลิกที่หัวตารางทุกคอลัมน์ (เช่น Aging Days, ยอดคงเหลือ, หรือ รหัส Model) เพื่อสลับการเรียงลำดับจากน้อยไปมาก หรือมากไปน้อยได้อย่างอิสระ
+          {isEn
+            ? '💡 Click any column header (such as Aging Days, Qty, or Model HE) to toggle ascending or descending sort.'
+            : '💡 คุณสามารถคลิกที่หัวตารางทุกคอลัมน์ (เช่น วันเฝ้าระวัง, ยอดคงเหลือ, หรือ รหัส Model) เพื่อสลับการเรียงลำดับจากน้อยไปมาก หรือมากไปน้อยได้อย่างอิสระ'}
         </span>
       </div>
     </div>

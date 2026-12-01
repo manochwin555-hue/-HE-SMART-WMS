@@ -18,7 +18,8 @@ import {
 type SectorTab = 'ALL' | 'RACK' | 'FLOOR' | 'FLOW_RAIL' | 'TENT' | 'CY3';
 
 export const DynamicLegendPanel: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const isEn = language === 'en';
   const [isExpanded, setIsExpanded] = useState<boolean>(true);
   const [activeSector, setActiveSector] = useState<SectorTab>('ALL');
   const [testLocatorInput, setTestLocatorInput] = useState<string>('DA4D-2-D02-L1-P1');
@@ -30,9 +31,11 @@ export const DynamicLegendPanel: React.FC = () => {
       return {
         type: 'UNKNOWN',
         valid: false,
-        building: 'กรอกรหัส Locator เพื่อตรวจสอบ',
-        area: 'รองรับทั้ง 5 โซนคลังสินค้า (A4, A2, A5, CY3)',
-        details: 'เลือกตัวอย่างด้านบนหรือพิมพ์รหัส เช่น DA4D-2-B01-L1-P1, DY3T-1.01-A01-L1-P1',
+        building: isEn ? 'Enter a Locator code to decode' : 'กรอกรหัส Locator เพื่อตรวจสอบ',
+        area: isEn ? 'Supports all 5 warehouse zones (A4, A2, A5, CY3)' : 'รองรับทั้ง 5 โซนคลังสินค้า (A4, A2, A5, CY3)',
+        details: isEn
+          ? 'Pick a preset above or type a code, e.g. DA4D-2-B01-L1-P1, DY3T-1.01-A01-L1-P1'
+          : 'เลือกตัวอย่างด้านบนหรือพิมพ์รหัส เช่น DA4D-2-B01-L1-P1, DY3T-1.01-A01-L1-P1',
         canonical: '-',
         formula: 'DA4D-2-B01-L1-P1 | DA4D-1.01-X1-R01-C01 | DA2D-1-R01-01 | DA5T-1-01-R1-C01 | DY3T-1.01-A01-L1-P1'
       };
@@ -48,7 +51,9 @@ export const DynamicLegendPanel: React.FC = () => {
         valid: true,
         building: 'CY3 Yard (Outdoor Heavy Rack)',
         area: `DY3T-1.0${rowDigit} (Row ${rowLetter} · 4-Tier Rack 400P)`,
-        details: `แร็คกลางแจ้ง 4 ชั้น · แถว ${rowLetter} · เสา ${String(resolved.bayNumber).padStart(2, '0')} · ชั้น L${resolved.level} · พาเลท ${resolved.palletPosition || 'P1'}`,
+        details: isEn
+          ? `4-Tier Outdoor Rack · Row ${rowLetter} · Bay ${String(resolved.bayNumber).padStart(2, '0')} · Level L${resolved.level} · Pallet ${resolved.palletPosition || 'P1'}`
+          : `แร็คกลางแจ้ง 4 ชั้น · แถว ${rowLetter} · เสา ${String(resolved.bayNumber).padStart(2, '0')} · ชั้น L${resolved.level} · พาเลท ${resolved.palletPosition || 'P1'}`,
         canonical: resolved.canonicalLocator,
         formula: '[DY3T] - [Row 1.01-1.04] - [Bay A01-D25] - [Level L1-L4] - [Pallet P1/P2]'
       };
@@ -63,7 +68,9 @@ export const DynamicLegendPanel: React.FC = () => {
         valid: true,
         building: 'A4 Building (Main Warehouse)',
         area: isZone3 ? 'DA4D-3 (Zone G-K 200P)' : 'DA4D-2 (Zone B-F 480P)',
-        details: `Selective Rack 4 ชั้น · แถว ${resolved.zone} · เสา ${String(resolved.bayNumber).padStart(2, '0')} · ชั้น L${resolved.level} · พาเลท ${resolved.palletPosition || 'P1'}`,
+        details: isEn
+          ? `4-Tier Selective Rack · Row ${resolved.zone} · Bay ${String(resolved.bayNumber).padStart(2, '0')} · Level L${resolved.level} · Pallet ${resolved.palletPosition || 'P1'}`
+          : `Selective Rack 4 ชั้น · แถว ${resolved.zone} · เสา ${String(resolved.bayNumber).padStart(2, '0')} · ชั้น L${resolved.level} · พาเลท ${resolved.palletPosition || 'P1'}`,
         canonical: resolved.canonicalLocator,
         formula: '[DA4D-2/3] - [Row+Bay B01-K05] - [Level L1-L4] - [Pallet P1/P2]'
       };
@@ -77,7 +84,9 @@ export const DynamicLegendPanel: React.FC = () => {
         valid: true,
         building: 'A4 Building (Main Warehouse)',
         area: `DA4D-1 (${resolved.zone} Floor Staging Grid 432P)`,
-        details: `ลานวางพื้น 1:1 (1 ช่อง = 1 พาเลท) · กลุ่ม ${resolved.zone} · แถว R${String(resolved.bayNumber).padStart(2, '0')} · คอลัมน์ C${String(resolved.level).padStart(2, '0')}`,
+        details: isEn
+          ? `Floor Staging 1:1 (1 Slot = 1 Pallet) · Group ${resolved.zone} · Row R${String(resolved.bayNumber).padStart(2, '0')} · Col C${String(resolved.level).padStart(2, '0')}`
+          : `ลานวางพื้น 1:1 (1 ช่อง = 1 พาเลท) · กลุ่ม ${resolved.zone} · แถว R${String(resolved.bayNumber).padStart(2, '0')} · คอลัมน์ C${String(resolved.level).padStart(2, '0')}`,
         canonical: resolved.canonicalLocator,
         formula: '[DA4D-1.01] - [Group X1-X8] - [Row R01-R06] - [Col C01-C12]'
       };
@@ -91,7 +100,9 @@ export const DynamicLegendPanel: React.FC = () => {
         valid: true,
         building: 'A2 Building (Infeed Lines)',
         area: 'DA2D-1 (Gravity Flow Rail 13 Rails 104P)',
-        details: `รางเลื่อนลูกกลิ้ง FIFO · ราง ${resolved.zone} · ตำแหน่งที่ ${String(resolved.bayNumber).padStart(2, '0')}${resolved.bayNumber === 1 ? ' (หน้าไลน์ Outfeed)' : resolved.bayNumber === 8 ? ' (จุดรับเข้า Infeed)' : ''}`,
+        details: isEn
+          ? `FIFO Flow Rail · Rail ${resolved.zone} · Pos ${String(resolved.bayNumber).padStart(2, '0')}${resolved.bayNumber === 1 ? ' (Outfeed / Line Side)' : resolved.bayNumber === 8 ? ' (Infeed)' : ''}`
+          : `รางเลื่อนลูกกลิ้ง FIFO · ราง ${resolved.zone} · ตำแหน่งที่ ${String(resolved.bayNumber).padStart(2, '0')}${resolved.bayNumber === 1 ? ' (หน้าไลน์ Outfeed)' : resolved.bayNumber === 8 ? ' (จุดรับเข้า Infeed)' : ''}`,
         canonical: resolved.canonicalLocator,
         formula: '[DA2D-1] - [Rail R01-R13] - [Position 01-08]'
       };
@@ -107,7 +118,9 @@ export const DynamicLegendPanel: React.FC = () => {
         valid: true,
         building: 'A5 Tent Area (Outdoor Yard)',
         area: `DA5T-${resolved.zone.replace('T', '')} (4 Tents · 784P)`,
-        details: `เต็นท์ผ้าใบ A5 · เต็นท์ ${resolved.zone.replace('T', '')} · กลุ่ม G${grp} · แถว R${resolved.level} · ช่อง C${String(resolved.bayNumber).padStart(2, '0')}`,
+        details: isEn
+          ? `A5 Canopy Tent · Tent ${resolved.zone.replace('T', '')} · Group G${grp} · Row R${resolved.level} · Col C${String(resolved.bayNumber).padStart(2, '0')}`
+          : `เต็นท์ผ้าใบ A5 · เต็นท์ ${resolved.zone.replace('T', '')} · กลุ่ม G${grp} · แถว R${resolved.level} · ช่อง C${String(resolved.bayNumber).padStart(2, '0')}`,
         canonical: resolved.canonicalLocator,
         formula: '[DA5T] - [Tent 1-4] - [Group 01-07] - [Row R1-R4] - [Col C01-C07]'
       };
@@ -116,9 +129,11 @@ export const DynamicLegendPanel: React.FC = () => {
     return {
       type: 'UNKNOWN',
       valid: false,
-      building: 'รูปแบบโค้ดไม่ตรงมาตรฐาน 5 โซน',
-      area: 'ตรวจสอบรูปแบบ Locator Code อีกครั้ง',
-      details: 'เลือกตัวอย่างด้านขวาบนหรือกรอกตามมาตรฐานจริงของแต่ละโซน',
+      building: isEn ? 'Code does not match 5-zone standard' : 'รูปแบบโค้ดไม่ตรงมาตรฐาน 5 โซน',
+      area: isEn ? 'Please verify Locator format' : 'ตรวจสอบรูปแบบ Locator Code อีกครั้ง',
+      details: isEn
+        ? 'Select a sample preset or enter a valid zone Locator code'
+        : 'เลือกตัวอย่างด้านขวาบนหรือกรอกตามมาตรฐานจริงของแต่ละโซน',
       canonical: clean,
       formula: 'DA4D-2-B01-L1-P1 | DA4D-1.01-X1-R01-C01 | DA2D-1-R01-01 | DA5T-1-01-R1-C01 | DY3T-1.01-A01-L1-P1'
     };
@@ -140,14 +155,16 @@ export const DynamicLegendPanel: React.FC = () => {
           <div>
             <div className="flex items-center space-x-2">
               <h3 className="text-xs sm:text-sm font-black text-white">
-                คู่มือโค้ดสี &amp; โครงสร้างรหัสตำแหน่ง (Dynamic Legend &amp; Locator Guide)
+                {isEn ? 'Color Guide & Locator Code Convention' : 'คู่มือโค้ดสี & โครงสร้างรหัสพิกัด'}
               </h3>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-300 border border-blue-400/30">
                 {t('common.zone')} Guide
               </span>
             </div>
             <p className="text-[11px] text-slate-400 hidden sm:block">
-              มาตรฐานรหัสพิกัด Locator จริงทั้ง 5 โซน (A4 Rack, A4 Floor, A2 Flow Rail, A5 Tent, CY3 Heavy Rack)
+              {isEn
+                ? 'Standard Locator conventions across all 5 warehouse zones (A4 Rack, A4 Floor, A2 Flow Rail, A5 Tent, CY3 Rack)'
+                : 'มาตรฐานรหัสพิกัด Locator จริงทั้ง 5 โซน (A4 Rack, A4 Floor, A2 Flow Rail, A5 Tent, CY3 Heavy Rack)'}
             </p>
           </div>
         </div>
@@ -254,8 +271,8 @@ export const DynamicLegendPanel: React.FC = () => {
                   style={{ backgroundColor: COLOR_TOKENS.EMPTY.bg, borderColor: COLOR_TOKENS.EMPTY.border }}
                 />
                 <div>
-                  <div className="font-bold text-slate-300 text-xs">{COLOR_TOKENS.EMPTY.label}</div>
-                  <div className="text-[10px] text-slate-400 leading-tight mt-0.5">{COLOR_TOKENS.EMPTY.labelEn}</div>
+                  <div className="font-bold text-slate-300 text-xs">{isEn ? COLOR_TOKENS.EMPTY.labelEn : COLOR_TOKENS.EMPTY.label}</div>
+                  <div className="text-[10px] text-slate-400 leading-tight mt-0.5">{isEn ? COLOR_TOKENS.EMPTY.descriptionEn : COLOR_TOKENS.EMPTY.description}</div>
                 </div>
               </div>
 
@@ -265,8 +282,8 @@ export const DynamicLegendPanel: React.FC = () => {
                   style={{ backgroundColor: COLOR_TOKENS.OCCUPIED.bg, borderColor: COLOR_TOKENS.OCCUPIED.border }}
                 />
                 <div>
-                  <div className="font-bold text-slate-100 text-xs">{COLOR_TOKENS.OCCUPIED.label}</div>
-                  <div className="text-[10px] text-slate-400 leading-tight mt-0.5">{COLOR_TOKENS.OCCUPIED.labelEn}</div>
+                  <div className="font-bold text-slate-100 text-xs">{isEn ? COLOR_TOKENS.OCCUPIED.labelEn : COLOR_TOKENS.OCCUPIED.label}</div>
+                  <div className="text-[10px] text-slate-400 leading-tight mt-0.5">{isEn ? COLOR_TOKENS.OCCUPIED.descriptionEn : COLOR_TOKENS.OCCUPIED.description}</div>
                 </div>
               </div>
 
@@ -276,8 +293,8 @@ export const DynamicLegendPanel: React.FC = () => {
                   style={{ backgroundColor: COLOR_TOKENS.AGING_WARNING.bg, borderColor: COLOR_TOKENS.AGING_WARNING.border }}
                 />
                 <div>
-                  <div className="font-bold text-amber-300 text-xs">{COLOR_TOKENS.AGING_WARNING.label}</div>
-                  <div className="text-[10px] text-slate-400 leading-tight mt-0.5">{COLOR_TOKENS.AGING_WARNING.labelEn}</div>
+                  <div className="font-bold text-amber-300 text-xs">{isEn ? COLOR_TOKENS.AGING_WARNING.labelEn : COLOR_TOKENS.AGING_WARNING.label}</div>
+                  <div className="text-[10px] text-slate-400 leading-tight mt-0.5">{isEn ? COLOR_TOKENS.AGING_WARNING.descriptionEn : COLOR_TOKENS.AGING_WARNING.description}</div>
                 </div>
               </div>
 
@@ -287,8 +304,8 @@ export const DynamicLegendPanel: React.FC = () => {
                   style={{ backgroundColor: COLOR_TOKENS.URGENT.bg, borderColor: COLOR_TOKENS.URGENT.border }}
                 />
                 <div>
-                  <div className="font-bold text-orange-300 text-xs">{COLOR_TOKENS.URGENT.label}</div>
-                  <div className="text-[10px] text-slate-400 leading-tight mt-0.5">{COLOR_TOKENS.URGENT.labelEn}</div>
+                  <div className="font-bold text-orange-300 text-xs">{isEn ? COLOR_TOKENS.URGENT.labelEn : COLOR_TOKENS.URGENT.label}</div>
+                  <div className="text-[10px] text-slate-400 leading-tight mt-0.5">{isEn ? COLOR_TOKENS.URGENT.descriptionEn : COLOR_TOKENS.URGENT.description}</div>
                 </div>
               </div>
 
@@ -298,8 +315,8 @@ export const DynamicLegendPanel: React.FC = () => {
                   style={{ backgroundColor: COLOR_TOKENS.OVERDUE_CRITICAL.bg, borderColor: COLOR_TOKENS.OVERDUE_CRITICAL.border }}
                 />
                 <div>
-                  <div className="font-bold text-rose-300 text-xs">{COLOR_TOKENS.OVERDUE_CRITICAL.label}</div>
-                  <div className="text-[10px] text-slate-400 leading-tight mt-0.5">{COLOR_TOKENS.OVERDUE_CRITICAL.labelEn}</div>
+                  <div className="font-bold text-rose-300 text-xs">{isEn ? COLOR_TOKENS.OVERDUE_CRITICAL.labelEn : COLOR_TOKENS.OVERDUE_CRITICAL.label}</div>
+                  <div className="text-[10px] text-slate-400 leading-tight mt-0.5">{isEn ? COLOR_TOKENS.OVERDUE_CRITICAL.descriptionEn : COLOR_TOKENS.OVERDUE_CRITICAL.description}</div>
                 </div>
               </div>
 
@@ -309,8 +326,8 @@ export const DynamicLegendPanel: React.FC = () => {
                   style={{ backgroundColor: COLOR_TOKENS.OCCUPIED.bg, borderColor: COLOR_TOKENS.SEARCH_MATCH.border }}
                 />
                 <div>
-                  <div className="font-bold text-emerald-300 text-xs">{COLOR_TOKENS.SEARCH_MATCH.label}</div>
-                  <div className="text-[10px] text-slate-400 leading-tight mt-0.5">{COLOR_TOKENS.SEARCH_MATCH.labelEn}</div>
+                  <div className="font-bold text-emerald-300 text-xs">{isEn ? COLOR_TOKENS.SEARCH_MATCH.labelEn : COLOR_TOKENS.SEARCH_MATCH.label}</div>
+                  <div className="text-[10px] text-slate-400 leading-tight mt-0.5">{isEn ? COLOR_TOKENS.SEARCH_MATCH.descriptionEn : COLOR_TOKENS.SEARCH_MATCH.description}</div>
                 </div>
               </div>
             </div>
@@ -320,7 +337,7 @@ export const DynamicLegendPanel: React.FC = () => {
           <div className="space-y-3 pt-2 border-t border-slate-800">
             <h4 className="text-xs font-black text-slate-300 flex items-center space-x-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-400" />
-              <span>Locator Naming Conventions (รหัสพิกัดที่ใช้งานจริงในระบบ)</span>
+              <span>{isEn ? 'Locator Naming Conventions (Active System Codes)' : 'Locator Naming Conventions (รหัสพิกัดที่ใช้งานจริงในระบบ)'}</span>
             </h4>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -340,7 +357,7 @@ export const DynamicLegendPanel: React.FC = () => {
                   <div className="bg-slate-900 p-2.5 rounded-lg border border-slate-800 font-mono text-center space-y-1">
                     <div className="text-blue-400 font-black text-sm">DA4D-2-B01-L1-P1</div>
                     <div className="text-[10px] text-slate-400">
-                      DA4D-2 (แถว B-F · 480P) · DA4D-3 (แถว G-K · 200P)
+                      {isEn ? 'DA4D-2 (Rows B-F · 480P) · DA4D-3 (Rows G-K · 200P)' : 'DA4D-2 (แถว B-F · 480P) · DA4D-3 (แถว G-K · 200P)'}
                     </div>
                   </div>
                 </div>
@@ -362,7 +379,7 @@ export const DynamicLegendPanel: React.FC = () => {
                   <div className="bg-slate-900 p-2.5 rounded-lg border border-slate-800 font-mono text-center space-y-1">
                     <div className="text-amber-400 font-black text-sm">DA4D-1.01-X1-R01-C01</div>
                     <div className="text-[10px] text-slate-400">
-                      กลุ่ม X1-X4 (7 คอลัมน์) · X5-X8 (12 คอลัมน์)
+                      {isEn ? 'Group X1-X4 (7 Cols) · X5-X8 (12 Cols)' : 'กลุ่ม X1-X4 (7 คอลัมน์) · X5-X8 (12 คอลัมน์)'}
                     </div>
                   </div>
                 </div>
@@ -384,7 +401,7 @@ export const DynamicLegendPanel: React.FC = () => {
                   <div className="bg-slate-900 p-2.5 rounded-lg border border-slate-800 font-mono text-center space-y-1">
                     <div className="text-rose-400 font-black text-sm">DA2D-1-R01-01</div>
                     <div className="text-[10px] text-slate-400">
-                      13 ราง (R01-R13) x 8 ตำแหน่ง (01 Outfeed - 08 Infeed)
+                      {isEn ? '13 Rails (R01-R13) x 8 Pos (01 Outfeed - 08 Infeed)' : '13 ราง (R01-R13) x 8 ตำแหน่ง (01 Outfeed - 08 Infeed)'}
                     </div>
                   </div>
                 </div>
@@ -406,7 +423,7 @@ export const DynamicLegendPanel: React.FC = () => {
                   <div className="bg-slate-900 p-2.5 rounded-lg border border-slate-800 font-mono text-center space-y-1">
                     <div className="text-emerald-400 font-black text-sm">DA5T-1-01-R1-C01</div>
                     <div className="text-[10px] text-slate-400">
-                      เต็นท์ 1-4 · กลุ่ม 01-07 · แถว R1-R4 · ช่อง C01-C07
+                      {isEn ? 'Tent 1-4 · Group 01-07 · Row R1-R4 · Col C01-C07' : 'เต็นท์ 1-4 · กลุ่ม 01-07 · แถว R1-R4 · ช่อง C01-C07'}
                     </div>
                   </div>
                 </div>
@@ -428,7 +445,7 @@ export const DynamicLegendPanel: React.FC = () => {
                   <div className="bg-slate-900 p-2.5 rounded-lg border border-slate-800 font-mono text-center space-y-1">
                     <div className="text-violet-400 font-black text-sm">DY3T-1.01-A01-L1-P1</div>
                     <div className="text-[10px] text-slate-400">
-                      1.01-1.04 (แถว A-D) · เสา 01-25 · ชั้น L1-L4 · P1/P2
+                      {isEn ? '1.01-1.04 (Rows A-D) · Bay 01-25 · L1-L4 · P1/P2' : '1.01-1.04 (แถว A-D) · เสา 01-25 · ชั้น L1-L4 · P1/P2'}
                     </div>
                   </div>
                 </div>
@@ -442,13 +459,13 @@ export const DynamicLegendPanel: React.FC = () => {
               <div className="flex items-center space-x-2">
                 <Sparkles className="w-4 h-4 text-amber-400" />
                 <span className="font-black text-white text-xs">
-                  Live Locator Decoder (ถอดรหัสพิกัด Locator จริง)
+                  {isEn ? 'Live Locator Decoder' : 'Live Locator Decoder (ถอดรหัสพิกัด Locator จริง)'}
                 </span>
               </div>
 
               {/* Quick Samples */}
               <div className="flex flex-wrap items-center gap-1 text-[10px]">
-                <span className="text-slate-400 mr-1">ตัวอย่าง:</span>
+                <span className="text-slate-400 mr-1">{isEn ? 'Presets:' : 'ตัวอย่าง:'}</span>
                 <button
                   type="button"
                   onClick={() => setTestLocatorInput('DA4D-2-D02-L1-P1')}
@@ -494,7 +511,7 @@ export const DynamicLegendPanel: React.FC = () => {
                   type="text"
                   value={testLocatorInput}
                   onChange={(e) => setTestLocatorInput(e.target.value)}
-                  placeholder="พิมพ์รหัส Locator เช่น DA4D-2-B01-L1-P1, DY3T-1.01-A01-L1-P1..."
+                  placeholder={isEn ? 'Enter Locator code, e.g. DA4D-2-B01-L1-P1...' : 'พิมพ์รหัส Locator เช่น DA4D-2-B01-L1-P1, DY3T-1.01-A01-L1-P1...'}
                   className="w-full bg-slate-900 border border-slate-700 focus:border-blue-500 rounded-lg pl-9 pr-3 py-2 text-xs text-white font-mono placeholder-slate-500 focus:outline-none"
                 />
               </div>

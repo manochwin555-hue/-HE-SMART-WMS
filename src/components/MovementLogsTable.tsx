@@ -27,7 +27,8 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
   auditLogs = [],
   onOpen3DForLocator,
 }) => {
-  const { t } = useTranslation();
+  const { language } = useTranslation();
+  const isEn = language === 'en';
   const [activeView, setActiveView] = useState<'MOVEMENT' | 'AUDIT'>('MOVEMENT');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
@@ -181,15 +182,17 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center space-x-2 text-xs font-bold text-slate-300">
             <Clock className="w-3.5 h-3.5 text-blue-400" />
-            <span>สรุปสถานะการรับ-เบิก &amp; ยอดสแกน (Movement Status Summary)</span>
-            <span className="text-[10px] text-slate-400 hidden sm:inline">(คลิกแท็บเพื่อกรองทันที)</span>
+            <span>{isEn ? 'Movement Status Summary (IN/OUT & Scan)' : 'สรุปสถานะรับ-เบิก & ยอดสแกน'}</span>
+            <span className="text-[10px] text-slate-400 hidden sm:inline">
+              {isEn ? '(Click tab to filter)' : '(คลิกแท็บเพื่อกรองทันที)'}
+            </span>
           </div>
           {activeStatusKey !== 'ALL' && (
             <button
               onClick={() => handleSelectStatusTab('ALL')}
               className="text-[11px] font-bold text-blue-400 hover:text-blue-300 inline-flex items-center space-x-1"
             >
-              <span>รีเซ็ตตัวกรองสถานะ</span>
+              <span>{isEn ? 'Reset Filter' : 'รีเซ็ตตัวกรองสถานะ'}</span>
               <X className="w-3 h-3 ml-0.5" />
             </button>
           )}
@@ -208,7 +211,7 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
             }`}
           >
             <div className="flex items-center justify-between text-[10px] font-bold text-slate-400">
-              <span className="truncate">ทั้งหมด (ALL)</span>
+              <span className="truncate">{isEn ? 'All Logs' : 'ทั้งหมด (ALL)'}</span>
               <Boxes className="w-3 h-3 text-slate-400" />
             </div>
             <div className="mt-1 flex items-baseline justify-between">
@@ -219,7 +222,7 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
             </div>
           </button>
 
-          {/* 2. IN (รับเข้า) */}
+          {/* 2. IN */}
           <button
             type="button"
             onClick={() => handleSelectStatusTab('IN')}
@@ -232,9 +235,9 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
             <div className="flex items-center justify-between text-[10px] font-bold">
               <span className="flex items-center gap-1 text-emerald-400 truncate">
                 <ArrowDownRight className="w-3 h-3 text-emerald-400 shrink-0" />
-                รับเข้า (IN)
+                {isEn ? 'Inbound (IN)' : 'รับเข้า (IN)'}
               </span>
-              <span className="text-[9px] text-slate-400 font-mono">{logStats.inQty.toLocaleString()} ชิ้น</span>
+              <span className="text-[9px] text-slate-400 font-mono">{logStats.inQty.toLocaleString()} {isEn ? 'pcs' : 'ชิ้น'}</span>
             </div>
             <div className="mt-1 flex items-baseline justify-between">
               <span className="text-base sm:text-lg font-black font-mono text-emerald-400 leading-none">
@@ -244,7 +247,7 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
             </div>
           </button>
 
-          {/* 3. OUT (เบิกออก) */}
+          {/* 3. OUT */}
           <button
             type="button"
             onClick={() => handleSelectStatusTab('OUT')}
@@ -257,9 +260,9 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
             <div className="flex items-center justify-between text-[10px] font-bold">
               <span className="flex items-center gap-1 text-sky-400 truncate">
                 <ArrowUpRight className="w-3 h-3 text-sky-400 shrink-0" />
-                เบิกออก (OUT)
+                {isEn ? 'Outbound (OUT)' : 'เบิกออก (OUT)'}
               </span>
-              <span className="text-[9px] text-slate-400 font-mono">{logStats.outQty.toLocaleString()} ชิ้น</span>
+              <span className="text-[9px] text-slate-400 font-mono">{logStats.outQty.toLocaleString()} {isEn ? 'pcs' : 'ชิ้น'}</span>
             </div>
             <div className="mt-1 flex items-baseline justify-between">
               <span className="text-base sm:text-lg font-black font-mono text-sky-400 leading-none">
@@ -269,7 +272,7 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
             </div>
           </button>
 
-          {/* 4. DONE (เสร็จสิ้น) */}
+          {/* 4. DONE */}
           <button
             type="button"
             onClick={() => handleSelectStatusTab('DONE')}
@@ -282,7 +285,7 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
             <div className="flex items-center justify-between text-[10px] font-bold">
               <span className="flex items-center gap-1 text-green-400 truncate">
                 <CheckCircle2 className="w-3 h-3 text-green-400 shrink-0" />
-                เสร็จสิ้น (DONE)
+                {isEn ? 'Done' : 'เสร็จสิ้น (DONE)'}
               </span>
               <span className="text-[9px] text-slate-400 font-mono">{logStats.donePct}%</span>
             </div>
@@ -290,11 +293,11 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
               <span className="text-base sm:text-lg font-black font-mono text-green-400 leading-none">
                 {logStats.doneCount}
               </span>
-              <span className="text-[10px] text-green-400/80 font-mono">สำเร็จ</span>
+              <span className="text-[10px] text-green-400/80 font-mono">{isEn ? 'Done' : 'สำเร็จ'}</span>
             </div>
           </button>
 
-          {/* 5. DISCREPANCY (ยอดต่าง) */}
+          {/* 5. DISCREPANCY */}
           <button
             type="button"
             onClick={() => handleSelectStatusTab('DISCREPANCY')}
@@ -307,7 +310,7 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
             <div className="flex items-center justify-between text-[10px] font-bold">
               <span className="flex items-center gap-1 text-amber-400 truncate">
                 <AlertTriangle className="w-3 h-3 text-amber-400 shrink-0" />
-                ยอดต่าง (Gap ≠ 0)
+                {isEn ? 'Gap ≠ 0' : 'ยอดต่าง (Gap ≠ 0)'}
               </span>
               <span className="text-[9px] text-slate-400 font-mono">Discrepancy</span>
             </div>
@@ -316,12 +319,12 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
                 {logStats.discrepancyCount}
               </span>
               <span className="text-[10px] text-amber-400/80 font-mono">
-                {logStats.discrepancyCount > 0 ? '⚠️ พบยอดต่าง' : 'ปกติ'}
+                {logStats.discrepancyCount > 0 ? (isEn ? 'Variance' : 'พบยอดต่าง') : (isEn ? 'OK' : 'ปกติ')}
               </span>
             </div>
           </button>
 
-          {/* 6. WAIT_QR (รอ QR) */}
+          {/* 6. WAIT_QR */}
           <button
             type="button"
             onClick={() => handleSelectStatusTab('WAIT_QR')}
@@ -334,7 +337,7 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
             <div className="flex items-center justify-between text-[10px] font-bold">
               <span className="flex items-center gap-1 text-yellow-400 truncate">
                 <Clock className="w-3 h-3 text-yellow-400 shrink-0" />
-                รอ QR (WAIT)
+                {isEn ? 'Wait QR' : 'รอ QR (WAIT)'}
               </span>
               <span className="text-[9px] text-slate-400 font-mono">{logStats.waitQrPct}%</span>
             </div>
@@ -342,7 +345,7 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
               <span className="text-base sm:text-lg font-black font-mono text-yellow-400 leading-none">
                 {logStats.waitQrCount}
               </span>
-              <span className="text-[10px] text-yellow-400/80 font-mono">รอดำเนินการ</span>
+              <span className="text-[10px] text-yellow-400/80 font-mono">{isEn ? 'Pending' : 'รอดำเนินการ'}</span>
             </div>
           </button>
         </div>
@@ -358,7 +361,7 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="ค้นหา Model, Locator, QR..."
+              placeholder={isEn ? 'Search Part No., Locator, QR...' : 'ค้นหา Part No., Locator, QR...'}
               className="w-full bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-lg pl-8 pr-7 py-1 text-xs text-white placeholder-slate-400 focus:outline-none"
             />
             {searchTerm && (
@@ -377,9 +380,9 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
             onChange={(e) => setTypeFilter(e.target.value)}
             className="bg-slate-800 border border-slate-700 text-slate-200 font-bold px-2 py-1 rounded-lg text-xs focus:outline-none focus:border-blue-500"
           >
-            <option value="ALL">ทั้ง IN/OUT</option>
-            <option value="IN">📥 รับเข้า (IN)</option>
-            <option value="OUT">📤 เบิกออก (OUT)</option>
+            <option value="ALL">{isEn ? 'All IN/OUT' : 'ทั้ง IN/OUT'}</option>
+            <option value="IN">{isEn ? 'Inbound (IN)' : 'รับเข้า (IN)'}</option>
+            <option value="OUT">{isEn ? 'Outbound (OUT)' : 'เบิกออก (OUT)'}</option>
           </select>
 
           {/* Zone Filter */}
@@ -388,15 +391,15 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
             onChange={(e) => setZoneFilter(e.target.value)}
             className="bg-slate-800 border border-slate-700 text-slate-200 font-bold px-2 py-1 rounded-lg text-xs focus:outline-none focus:border-blue-500"
           >
-            <option value="ALL">🌐 ทุกโซน/ทุกคลัง</option>
-            <optgroup label="📍 โซนหลัก (Main Campus Zones)">
-              <option value="A2">โรง 2: A2 (รางเลื่อน DA2D-1)</option>
-              <option value="A4_FLOOR">โรง 4: A4 วางพื้น (DA4D-1 Staging)</option>
-              <option value="A4_RACK">โรง 4: A4 แร็ค (Selective B-K)</option>
-              <option value="A5">ลานเต็นท์ A5 (Tents 1-4)</option>
-              <option value="CY3">เต็นท์คลัง CY3 (4-Tier Racks)</option>
+            <option value="ALL">{isEn ? 'All Zones' : 'ทุกโซน/ทุกคลัง'}</option>
+            <optgroup label={isEn ? 'Main Campus Zones' : 'โซนหลัก (Main Campus Zones)'}>
+              <option value="A2">{isEn ? 'Plant A2 (Flow Rail DA2D-1)' : 'โรง 2: A2 (รางเลื่อน DA2D-1)'}</option>
+              <option value="A4_FLOOR">{isEn ? 'Plant A4 Floor (DA4D-1)' : 'โรง 4: A4 วางพื้น (DA4D-1)'}</option>
+              <option value="A4_RACK">{isEn ? 'Plant A4 Rack (B-K)' : 'โรง 4: A4 แร็ค (Selective B-K)'}</option>
+              <option value="A5">{isEn ? 'A5 Canopy (Tents 1-4)' : 'ลานเต็นท์ A5 (Tents 1-4)'}</option>
+              <option value="CY3">{isEn ? 'CY3 Rack Yard (4-Tier)' : 'เต็นท์คลัง CY3 (4-Tier Racks)'}</option>
             </optgroup>
-            <optgroup label="📦 Selective Racks (A4)">
+            <optgroup label="Selective Racks (A4)">
               {(['B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'] as StorageZone[]).map((z) => (
                 <option key={z} value={z}>Rack {z}</option>
               ))}
@@ -409,7 +412,7 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
             onChange={(e) => setLineFilter(e.target.value)}
             className="bg-slate-800 border border-slate-700 text-slate-200 font-bold px-2 py-1 rounded-lg text-xs focus:outline-none focus:border-blue-500"
           >
-            <option value="ALL">ทุก Line</option>
+            <option value="ALL">{isEn ? 'All Lines' : 'ทุก Line'}</option>
             <option value="HE1">Line HE1</option>
             <option value="HE2">Line HE2</option>
             <option value="HE3">Line HE3</option>
@@ -421,9 +424,9 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
             onChange={(e) => setGapFilter(e.target.value)}
             className="bg-slate-800 border border-slate-700 text-slate-200 font-bold px-2 py-1 rounded-lg text-xs focus:outline-none focus:border-blue-500"
           >
-            <option value="ALL">Gap ทั้งหมด</option>
-            <option value="MATCH">✅ ยอดตรง (Gap = 0)</option>
-            <option value="DISCREPANCY">⚠️ ยอดต่าง (Gap ≠ 0)</option>
+            <option value="ALL">{isEn ? 'All Gaps' : 'Gap ทั้งหมด'}</option>
+            <option value="MATCH">{isEn ? 'Match (Gap = 0)' : 'ยอดตรง (Gap = 0)'}</option>
+            <option value="DISCREPANCY">{isEn ? 'Variance (Gap ≠ 0)' : 'ยอดต่าง (Gap ≠ 0)'}</option>
           </select>
         </div>
 
@@ -431,7 +434,9 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
         <div className="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2">
             <span className="text-[11px] font-mono text-slate-400">
-              แสดง <strong className="text-white font-bold">{filteredLogs.length}</strong> จาก {logs.length} รายการ
+              {isEn
+                ? <>Showing <strong className="text-white font-bold">{filteredLogs.length}</strong> of {logs.length} logs</>
+                : <>แสดง <strong className="text-white font-bold">{filteredLogs.length}</strong> จาก {logs.length} รายการ</>}
             </span>
           </div>
 
@@ -449,7 +454,7 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
                 className="px-2 py-1 bg-red-900/40 hover:bg-red-900/60 text-red-300 rounded-lg text-[11px] font-bold transition-all border border-red-800 flex items-center gap-1"
               >
                 <X className="w-3 h-3" />
-                <span>ล้างตัวกรองทั้งหมด</span>
+                <span>{isEn ? 'Clear All Filters' : 'ล้างตัวกรองทั้งหมด'}</span>
               </button>
             )}
           </div>
@@ -464,16 +469,16 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
 
           <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200 shadow-xs">
             <tr>
-              <th className="px-3.5 py-3">ประเภท</th>
+              <th className="px-3.5 py-3">{isEn ? 'Type' : 'ประเภท'}</th>
               <th className="px-3.5 py-3">Scan Input (QR String)</th>
-              <th className="px-3.5 py-3">Model HE</th>
-              <th className="px-3.5 py-3">ตำแหน่ง (Rack & ชั้น)</th>
+              <th className="px-3.5 py-3">{isEn ? 'Part No. (Model)' : 'Model HE'}</th>
+              <th className="px-3.5 py-3">{isEn ? 'Locator (Rack & Level)' : 'ตำแหน่ง (Rack & ชั้น)'}</th>
               <th className="px-3.5 py-3 text-right">Qty Check</th>
               <th className="px-3.5 py-3 text-right">Actual Qty</th>
               <th className="px-3.5 py-3 text-right">Gap</th>
               <th className="px-3.5 py-3 text-right">Balance Qty</th>
               <th className="px-3.5 py-3">Line</th>
-              <th className="px-3.5 py-3">สถานะ (Status)</th>
+              <th className="px-3.5 py-3">{isEn ? 'Status' : 'สถานะ (Status)'}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -488,12 +493,12 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
                       {log.type === 'IN' ? (
                         <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-extrabold border border-emerald-200 text-[10px]">
                           <ArrowDownRight className="w-3 h-3 text-emerald-600" />
-                          <span>รับเข้า IN</span>
+                          <span>{isEn ? 'IN' : 'รับเข้า IN'}</span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded bg-sky-50 text-sky-700 font-extrabold border border-sky-200 text-[10px]">
                           <ArrowUpRight className="w-3 h-3 text-sky-600" />
-                          <span>เบิกออก OUT</span>
+                          <span>{isEn ? 'OUT' : 'เบิกออก OUT'}</span>
                         </span>
                       )}
                     </td>
@@ -516,7 +521,7 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
                         </span>
                         {locInfo && (
                           <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-extrabold text-[10px] border border-amber-200">
-                            ชั้น {locInfo.level}
+                            {isEn ? `L${locInfo.level}` : `ชั้น ${locInfo.level}`}
                           </span>
                         )}
                       </div>
@@ -554,12 +559,12 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
                       {log.scanStatus === 'DONE' ? (
                         <span className="inline-flex items-center space-x-1 text-emerald-600 text-[11px] font-bold">
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>DONE | เสร็จสิ้น</span>
+                          <span>{isEn ? 'DONE' : 'DONE | เสร็จสิ้น'}</span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center space-x-1 text-amber-600 text-[11px] font-bold">
                           <Clock className="w-3.5 h-3.5" />
-                          <span>WAIT QR | รอสแกน</span>
+                          <span>{isEn ? 'WAIT QR' : 'WAIT QR | รอสแกน'}</span>
                         </span>
                       )}
                     </td>
@@ -569,7 +574,7 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
             ) : (
               <tr>
                 <td colSpan={10} className="py-8 text-center text-slate-500 font-medium">
-                  ไม่พบรายการสแกนตรงกับเงื่อนไขการค้นหา
+                  {isEn ? 'No movement logs match your filter criteria.' : 'ไม่พบรายการสแกนตรงกับเงื่อนไขการค้นหา'}
                 </td>
               </tr>
             )}
@@ -615,7 +620,7 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
               ) : (
                 <tr>
                   <td colSpan={8} className="py-8 text-center text-slate-500 font-medium">
-                    ไม่พบรายการ Audit Log
+                    {isEn ? 'No Audit Logs found.' : 'ไม่พบรายการ Audit Log'}
                   </td>
                 </tr>
               )}

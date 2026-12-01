@@ -1,21 +1,22 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { InventoryItem, MovementLog, WmsStats, AgingThresholdConfig } from '../types';
-import { 
-  ZoneKey, 
-  ZoneKpiData, 
-  calculateZoneKpis
+import {
+  ZoneKey,
+  ZoneKpiData,
+  calculateZoneKpis,
 } from '../utils/zoneKpiHelper';
 import {
+  Activity,
+  ArrowDownRight,
+  ArrowLeftRight,
+  ArrowUpRight,
   Building2,
-  Sparkles,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Palette,
-  ArrowDownRight,
-  ArrowUpRight,
-  Activity,
-  ChevronUp,
-  ChevronDown
 } from 'lucide-react';
+import { useTranslation } from '../i18n/i18nContext';
 
 export interface ZoneKpiFormalDashboardProps {
   zoneKey: ZoneKey;
@@ -30,11 +31,11 @@ export interface ZoneKpiFormalDashboardProps {
 }
 
 /**
- * Universal 4-Card bottom footer bar located directly beneath the layout across all zones:
- * 1. ความจุ (Sci-Fi Neon Level Bar)
- * 2. รับเข้า - รับออก / IN / OUT (Today's IN & OUT scans)
- * 3. Aging (Stock Aging status & FIFO breakdown)
- * 4. สถานะสีพาเลท (Color Coding Guide)
+ * Universal 4-Section Dark Smoked Glass Bottom KPI Bar across all zone pages:
+ * 1. ความจุ & อัตราจัดเก็บ (2-decimal %, thick luminous bar)
+ * 2. รับเข้า - รับออก (IN/OUT + Net + Flow bar)
+ * 3. อายุสต็อก (FIFO/Aging 3-bucket summary)
+ * 4. สถานะสีพาเลท (Color Guide matching Master Overview 100%)
  */
 export const ZoneKpiFormalDashboard: React.FC<ZoneKpiFormalDashboardProps> = ({
   zoneKey,
@@ -42,9 +43,10 @@ export const ZoneKpiFormalDashboard: React.FC<ZoneKpiFormalDashboardProps> = ({
   logs = [],
   stats,
   agingConfig,
-  className = ''
+  className = '',
 }) => {
-  // Dynamic state for aging configuration from props or localStorage
+  const { language } = useTranslation();
+  const isEn = language === 'en';
   const [activeAgingConfig, setActiveAgingConfig] = useState<AgingThresholdConfig | undefined>(() => {
     if (agingConfig) return agingConfig;
     try {
@@ -54,7 +56,6 @@ export const ZoneKpiFormalDashboard: React.FC<ZoneKpiFormalDashboardProps> = ({
     return undefined;
   });
 
-  // Sync state if agingConfig prop changes or custom event fires
   useEffect(() => {
     if (agingConfig) {
       setActiveAgingConfig(agingConfig);
@@ -76,12 +77,14 @@ export const ZoneKpiFormalDashboard: React.FC<ZoneKpiFormalDashboardProps> = ({
     };
   }, [agingConfig]);
 
-  // Calculate zone-specific KPI values
   const kpiData: ZoneKpiData = useMemo(() => {
-    return calculateZoneKpis(items, logs, zoneKey, activeAgingConfig, stats);
-  }, [items, logs, zoneKey, activeAgingConfig, stats]);
+    return calculateZoneKpis(items, logs, zoneKey, activeAgingConfig, stats, language);
+  }, [items, logs, zoneKey, activeAgingConfig, stats, language]);
 
   const netMovement = kpiData.todayInScans - kpiData.todayOutScans;
+  const inOutTotal = Math.max(1, kpiData.todayInScans + kpiData.todayOutScans);
+  const inPct = Math.round((kpiData.todayInScans / inOutTotal) * 100);
+  const outPct = Math.round((kpiData.todayOutScans / inOutTotal) * 100);
 
   const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
     return localStorage.getItem('lge_wms_kpi_footer_collapsed') === 'true';
@@ -97,163 +100,190 @@ export const ZoneKpiFormalDashboard: React.FC<ZoneKpiFormalDashboardProps> = ({
 
   const safeDaysMax = activeAgingConfig?.safeDaysMax ?? 14;
   const criticalDays = activeAgingConfig?.criticalDays ?? 30;
+  const formattedPct = kpiData.occupancyRatePercent.toFixed(2);
 
   return (
-    <footer 
-      style={{ backgroundColor: '#414345' }}
-      className={`border-t border-slate-700/80 shrink-0 z-30 shadow-2xl sticky bottom-0 w-full text-slate-100 transition-all duration-300 ${className}`}
+    <section
+      aria-label={isEn ? 'Zone KPI & Capacity Summary' : 'แถบสรุป KPI และสถานะความจุประจำโซน'}
+      className={`hud-smoked-glass shrink-0 z-30 sticky bottom-0 w-full text-white transition-all duration-300 ${className}`}
     >
-      {/* Collapsible Header Strip */}
-      <div 
+      {/* Collapsible Dark Smoked Glass Header Strip */}
+      <div
         onClick={toggleCollapse}
-        className="w-full px-3 sm:px-5 py-1.5 flex items-center justify-between cursor-pointer hover:bg-black/20 border-b border-white/10 select-none transition-colors"
+        className="w-full px-3.5 sm:px-5 py-1.5 hud-glass-strip flex items-center justify-between gap-2 cursor-pointer select-none transition-colors hover:bg-white/[0.04]"
       >
-        <div className="flex items-center gap-2 text-xs font-bold text-white">
-          <Activity className="w-4 h-4 text-cyan-400" />
-          <span>แดชบอร์ดสรุป KPI &amp; ความจุคลัง ({kpiData.occupiedPallets}/{kpiData.totalCapacityPallets} P &bull; {kpiData.occupancyRatePercent}%)</span>
+        <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-white min-w-0">
+          <Activity className="w-4 h-4 text-sky-300 shrink-0" />
+          <span className="truncate">
+            {isEn ? 'Zone KPI & Capacity Summary' : 'สรุป KPI & ความจุคลัง'}{' '}
+            <span className="font-mono tabular-nums text-sky-300">
+              ({kpiData.occupiedPallets.toLocaleString()}/{kpiData.totalCapacityPallets.toLocaleString()} P &bull; {formattedPct}%)
+            </span>
+          </span>
         </div>
         <button
           type="button"
-          onClick={(e) => {
+          onClick={e => {
             e.stopPropagation();
             toggleCollapse();
           }}
-          className="flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-black/30 hover:bg-black/50 text-white text-xs font-bold border border-white/20 transition-all"
+          className="flex items-center gap-1.5 px-3 py-1 rounded-xl hud-glass-pill text-white text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
         >
           {isCollapsed ? (
             <>
-              <span>ขยายดูข้อมูล</span>
-              <ChevronUp className="w-3.5 h-3.5 text-cyan-300" />
+              <span>{isEn ? 'Show KPI Bar' : 'ขยายดูข้อมูล'}</span>
+              <ChevronUp className="w-3.5 h-3.5 text-sky-300 shrink-0" />
             </>
           ) : (
             <>
-              <span>พับย่อเพื่อดู 3D เต็มจอ</span>
-              <ChevronDown className="w-3.5 h-3.5 text-cyan-300" />
+              <span>{isEn ? 'Collapse for Full 3D' : 'พับเพื่อดู 3D เต็มจอ'}</span>
+              <ChevronDown className="w-3.5 h-3.5 text-sky-300 shrink-0" />
             </>
           )}
         </button>
       </div>
 
-      {/* Expanded Content Grid */}
+      {/* Expanded 4-Section Full-Width Horizontal Grid */}
       {!isCollapsed && (
-        <div className="py-3 sm:py-3.5 px-3 sm:px-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-fadeIn">
-          {/* คอลัมน์ 1: ความจุ & อัตราจัดเก็บ (Sci-Fi Neon Level Bar ขนาดใหญ่เต็มพื้นที่) */}
-          <div className="flex items-center gap-3.5 min-w-0 pr-3 border-r border-slate-700/60">
-            <div className="w-11 h-11 rounded-2xl bg-cyan-500/20 border-2 border-cyan-400/60 text-cyan-300 flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(6,182,212,0.3)]">
-              <Building2 className="w-6 h-6" />
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1.15fr_0.95fr_1.1fr_1.35fr] divide-y md:divide-y-0 md:divide-x divide-white/10 animate-fadeIn">
+          {/* 1. Capacity & Utilization */}
+          <div className="px-4 py-3 flex flex-col justify-between gap-2 min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-sm font-extrabold text-white whitespace-nowrap">
+                <Building2 className="w-4 h-4 text-sky-300 shrink-0" />
+                <span>{isEn ? 'Capacity & Utilization' : 'ความจุ & อัตราจัดเก็บ'}</span>
+              </span>
+              <div className="flex items-center gap-2 font-mono tabular-nums whitespace-nowrap shrink-0">
+                <span className="text-white text-sm sm:text-base font-black">
+                  {kpiData.occupiedPallets.toLocaleString()} / {kpiData.totalCapacityPallets.toLocaleString()} P
+                </span>
+                <span className="px-2 py-0.5 rounded-lg bg-sky-500/20 border border-sky-400/60 text-sky-300 text-xs sm:text-sm font-black">
+                  {formattedPct}%
+                </span>
+              </div>
             </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between text-sm sm:text-base font-black text-slate-100 mb-1.5">
-                <span>ความจุ &amp; อัตราจัดเก็บ</span>
-                <div className="flex items-center gap-2 font-mono">
-                  <span className="text-white text-base sm:text-lg">{kpiData.occupiedPallets} / {kpiData.totalCapacityPallets} P</span>
-                  <span className="px-2.5 py-0.5 rounded-lg bg-cyan-500/25 border border-cyan-500/50 text-cyan-300 text-xs sm:text-sm font-black shadow-[0_0_8px_rgba(6,182,212,0.4)]">
-                    {kpiData.occupancyRatePercent}%
-                  </span>
-                </div>
+
+            <div className="w-full h-5 bg-[#040811]/90 border border-white/15 rounded-full overflow-hidden p-[3px] shadow-inner">
+              <div
+                className="h-full rounded-full transition-all duration-500 bg-gradient-to-r from-sky-500 to-cyan-300 shadow-[0_0_12px_rgba(56,189,248,0.45)]"
+                style={{ width: `${Math.max(kpiData.occupiedPallets > 0 ? 4 : 0, kpiData.occupancyRatePercent)}%` }}
+              />
+            </div>
+
+            <div className="flex justify-between items-center text-xs sm:text-sm font-mono font-bold tabular-nums whitespace-nowrap">
+              <span className="text-emerald-300">
+                {isEn ? `${kpiData.emptyPallets.toLocaleString()} Free` : `ว่าง ${kpiData.emptyPallets.toLocaleString()} ช่อง`}
+              </span>
+              <span className="text-sky-300">
+                {isEn ? `Used ${formattedPct}%` : `ใช้งาน ${formattedPct}%`}
+              </span>
+            </div>
+          </div>
+
+          {/* 2. IN / OUT Today */}
+          <div className="px-4 py-3 flex flex-col justify-between gap-2 min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-sm font-extrabold text-white whitespace-nowrap">
+                <ArrowLeftRight className="w-4 h-4 text-emerald-300 shrink-0" />
+                <span>{isEn ? 'IN / OUT Today' : 'รับเข้า - เบิกออก (IN/OUT)'}</span>
+              </span>
+              <span className="text-xs sm:text-sm font-mono font-bold text-slate-200 whitespace-nowrap tabular-nums">
+                {isEn ? 'Net' : 'สุทธิ'} <strong className="text-white font-black">{netMovement >= 0 ? `+${netMovement}` : netMovement} P</strong>
+              </span>
+            </div>
+
+            <div className="hud-glass-card rounded-xl px-3 py-2 flex-1 flex flex-col justify-center gap-1.5">
+              <div className="flex items-center justify-between font-mono font-bold tabular-nums text-xs sm:text-sm whitespace-nowrap">
+                <span className="text-emerald-300 flex items-center gap-1">
+                  <ArrowDownRight className="w-4 h-4 shrink-0" /> +IN {kpiData.todayInScans}
+                </span>
+                <span className="text-orange-300 flex items-center gap-1">
+                  -OUT {kpiData.todayOutScans} <ArrowUpRight className="w-4 h-4 shrink-0" />
+                </span>
               </div>
-              {/* Sci-Fi Neon Level Bar */}
-              <div className="w-full bg-slate-950/80 border-2 border-cyan-500/60 h-4 sm:h-5 rounded-xl overflow-hidden p-0.5 shadow-[0_0_12px_rgba(6,182,212,0.25)] relative">
-                <div 
-                  className="bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 h-full rounded-lg transition-all duration-500 shadow-[0_0_10px_rgba(52,211,153,0.6)] relative" 
-                  style={{ width: `${Math.max(4, kpiData.occupancyRatePercent)}%` }}
-                >
-                  <div className="absolute right-0 top-0 bottom-0 w-2 bg-white rounded-full shadow-[0_0_8px_#ffffff]"></div>
-                </div>
-              </div>
-              <div className="flex justify-between items-center text-xs sm:text-sm text-cyan-300 font-mono font-bold mt-1">
-                <span>ว่าง {kpiData.emptyPallets} ช่อง</span>
-                <span>ใช้งาน {kpiData.occupancyRatePercent}%</span>
+              <div className="w-full h-2.5 bg-white/[0.06] rounded-full overflow-hidden flex border border-white/15">
+                <div className="h-full bg-emerald-400 transition-all duration-300" style={{ width: `${inPct}%` }} />
+                <div className="h-full bg-orange-400 transition-all duration-300" style={{ width: `${outPct}%` }} />
               </div>
             </div>
           </div>
 
-          {/* คอลัมน์ 2: รับเข้า - รับออก (IN / OUT วันนี้) */}
-          <div className="flex items-center gap-3.5 min-w-0 px-3 border-r border-slate-700/60">
-            <div className="w-11 h-11 rounded-2xl bg-emerald-500/20 border-2 border-emerald-400/60 text-emerald-300 flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(16,185,129,0.3)]">
-              <Sparkles className="w-6 h-6" />
+          {/* 3. Stock Age (FIFO / Aging) */}
+          <div className="px-4 py-3 flex flex-col justify-between gap-2 min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-sm font-extrabold text-white whitespace-nowrap">
+                <Clock className="w-4 h-4 text-amber-300 shrink-0" />
+                <span>{isEn ? 'Stock Age (FIFO/Aging)' : 'อายุสต็อก (FIFO/เฝ้าระวัง)'}</span>
+              </span>
+              <span className="text-rose-300 text-xs sm:text-sm font-mono font-bold tabular-nums whitespace-nowrap">
+                {isEn ? `>${criticalDays}d: ${kpiData.agingOverdueCount} P` : `เกิน ${criticalDays} วัน: ${kpiData.agingOverdueCount} P`}
+              </span>
             </div>
-            <div className="min-w-0 text-sm flex-1">
-              <div className="font-black text-slate-100 text-sm sm:text-base mb-1">รับเข้า - รับออก (IN/OUT)</div>
-              <div className="flex items-center gap-2 sm:gap-3 font-mono font-bold tabular-nums">
-                <span className="text-emerald-300 flex items-center gap-1 text-xs sm:text-sm">
-                  <ArrowDownRight className="w-4 h-4" /> +IN +{kpiData.todayInScans}
+
+            <div className="grid grid-cols-3 gap-2 flex-1 font-mono tabular-nums">
+              <div className="hud-glass-card rounded-xl px-2 py-1.5 border-emerald-400/35 flex flex-col items-center justify-center text-center">
+                <span className="text-[11px] sm:text-xs text-slate-200 font-sans font-semibold whitespace-nowrap">
+                  &le;{safeDaysMax}{isEn ? 'd' : ' ว.'}
                 </span>
-                <span className="text-amber-300 flex items-center gap-1 text-xs sm:text-sm">
-                  <ArrowUpRight className="w-4 h-4" /> -OUT -{kpiData.todayOutScans}
+                <span className="text-base sm:text-lg font-black text-emerald-300 leading-tight mt-0.5">
+                  {kpiData.agingSafeCount}
                 </span>
-                <span className="text-slate-100 text-xs sm:text-sm ml-auto">
-                  สุทธิ <b className="text-white font-black">{netMovement >= 0 ? `+${netMovement}` : netMovement} P</b>
+              </div>
+              <div className="hud-glass-card rounded-xl px-2 py-1.5 border-amber-400/35 flex flex-col items-center justify-center text-center">
+                <span className="text-[11px] sm:text-xs text-slate-200 font-sans font-semibold whitespace-nowrap">
+                  {safeDaysMax + 1}-{criticalDays}{isEn ? 'd' : ' ว.'}
+                </span>
+                <span className="text-base sm:text-lg font-black text-amber-300 leading-tight mt-0.5">
+                  {kpiData.agingWarningCount}
+                </span>
+              </div>
+              <div className="hud-glass-card rounded-xl px-2 py-1.5 border-rose-400/40 flex flex-col items-center justify-center text-center">
+                <span className="text-[11px] sm:text-xs text-slate-200 font-sans font-semibold whitespace-nowrap">
+                  &gt;{criticalDays}{isEn ? 'd' : ' ว.'}
+                </span>
+                <span className="text-base sm:text-lg font-black text-rose-300 leading-tight mt-0.5">
+                  {kpiData.agingOverdueCount}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* คอลัมน์ 3: อายุสต็อก (FIFO / Aging) */}
-          <div className="flex items-center gap-3.5 min-w-0 px-3 border-r border-slate-700/60">
-            <div className="w-11 h-11 rounded-2xl bg-amber-500/20 border-2 border-amber-400/60 text-amber-300 flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(245,158,11,0.3)]">
-              <Clock className="w-6 h-6" />
+          {/* 4. Color Guide */}
+          <div className="px-4 py-3 flex flex-col justify-between gap-2 min-w-0">
+            <div className="flex items-center gap-1.5 text-sm font-extrabold text-white whitespace-nowrap">
+              <Palette className="w-4 h-4 text-sky-300 shrink-0" />
+              <span>{isEn ? 'Pallet Color Guide' : 'สถานะสีพาเลท'}</span>
             </div>
-            <div className="min-w-0 text-sm flex-1">
-              <div className="flex items-center justify-between mb-1">
-                <span className="font-black text-slate-100 text-sm sm:text-base">อายุสต็อก (FIFO/Aging)</span>
-                <span className="text-rose-300 text-xs font-mono font-black">เกิน {criticalDays} วัน: {kpiData.agingOverdueCount} P</span>
-              </div>
-              <div className="grid grid-cols-3 gap-1.5 font-mono text-xs sm:text-sm font-black tabular-nums">
-                <div className="bg-slate-900/80 border border-emerald-500/40 rounded-lg px-2 py-1 text-center">
-                  <span className="text-[10px] text-slate-300 block font-normal">&le;{safeDaysMax}วัน</span>
-                  <span className="text-emerald-300">{kpiData.agingSafeCount}</span>
-                </div>
-                <div className="bg-slate-900/80 border border-amber-500/40 rounded-lg px-2 py-1 text-center">
-                  <span className="text-[10px] text-slate-300 block font-normal">{safeDaysMax + 1}-{criticalDays}</span>
-                  <span className="text-amber-300">{kpiData.agingWarningCount}</span>
-                </div>
-                <div className="bg-slate-900/80 border border-rose-500/40 rounded-lg px-2 py-1 text-center">
-                  <span className="text-[10px] text-slate-300 block font-normal">&gt;{criticalDays}วัน</span>
-                  <span className="text-rose-300">{kpiData.agingOverdueCount}</span>
-                </div>
-              </div>
-            </div>
-          </div>
 
-          {/* คอลัมน์ 4: สถานะสีพาเลท (Color Coding Guide) */}
-          <div className="flex items-center gap-3 min-w-0 pl-2">
-            <div className="w-11 h-11 rounded-2xl bg-purple-500/20 border-2 border-purple-400/60 text-purple-300 flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(168,85,247,0.3)]">
-              <Palette className="w-6 h-6" />
-            </div>
-            <div className="min-w-0 text-xs flex-1">
-              <div className="font-black text-slate-100 text-sm sm:text-base truncate mb-1">สถานะสีพาเลท (Color Guide)</div>
-              <div className="grid grid-cols-3 gap-1.5 text-[11px] font-mono font-black text-slate-100">
-                <div className="flex items-center gap-1.5 bg-slate-900/80 px-2 py-1 rounded-lg border border-slate-700">
-                  <span className="w-3 h-3 rounded-full bg-slate-500 shrink-0 shadow-xs"></span>
-                  <span className="truncate">ว่าง</span>
-                </div>
-                <div className="flex items-center gap-1.5 bg-slate-900/80 px-2 py-1 rounded-lg border border-slate-700">
-                  <span className="w-3 h-3 rounded-full bg-blue-500 shrink-0 shadow-[0_0_6px_#3b82f6]"></span>
-                  <span className="truncate">ปกติ</span>
-                </div>
-                <div className="flex items-center gap-1.5 bg-slate-900/80 px-2 py-1 rounded-lg border border-slate-700">
-                  <span className="w-3 h-3 rounded-full bg-amber-400 shrink-0 shadow-[0_0_6px_#fbbf24]"></span>
-                  <span className="truncate">Aging</span>
-                </div>
-                <div className="flex items-center gap-1.5 bg-slate-900/80 px-2 py-1 rounded-lg border border-slate-700">
-                  <span className="w-3 h-3 rounded-full bg-orange-400 shrink-0 shadow-[0_0_6px_#fb923c]"></span>
-                  <span className="truncate">เร่งด่วน</span>
-                </div>
-                <div className="flex items-center gap-1.5 bg-slate-900/80 px-2 py-1 rounded-lg border border-slate-700">
-                  <span className="w-3 h-3 rounded-full bg-rose-600 shrink-0 shadow-[0_0_6px_#e11d48]"></span>
-                  <span className="truncate">วิกฤต</span>
-                </div>
-                <div className="flex items-center gap-1.5 bg-slate-900/80 px-2 py-1 rounded-lg border border-slate-700">
-                  <span className="w-3 h-3 rounded-full bg-emerald-400 shrink-0 shadow-[0_0_6px_#34d399]"></span>
-                  <span className="truncate">เลือก</span>
-                </div>
+            <div className="grid grid-cols-3 gap-1.5 flex-1 text-xs sm:text-[13px] font-bold text-white">
+              <div className="flex items-center justify-center sm:justify-start gap-1.5 hud-glass-card px-2.5 py-1.5 rounded-xl whitespace-nowrap">
+                <span className="w-3 h-3 rounded-full bg-slate-400 shrink-0" />
+                <span>{isEn ? 'Empty' : 'ว่าง'}</span>
+              </div>
+              <div className="flex items-center justify-center sm:justify-start gap-1.5 hud-glass-card px-2.5 py-1.5 rounded-xl whitespace-nowrap">
+                <span className="w-3 h-3 rounded-full bg-sky-400 shadow-[0_0_6px_#38bdf8] shrink-0" />
+                <span>{isEn ? 'Normal' : 'ปกติ'}</span>
+              </div>
+              <div className="flex items-center justify-center sm:justify-start gap-1.5 hud-glass-card px-2.5 py-1.5 rounded-xl whitespace-nowrap">
+                <span className="w-3 h-3 rounded-full bg-amber-400 shadow-[0_0_6px_#fbbf24] shrink-0" />
+                <span>{isEn ? 'Aging' : 'เฝ้าระวัง'}</span>
+              </div>
+              <div className="flex items-center justify-center sm:justify-start gap-1.5 hud-glass-card px-2.5 py-1.5 rounded-xl whitespace-nowrap">
+                <span className="w-3 h-3 rounded-full bg-orange-400 shadow-[0_0_6px_#fb923c] shrink-0" />
+                <span>{isEn ? 'Urgent' : 'เร่งด่วน'}</span>
+              </div>
+              <div className="flex items-center justify-center sm:justify-start gap-1.5 hud-glass-card px-2.5 py-1.5 rounded-xl whitespace-nowrap">
+                <span className="w-3 h-3 rounded-full bg-rose-500 shadow-[0_0_6px_#f43f5e] shrink-0" />
+                <span>{isEn ? 'Critical' : 'วิกฤต'}</span>
+              </div>
+              <div className="flex items-center justify-center sm:justify-start gap-1.5 hud-glass-card px-2.5 py-1.5 rounded-xl whitespace-nowrap">
+                <span className="w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399] shrink-0" />
+                <span>{isEn ? 'Selected' : 'เลือก'}</span>
               </div>
             </div>
           </div>
         </div>
       )}
-
-    </footer>
+    </section>
   );
 };

@@ -15,6 +15,7 @@ import {
   TrendingUp,
   Search
 } from 'lucide-react';
+import { useTranslation } from '../i18n/i18nContext';
 
 interface CY3FrontElevationViewProps {
   items: InventoryItem[];
@@ -31,7 +32,9 @@ interface RowElevationConfig {
   rowCode: 'A' | 'B' | 'C' | 'D';
   locatorSign: string;
   name: string;
+  nameEn: string;
   description: string;
+  descriptionEn: string;
   totalBays: number;
   heightLevels: string[];
 }
@@ -41,7 +44,9 @@ const ELEVATION_ROWS: RowElevationConfig[] = [
     rowCode: 'A',
     locatorSign: 'DY3T-1.01',
     name: 'แถว A (DY3T-1.01) - ทิศเหนือติดทางเข้า (25 ช่อง)',
+    nameEn: 'Row A (DY3T-1.01) - North Entrance (25 Bays)',
     description: 'แร็ค 4 ชั้นด้านเหนือติดถนน Forklift Aisle หลัก (Bay 1-25)',
+    descriptionEn: '4-Level North Rack facing main Forklift Aisle (Bay 1-25)',
     totalBays: 25,
     heightLevels: ['L4 (+6.0m)', 'L3 (+4.2m)', 'L2 (+2.4m)', 'L1 (+0.6m)']
   },
@@ -49,7 +54,9 @@ const ELEVATION_ROWS: RowElevationConfig[] = [
     rowCode: 'B',
     locatorSign: 'DY3T-1.02',
     name: 'แถว B (DY3T-1.02) - กลางแถวเหนือ (23 ช่อง)',
+    nameEn: 'Row B (DY3T-1.02) - Center North (23 Bays)',
     description: 'แร็ค 4 ชั้นประกบหลังแถว C (Bay 1-23 ท้ายแถวเปิดโล่ง)',
+    descriptionEn: '4-Level Rack back-to-back with Row C (Bay 1-23)',
     totalBays: 23,
     heightLevels: ['L4 (+6.0m)', 'L3 (+4.2m)', 'L2 (+2.4m)', 'L1 (+0.6m)']
   },
@@ -57,7 +64,9 @@ const ELEVATION_ROWS: RowElevationConfig[] = [
     rowCode: 'C',
     locatorSign: 'DY3T-1.03',
     name: 'แถว C (DY3T-1.03) - กลางแถวใต้ (23 ช่อง)',
+    nameEn: 'Row C (DY3T-1.03) - Center South (23 Bays)',
     description: 'แร็ค 4 ชั้นประกบหลังแถว B (Bay 1-23 ท้ายแถวเปิดโล่ง)',
+    descriptionEn: '4-Level Rack back-to-back with Row B (Bay 1-23)',
     totalBays: 23,
     heightLevels: ['L4 (+6.0m)', 'L3 (+4.2m)', 'L2 (+2.4m)', 'L1 (+0.6m)']
   },
@@ -65,7 +74,9 @@ const ELEVATION_ROWS: RowElevationConfig[] = [
     rowCode: 'D',
     locatorSign: 'DY3T-1.04',
     name: 'แถว D (DY3T-1.04) - ทิศใต้ริมเต็นท์ (25 ช่อง)',
+    nameEn: 'Row D (DY3T-1.04) - South Canopy Edge (25 Bays)',
     description: 'แร็ค 4 ชั้นด้านใต้ติดผนังเต็นท์ CY3 (Bay 1-25)',
+    descriptionEn: '4-Level South Rack along CY3 canopy wall (Bay 1-25)',
     totalBays: 25,
     heightLevels: ['L4 (+6.0m)', 'L3 (+4.2m)', 'L2 (+2.4m)', 'L1 (+0.6m)']
   }
@@ -81,6 +92,8 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
   onSlotLeave,
   onOpenScanner
 }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
   const [activeRow, setActiveRow] = useState<'ALL' | 'A' | 'B' | 'C' | 'D'>('A');
 
   // Map key: `${rowCode}-${bayNum}-${level}`
@@ -137,9 +150,9 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
           </div>
           <div>
             <h3 className="font-black text-xs sm:text-sm text-white flex items-center gap-2">
-              <span>มุมมองหน้าตรง L1-L4 (Front Elevation)</span>
+              <span>{isEn ? 'Front Elevation View L1-L4' : 'มุมมองหน้าตรง L1-L4 (Front Elevation)'}</span>
               <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30 font-bold">
-                A/D 25 • B/C 23 เสา x 4 ชั้น
+                {isEn ? 'A/D 25 · B/C 23 Bays × 4 Levels' : 'A/D 25 • B/C 23 เสา x 4 ชั้น'}
               </span>
             </h3>
           </div>
@@ -148,7 +161,6 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
         {/* Row Switcher Tabs */}
         <div className="flex items-center bg-slate-900 p-0.5 rounded-lg border border-slate-800 gap-1">
           {(['A', 'B', 'C', 'D', 'ALL'] as const).map((r) => {
-            const config = ELEVATION_ROWS.find(row => row.rowCode === r);
             return (
               <button
                 key={r}
@@ -160,13 +172,13 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
                 }`}
               >
                 {r === 'ALL' ? (
-                  <span>ดูครบ 4 แถว</span>
+                  <span>{isEn ? 'All 4 Rows' : 'ดูครบ 4 แถว'}</span>
                 ) : (
                   <>
                     <span className="w-3.5 h-3.5 rounded bg-[#002060] text-white font-mono text-[9px] flex items-center justify-center font-black">
                       {r}
                     </span>
-                    <span>แถว {r}</span>
+                    <span>{isEn ? `Row ${r}` : `แถว ${r}`}</span>
                   </>
                 )}
               </button>
@@ -199,18 +211,19 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
                   </div>
                   <div>
                     <div className="font-black text-xs sm:text-sm text-white flex items-center gap-2">
-                      <span>{row.name}</span>
+                      <span>{isEn ? row.nameEn : row.name}</span>
                       <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-900/60 text-blue-200 border border-blue-700/50">
                         {row.locatorSign}
                       </span>
                     </div>
-                    <div className="text-[10.5px] text-slate-400">{row.description}</div>
+                    <div className="text-[10.5px] text-slate-400">{isEn ? row.descriptionEn : row.description}</div>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3 text-xs font-mono">
                   <span className="text-slate-400">
-                    จัดเก็บจริง: <strong className="text-emerald-400">{rowOccupied}</strong> / {rowMaxCapacity} พาเลท
+                    {isEn ? 'Stored: ' : 'จัดเก็บจริง: '}
+                    <strong className="text-emerald-400">{rowOccupied}</strong> / {rowMaxCapacity} {isEn ? 'Pallets' : 'พาเลท'}
                   </span>
                   <span className="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 font-bold border border-blue-500/30">
                     {Math.round((rowOccupied / rowMaxCapacity) * 100)}% Occupancy
@@ -232,7 +245,7 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
                             <div
                               key={bayNum}
                               className="text-center font-mono text-[9px] text-slate-600/60 py-0.5 rounded border border-dashed border-slate-800/60"
-                              title="พื้นที่โล่งท้ายแถว"
+                              title={isEn ? 'Open tail clearance' : 'พื้นที่โล่งท้ายแถว'}
                             >
                               —
                             </div>
@@ -298,7 +311,7 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
                                     row.locatorSign.toLowerCase().includes(activeSearch)
                                   );
 
-                                  const statusInfo = evaluateSlotStatus(item, isSearchMatch);
+                                  const statusInfo = evaluateSlotStatus(item, isSearchMatch, 14, 28, language);
 
                                   return (
                                     <button
@@ -325,7 +338,7 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
                                           : 'shadow-sm hover:ring-2 hover:ring-cyan-400 hover:border-cyan-400 hover:z-20 hover:scale-[1.02]'
                                       }`}
                                       title={`${palletLocator}: ${
-                                        hasItem ? `${item.modelHE} - ${item.partName} (${item.quantity} ชิ้น)` : 'ว่าง'
+                                        hasItem ? `${item.modelHE} - ${item.partName} (${item.quantity} ${isEn ? 'pcs' : 'ชิ้น'})` : (isEn ? 'Empty' : 'ว่าง')
                                       }`}
                                     >
                                       {hasItem ? (
@@ -393,32 +406,32 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
         <div className="flex items-center gap-4 flex-wrap text-[11px]">
           <div className="flex items-center gap-1.5">
             <div className="w-3.5 h-3.5 rounded border" style={{ backgroundColor: COLOR_TOKENS.EMPTY.bg, borderColor: COLOR_TOKENS.EMPTY.border }} />
-            <span className="text-slate-400">{COLOR_TOKENS.EMPTY.label}</span>
+            <span className="text-slate-400">{isEn ? COLOR_TOKENS.EMPTY.labelEn : COLOR_TOKENS.EMPTY.label}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3.5 h-3.5 rounded border" style={{ backgroundColor: COLOR_TOKENS.OCCUPIED.bg, borderColor: COLOR_TOKENS.OCCUPIED.border }} />
-            <span className="text-slate-200">{COLOR_TOKENS.OCCUPIED.label}</span>
+            <span className="text-slate-200">{isEn ? COLOR_TOKENS.OCCUPIED.labelEn : COLOR_TOKENS.OCCUPIED.label}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3.5 h-3.5 rounded border" style={{ backgroundColor: COLOR_TOKENS.AGING_WARNING.bg, borderColor: COLOR_TOKENS.AGING_WARNING.border }} />
-            <span className="text-amber-300">{COLOR_TOKENS.AGING_WARNING.label}</span>
+            <span className="text-amber-300">{isEn ? COLOR_TOKENS.AGING_WARNING.labelEn : COLOR_TOKENS.AGING_WARNING.label}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3.5 h-3.5 rounded border" style={{ backgroundColor: COLOR_TOKENS.URGENT.bg, borderColor: COLOR_TOKENS.URGENT.border }} />
-            <span className="text-orange-300">{COLOR_TOKENS.URGENT.label}</span>
+            <span className="text-orange-300">{isEn ? COLOR_TOKENS.URGENT.labelEn : COLOR_TOKENS.URGENT.label}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3.5 h-3.5 rounded border" style={{ backgroundColor: COLOR_TOKENS.OVERDUE_CRITICAL.bg, borderColor: COLOR_TOKENS.OVERDUE_CRITICAL.border }} />
-            <span className="text-rose-300">{COLOR_TOKENS.OVERDUE_CRITICAL.label}</span>
+            <span className="text-rose-300">{isEn ? COLOR_TOKENS.OVERDUE_CRITICAL.labelEn : COLOR_TOKENS.OVERDUE_CRITICAL.label}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3.5 h-3.5 rounded border-2" style={{ backgroundColor: COLOR_TOKENS.OCCUPIED.bg, borderColor: COLOR_TOKENS.SEARCH_MATCH.border }} />
-            <span className="text-emerald-300">{COLOR_TOKENS.SEARCH_MATCH.label}</span>
+            <span className="text-emerald-300">{isEn ? COLOR_TOKENS.SEARCH_MATCH.labelEn : COLOR_TOKENS.SEARCH_MATCH.label}</span>
           </div>
         </div>
 
         <div className="font-mono text-slate-400 text-[10.5px]">
-          คลิกช่องใดก็ได้เพื่อเปิดหน้าต่างตรวจสอบ 4 ชั้น (Unified Modal)
+          {isEn ? 'Click any slot to open 4-level inspector (Unified Modal)' : 'คลิกช่องใดก็ได้เพื่อเปิดหน้าต่างตรวจสอบ 4 ชั้น (Unified Modal)'}
         </div>
       </div>
     </div>

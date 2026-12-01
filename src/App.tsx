@@ -31,6 +31,7 @@ import { GlobalSearchZoneLookup } from './components/GlobalSearchZoneLookup';
 import { calculateVinylWrappingStatus, getBangkokDateString } from './utils/vinylWrappingRule';
 import { recalculateInventoryConsistency, validateSlotPlacement, getModelStdCapacity } from './utils/inventoryConsistency';
 import { resolveCanonicalCoordinate } from './utils/locatorUtils';
+import { LanguageToggle } from './components/common/LanguageToggle';
 import { Search, X } from 'lucide-react';
 
 const initialMasterData: MasterDataItem[] = INITIAL_MASTER_DATA;
@@ -49,8 +50,9 @@ const initialZoneCapacities: ZoneCapacityMaster[] = [
 ];
 
 export default function App() {
-  const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState<string>('a4_rack');
+  const { t, language, setLanguage } = useTranslation();
+  const isEn = language === 'en';
+  const [activeTab, setActiveTab] = useState<string>('campus_overview');
   const [showZoneTopSearch, setShowZoneTopSearch] = useState<boolean>(false);
   const isZoneTab = ['blueprint', 'dashboard', 'campus_overview', 'a4_floor', 'a4_rack', 'layout', 'flow_floor', 'tent_layout', 'cy3_layout'].includes(activeTab);
 
@@ -59,7 +61,6 @@ export default function App() {
     setShowZoneTopSearch(false);
   }, [activeTab]);
   const [activeStation, setActiveStation] = useState<string>('ALL');
-  const [language, setLanguage] = useState<string>('th');
   const [themeMode, setThemeMode] = useState<'light' | 'dark'>(() => {
     return 'dark';
   });
@@ -224,7 +225,10 @@ export default function App() {
 
   // Handler to clear all simulated stock and movement logs
   const handleClearAllData = () => {
-    if (window.confirm('คุณต้องการล้างข้อมูลสต็อกสินค้าและประวัติการเคลื่อนย้ายทั้งหมดเพื่อเตรียมพร้อมกรอกข้อมูลจริงใช่หรือไม่?')) {
+    if (window.confirm(isEn
+      ? 'Clear all stock and movement logs to prepare for live data entry?'
+      : 'ต้องการล้างข้อมูลสต็อกและประวัติเคลื่อนย้ายทั้งหมดเพื่อเตรียมกรอกข้อมูลจริงหรือไม่?'
+    )) {
       setItems([]);
       setLogs([]);
       setStats({
@@ -241,19 +245,22 @@ export default function App() {
       });
       localStorage.setItem('lge_wms_items', JSON.stringify([]));
       localStorage.setItem('lge_wms_logs', JSON.stringify([]));
-      alert('🧹 ล้างข้อมูลเรียบร้อยแล้ว! ระบบพร้อมสำหรับการสแกน/กรอกข้อมูลจริง');
+      alert(isEn ? 'All stock and log data cleared. Ready for live input.' : 'ล้างข้อมูลเรียบร้อยแล้ว ระบบพร้อมสำหรับข้อมูลจริง');
     }
   };
 
   // Handler to load sample simulation data
   const handleLoadSampleData = () => {
-    if (window.confirm('คุณต้องการโหลดข้อมูลจำลองตัวอย่าง (Sample Simulation Data) สำหรับทดสอบระบบใช่หรือไม่?')) {
+    if (window.confirm(isEn
+      ? 'Load sample simulation data for testing?'
+      : 'ต้องการโหลดข้อมูลจำลองตัวอย่างสำหรับทดสอบระบบหรือไม่?'
+    )) {
       setItems(SAMPLE_SIMULATION_ITEMS);
       setLogs(SAMPLE_SIMULATION_LOGS);
       setStats(SAMPLE_SIMULATION_STATS);
       localStorage.setItem('lge_wms_items', JSON.stringify(SAMPLE_SIMULATION_ITEMS));
       localStorage.setItem('lge_wms_logs', JSON.stringify(SAMPLE_SIMULATION_LOGS));
-      alert('🔄 โหลดข้อมูลจำลองตัวอย่างเรียบร้อยแล้ว!');
+      alert(isEn ? 'Sample simulation data loaded.' : 'โหลดข้อมูลจำลองเรียบร้อยแล้ว');
     }
   };
 
@@ -384,7 +391,7 @@ export default function App() {
      
      if (updatedItem.protectionMethod === 'VINYL_WRAPPING' && updatedItem.wrappingDate) {
         const todayStr = getBangkokDateString(new Date());
-        const vinylRes = calculateVinylWrappingStatus(updatedItem.wrappingDate, todayStr, updatedItem.wrappingCondition);
+        const vinylRes = calculateVinylWrappingStatus(updatedItem.wrappingDate, todayStr, updatedItem.wrappingCondition, language);
         finalAgingStatus = vinylRes.agingStatus;
         finalHoldStatus = vinylRes.holdStatus;
         finalHoldReason = vinylRes.holdReason;
@@ -584,9 +591,9 @@ export default function App() {
 
     // Validate slot placement to strictly reject mixing different models on the same pallet position
     if (type === 'IN') {
-      const placementVal = validateSlotPlacement(locatorCode, cleanPalletPos, modelHE, updatedItems, actualQty, masterData);
+      const placementVal = validateSlotPlacement(locatorCode, cleanPalletPos, modelHE, updatedItems, actualQty, masterData, language);
       if (!placementVal.allowed) {
-        alert(placementVal.reason || '⚠️ ไม่อนุญาตให้จัดเก็บปน Model ในพาเลทเดียวกัน');
+        alert(placementVal.reason || (isEn ? 'Mixed Part No. is not allowed on the same pallet' : 'ไม่อนุญาตให้จัดเก็บปน Part No. ในพาเลทเดียวกัน'));
         return;
       }
     }
@@ -600,7 +607,7 @@ export default function App() {
     
     if (type === 'IN' && protectionMethod === 'VINYL_WRAPPING') {
        const todayStr = getBangkokDateString(new Date());
-       const vinylRes = calculateVinylWrappingStatus(todayStr, todayStr, 'OK');
+       const vinylRes = calculateVinylWrappingStatus(todayStr, todayStr, 'OK', language);
        agingStatusVal = vinylRes.agingStatus;
        holdStatusVal = vinylRes.holdStatus;
        holdReasonVal = vinylRes.holdReason;
@@ -694,9 +701,9 @@ export default function App() {
       }
 
       // Validate target slot against mixed models
-      const transferPlacementVal = validateSlotPlacement(targetLocatorCode, 'P1', modelHE, updatedItems, actualQty, masterData);
+      const transferPlacementVal = validateSlotPlacement(targetLocatorCode, 'P1', modelHE, updatedItems, actualQty, masterData, language);
       if (!transferPlacementVal.allowed) {
-        alert(transferPlacementVal.reason || '⚠️ ไม่อนุญาตให้ย้ายสินค้าไปปน Model กับตำแหน่งปลายทาง');
+        alert(transferPlacementVal.reason || (isEn ? 'Mixed Part No. is not allowed at target Locator' : 'ไม่อนุญาตให้ย้ายไปปน Part No. ที่ Locator ปลายทาง'));
         return;
       }
 
@@ -739,7 +746,7 @@ export default function App() {
           agingDays: sourceItem?.agingDays || 0,
           agingStatus: sourceItem?.agingStatus || 'SAFE',
           priorityUse: false,
-          remark: `ย้ายจาก ${locatorCode} -> ${targetLocatorCode}`,
+          remark: isEn ? `Moved ${locatorCode} -> ${targetLocatorCode}` : `ย้ายจาก ${locatorCode} -> ${targetLocatorCode}`,
           protectionMethod: 'NOT_APPLICABLE'
         };
         updatedItems.push(transferredItem);
@@ -779,8 +786,8 @@ export default function App() {
       locatorCode: targetLocText,
       locatorGroup: 'DA4D-1',
       locatorDetail: type === 'TRANSFER' 
-        ? `ย้ายพิกัดจาก ${locatorCode} ไปยัง ${targetLocText}`
-        : `วางพื้น/Rack โรง 4 ชั้น ${level}`,
+        ? (isEn ? `Moved from ${locatorCode} to ${targetLocText}` : `ย้ายพิกัดจาก ${locatorCode} ไปยัง ${targetLocText}`)
+        : (isEn ? `Floor/Rack Level ${level}` : `วางพื้น/Rack ชั้น ${level}`),
       quantityCheck,
       actualQty,
       qtyGap,
@@ -789,7 +796,7 @@ export default function App() {
       scanStatus: 'DONE',
       issueDate: new Date().toISOString().slice(0, 10),
       createdOn: new Date().toISOString().replace('T', ' ').slice(0, 19),
-      remark: type === 'TRANSFER' ? `🔄 ย้ายตำแหน่ง [${locatorCode}] -> [${targetLocText}]` : remark,
+      remark: type === 'TRANSFER' ? `${isEn ? 'Transfer' : 'ย้ายตำแหน่ง'} [${locatorCode}] -> [${targetLocText}]` : remark,
     };
 
     setLogs([newLog, ...logs]);
@@ -832,7 +839,7 @@ export default function App() {
           level: newLevel as ShelfLevel,
           storageType: newStorageType,
           locatorCode: newLocatorCode,
-          remark: `ย้ายจาก ${oldLocator} -> ${newLocatorCode}`
+          remark: isEn ? `Moved ${oldLocator} -> ${newLocatorCode}` : `ย้ายจาก ${oldLocator} -> ${newLocatorCode}`
         };
       }
       return it;
@@ -849,7 +856,7 @@ export default function App() {
       modelHE: targetItem.modelHE,
       locatorCode: newLocatorCode,
       locatorGroup: 'DA4D-1',
-      locatorDetail: `ย้ายตำแหน่งจาก ${oldLocator} ไป ${newLocatorCode}`,
+      locatorDetail: isEn ? `Relocated ${oldLocator} -> ${newLocatorCode}` : `ย้ายตำแหน่งจาก ${oldLocator} ไป ${newLocatorCode}`,
       quantityCheck: targetItem.quantity,
       actualQty: targetItem.quantity,
       qtyGap: 0,
@@ -858,7 +865,7 @@ export default function App() {
       scanStatus: 'DONE',
       issueDate: new Date().toISOString().slice(0, 10),
       createdOn: new Date().toISOString().replace('T', ' ').slice(0, 19),
-      remark: `🔄 ย้ายพิกัดสินค้า [${oldLocator}] -> [${newLocatorCode}]`
+      remark: `${isEn ? 'Relocated' : 'ย้ายพิกัด'} [${oldLocator}] -> [${newLocatorCode}]`
     };
 
     setLogs([newLog, ...logs]);
@@ -943,44 +950,14 @@ export default function App() {
                 />
               </div>
 
-              <div className="flex items-center space-x-1.5 shrink-0">
-                <button
-                  onClick={() => {
-                    // Global export inventory to Excel
-                    const headers = ['Model HE', 'Tool Name', 'Quantity', 'Safety Stock', 'Locator Code', 'Zone', 'Bay', 'Level', 'Line', 'QR Code'];
-                    const rows = items.map((it) => [
-                      it.modelHE,
-                      `"${it.partName}"`,
-                      it.quantity,
-                      it.safetyStock ?? 300,
-                      it.locatorCode,
-                      it.zone,
-                      it.bayNumber,
-                      it.level,
-                      it.useLine,
-                      `"${it.qrCode}"`
-                    ]);
-                    const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-                    const encodedUri = encodeURI(csvContent);
-                    const link = document.createElement('a');
-                    link.setAttribute('href', encodedUri);
-                    link.setAttribute('download', `WMS_Inventory_Excel_${new Date().toISOString().slice(0, 10)}.csv`);
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-                  }}
-                  className="px-2.5 sm:px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow-xs flex items-center space-x-1 sm:space-x-1.5 transition-all active:scale-95 shrink-0 h-7 sm:h-7.5"
-                >
-                  <span className="sm:hidden">📊 CSV</span>
-                  <span className="hidden sm:inline">📊 {t('common.exportExcel')}</span>
-                </button>
-
+              <div className="flex items-center space-x-2 shrink-0">
+                <LanguageToggle size="xs" />
                 {/* Close Search Bar Button when opened on Zone Views */}
                 {isZoneTab && showZoneTopSearch && (
                   <button
                     onClick={() => setShowZoneTopSearch(false)}
-                    className="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white border border-slate-700 transition-colors"
-                    title="ซ่อนแถบค้นหา (กลับสู่โหมดเต็มผัง)"
+                    className="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white border border-slate-700 transition-colors cursor-pointer"
+                    title={isEn ? 'Hide search bar' : 'ซ่อนแถบค้นหา'}
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -1180,15 +1157,6 @@ export default function App() {
             </div>
           )}
         </main>
-
-        {/* Footer Info */}
-        <footer className="h-8 border-t border-slate-800 bg-slate-950 flex items-center justify-between px-4 text-[10px] text-slate-500 uppercase tracking-widest shrink-0 w-full">
-          <span className="font-bold text-slate-400">{t('common.copyright')}</span>
-          <span className="flex items-center gap-2 font-black text-slate-400">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            {t('common.serverStatusOnline')}
-          </span>
-        </footer>
       </div>
 
       {/* Quick QR Scanner Modal */}

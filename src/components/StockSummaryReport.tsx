@@ -30,6 +30,7 @@ import {
   Pie,
   Legend
 } from 'recharts';
+import { useTranslation } from '../i18n/i18nContext';
 
 interface StockSummaryReportProps {
   items: InventoryItem[];
@@ -40,6 +41,8 @@ type AnalysisViewMode = 'CATEGORY' | 'STATUS' | 'FACILITY';
 type MetricType = 'UNITS' | 'PALLETS';
 
 export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, onSelectFilter }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
   const [viewMode, setViewMode] = useState<AnalysisViewMode>('CATEGORY');
   const [metricType, setMetricType] = useState<MetricType>('UNITS');
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('ALL');
@@ -92,7 +95,7 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
     }> = {
       IN_HOUSE: {
         type: 'IN_HOUSE',
-        label: 'ชิ้นส่วนในบ้าน (In-House)',
+        label: isEn ? 'In-House Parts' : 'ชิ้นส่วนในบ้าน (In-House)',
         color: '#3b82f6', // Blue
         bgColor: 'bg-blue-500',
         units: 0,
@@ -104,7 +107,7 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
       },
       CSKD: {
         type: 'CSKD',
-        label: 'ชิ้นส่วนส่งออก (CSKD)',
+        label: isEn ? 'Export Parts (CSKD)' : 'ชิ้นส่วนส่งออก (CSKD)',
         color: '#10b981', // Emerald
         bgColor: 'bg-emerald-500',
         units: 0,
@@ -116,7 +119,7 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
       },
       DO: {
         type: 'DO',
-        label: 'สินค้าสำเร็จรูป (DO)',
+        label: isEn ? 'Finished Goods (DO)' : 'สินค้าสำเร็จรูป (DO)',
         color: '#8b5cf6', // Purple
         bgColor: 'bg-purple-500',
         units: 0,
@@ -128,7 +131,7 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
       },
       OTHER: {
         type: 'OTHER',
-        label: 'ทั่วไป / อื่นๆ (Other)',
+        label: isEn ? 'General / Other' : 'ทั่วไป / อื่นๆ (Other)',
         color: '#f59e0b', // Amber
         bgColor: 'bg-amber-500',
         units: 0,
@@ -179,14 +182,14 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
         bgColor: cat.bgColor
       };
     });
-  }, [items, metricType, overallSummary]);
+  }, [items, metricType, overallSummary, isEn]);
 
   // --- 3. Storage Status & Aging Breakdown ---
   const statusData = useMemo(() => {
     const statusMap = {
       NORMAL: {
         key: 'NORMAL',
-        label: 'ปกติ (0-21 วัน)',
+        label: isEn ? 'Normal (0-21d)' : 'ปกติ (0-21 วัน)',
         color: '#10b981', // Emerald
         bgColor: 'bg-emerald-50 text-emerald-700 border-emerald-200',
         count: 0,
@@ -195,7 +198,7 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
       },
       WARNING: {
         key: 'WARNING',
-        label: 'เฝ้าระวัง (22-24 วัน)',
+        label: isEn ? 'Aging (22-24d)' : 'เฝ้าระวัง (22-24 วัน)',
         color: '#eab308', // Yellow
         bgColor: 'bg-yellow-50 text-yellow-800 border-yellow-200',
         count: 0,
@@ -204,7 +207,7 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
       },
       URGENT: {
         key: 'URGENT',
-        label: 'ด่วนที่สุด (25-27 วัน)',
+        label: isEn ? 'Urgent (25-27d)' : 'เร่งด่วน (25-27 วัน)',
         color: '#f97316', // Orange
         bgColor: 'bg-orange-50 text-orange-800 border-orange-200',
         count: 0,
@@ -213,7 +216,7 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
       },
       EXPIRED: {
         key: 'EXPIRED',
-        label: 'เกินกำหนด (>28 วัน)',
+        label: isEn ? 'Overdue (>28d)' : 'เกินกำหนด (>28 วัน)',
         color: '#ef4444', // Red
         bgColor: 'bg-red-50 text-red-800 border-red-200',
         count: 0,
@@ -222,7 +225,7 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
       },
       HOLD: {
         key: 'HOLD',
-        label: 'ติดล็อก QC (Hold)',
+        label: isEn ? 'QC Hold' : 'ติดล็อก QC (Hold)',
         color: '#a855f7', // Purple
         bgColor: 'bg-purple-50 text-purple-800 border-purple-200',
         count: 0,
@@ -269,14 +272,14 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
         percentage: Number(percentage)
       };
     });
-  }, [items, metricType, overallSummary]);
+  }, [items, metricType, overallSummary, isEn]);
 
   // --- 4. Facility Zone Breakdown ---
   const facilityData = useMemo(() => {
     const zonesConfig = [
       {
         id: 'A4_RACK',
-        name: 'อาคาร A4 แร็คจัดเก็บสูง (Selective Rack)',
+        name: isEn ? 'Building A4 Selective Rack' : 'อาคาร A4 แร็คจัดเก็บสูง (Selective Rack)',
         code: 'A4-RACK',
         maxCapacityPallets: 680,
         color: '#2563eb', // Blue
@@ -284,7 +287,7 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
       },
       {
         id: 'A4_FLOOR',
-        name: 'อาคาร A4 พื้นที่วางพื้น (Floor Staging)',
+        name: isEn ? 'Building A4 Floor Staging' : 'อาคาร A4 พื้นที่วางพื้น (Floor Staging)',
         code: 'A4-FLOOR',
         maxCapacityPallets: 432,
         color: '#0891b2', // Cyan
@@ -292,7 +295,7 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
       },
       {
         id: 'A2_RAIL',
-        name: 'อาคาร A2 คลังรางเลื่อน (Flow Rail)',
+        name: isEn ? 'Building A2 Flow Rail' : 'อาคาร A2 คลังรางเลื่อน (Flow Rail)',
         code: 'A2-RAIL',
         maxCapacityPallets: 160,
         color: '#059669', // Emerald
@@ -300,7 +303,7 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
       },
       {
         id: 'A5_TENT',
-        name: 'อาคาร A5 ลานเต็นท์จัดเก็บ (Tent Staging)',
+        name: isEn ? 'Building A5 Canopy Tents' : 'อาคาร A5 ลานเต็นท์จัดเก็บ (Tent Staging)',
         code: 'A5-TENT',
         maxCapacityPallets: 784,
         color: '#d97706', // Amber
@@ -308,7 +311,7 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
       },
       {
         id: 'CY3_TENT',
-        name: 'โซน CY3 แร็คเต็นท์ (CY3 Rack)',
+        name: isEn ? 'CY3 Yard Rack (4-Tier)' : 'โซน CY3 แร็คเต็นท์ (CY3 Rack)',
         code: 'CY3-TENT',
         maxCapacityPallets: 400,
         color: '#7c3aed', // Purple
@@ -344,7 +347,7 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
         itemCount: zoneItems.length
       };
     });
-  }, [items]);
+  }, [items, isEn]);
 
   return (
     <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-sm space-y-4">
@@ -357,15 +360,16 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
           <div>
             <div className="flex items-center space-x-2">
               <h3 className="text-base font-bold text-slate-900">
-                รายงานสรุปปริมาณสินค้าคงคลัง (Stock Summary Report)
+                {isEn ? 'Stock Summary Report' : 'รายงานสรุปปริมาณสินค้าคงคลัง'}
               </h3>
               <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-bold rounded-full flex items-center space-x-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
                 <span>Real-time Sync</span>
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              สรุปปริมาณและสัดส่วนสินค้าคงคลังแยกตาม Category, สถานะจัดเก็บ และโซนคลังสินค้า
+              {isEn
+                ? 'Inventory distribution by Category, Storage Status, and Warehouse Zone'
+                : 'สรุปสัดส่วนสินค้าคงคลังแยกตาม Category, สถานะจัดเก็บ และโซนคลังสินค้า'}
             </p>
           </div>
         </div>
@@ -383,7 +387,7 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
               }`}
             >
               <Tag className="w-3.5 h-3.5" />
-              <span>ตาม Category</span>
+              <span>{isEn ? 'By Category' : 'ตาม Category'}</span>
             </button>
             <button
               onClick={() => setViewMode('STATUS')}
@@ -394,7 +398,7 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
               }`}
             >
               <Clock className="w-3.5 h-3.5" />
-              <span>ตาม Aging / สถานะ</span>
+              <span>{isEn ? 'By Aging / Status' : 'ตามเฝ้าระวัง / สถานะ'}</span>
             </button>
             <button
               onClick={() => setViewMode('FACILITY')}
@@ -405,7 +409,7 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
               }`}
             >
               <Warehouse className="w-3.5 h-3.5" />
-              <span>ตามโซนคลัง</span>
+              <span>{isEn ? 'By Zone' : 'ตามโซนคลัง'}</span>
             </button>
           </div>
 
@@ -419,7 +423,7 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              ชิ้น (Units)
+              {isEn ? 'Pieces (Units)' : 'ชิ้น (Units)'}
             </button>
             <button
               onClick={() => setMetricType('PALLETS')}
@@ -429,7 +433,7 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              พาเลท (Pallets)
+              {isEn ? 'Pallets' : 'พาเลท (Pallets)'}
             </button>
           </div>
         </div>
@@ -439,18 +443,18 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
         {/* Total Quantity */}
         <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5 flex flex-col justify-between">
-          <span className="text-[10px] font-bold text-slate-500 uppercase">สต็อกรวมสุทธิ</span>
+          <span className="text-[10px] font-bold text-slate-500 uppercase">{isEn ? 'Total Stock' : 'สต็อกรวมสุทธิ'}</span>
           <div className="mt-1 flex items-baseline justify-between">
             <span className="text-lg font-black text-slate-900">
               {overallSummary.totalUnits.toLocaleString()}
             </span>
-            <span className="text-[10px] font-bold text-slate-500">ชิ้น</span>
+            <span className="text-[10px] font-bold text-slate-500">{isEn ? 'pcs' : 'ชิ้น'}</span>
           </div>
         </div>
 
         {/* Total Pallets */}
         <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5 flex flex-col justify-between">
-          <span className="text-[10px] font-bold text-slate-500 uppercase">พาเลทจัดเก็บรวม</span>
+          <span className="text-[10px] font-bold text-slate-500 uppercase">{isEn ? 'Total Pallets' : 'พาเลทจัดเก็บรวม'}</span>
           <div className="mt-1 flex items-baseline justify-between">
             <span className="text-lg font-black text-blue-600">
               {overallSummary.totalPallets.toLocaleString()}
@@ -461,23 +465,23 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
 
         {/* Active Models */}
         <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5 flex flex-col justify-between">
-          <span className="text-[10px] font-bold text-slate-500 uppercase">จำนวนรุ่น/Model</span>
+          <span className="text-[10px] font-bold text-slate-500 uppercase">{isEn ? 'Active Models' : 'จำนวนรุ่น/Model'}</span>
           <div className="mt-1 flex items-baseline justify-between">
             <span className="text-lg font-black text-slate-900">
               {overallSummary.totalModels}
             </span>
-            <span className="text-[10px] font-bold text-slate-500">รุ่น</span>
+            <span className="text-[10px] font-bold text-slate-500">{isEn ? 'models' : 'รุ่น'}</span>
           </div>
         </div>
 
         {/* Occupied Locators */}
         <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5 flex flex-col justify-between">
-          <span className="text-[10px] font-bold text-slate-500 uppercase">ตำแหน่งที่ใช้งาน</span>
+          <span className="text-[10px] font-bold text-slate-500 uppercase">{isEn ? 'Occupied Slots' : 'ตำแหน่งที่ใช้งาน'}</span>
           <div className="mt-1 flex items-baseline justify-between">
             <span className="text-lg font-black text-indigo-600">
               {overallSummary.occupiedLocators}
             </span>
-            <span className="text-[10px] font-bold text-slate-500">ช่อง</span>
+            <span className="text-[10px] font-bold text-slate-500">{isEn ? 'slots' : 'ช่อง'}</span>
           </div>
         </div>
 
@@ -487,12 +491,12 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
             ? 'bg-purple-50 border-purple-200' 
             : 'bg-slate-50 border-slate-200'
         }`}>
-          <span className="text-[10px] font-bold text-purple-700 uppercase">ติดล็อก QC / Hold</span>
+          <span className="text-[10px] font-bold text-purple-700 uppercase">{isEn ? 'QC Hold' : 'ติดล็อก QC / Hold'}</span>
           <div className="mt-1 flex items-baseline justify-between">
             <span className="text-lg font-black text-purple-800">
               {overallSummary.holdCount}
             </span>
-            <span className="text-[10px] font-bold text-purple-600">รายการ</span>
+            <span className="text-[10px] font-bold text-purple-600">{isEn ? 'items' : 'รายการ'}</span>
           </div>
         </div>
 
@@ -502,12 +506,12 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
             ? 'bg-amber-50 border-amber-200' 
             : 'bg-slate-50 border-slate-200'
         }`}>
-          <span className="text-[10px] font-bold text-amber-700 uppercase">เตือน Aging</span>
+          <span className="text-[10px] font-bold text-amber-700 uppercase">{isEn ? 'Aging Alert' : 'เตือนเฝ้าระวัง'}</span>
           <div className="mt-1 flex items-baseline justify-between">
             <span className="text-lg font-black text-amber-800">
               {overallSummary.agingAlertCount}
             </span>
-            <span className="text-[10px] font-bold text-amber-600">รายการ</span>
+            <span className="text-[10px] font-bold text-amber-600">{isEn ? 'items' : 'รายการ'}</span>
           </div>
         </div>
       </div>
@@ -522,10 +526,14 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-bold text-slate-800 flex items-center space-x-1.5">
                 <BarChart2 className="w-4 h-4 text-blue-600" />
-                <span>แผนภูมิเปรียบเทียบตาม Category ({metricType === 'UNITS' ? 'ชิ้น' : 'พาเลท'})</span>
+                <span>
+                  {isEn
+                    ? `Category Comparison (${metricType === 'UNITS' ? 'Pcs' : 'Pallets'})`
+                    : `แผนภูมิเปรียบเทียบตาม Category (${metricType === 'UNITS' ? 'ชิ้น' : 'พาเลท'})`}
+                </span>
               </span>
               <span className="text-[11px] font-medium text-slate-500">
-                รวม 100% สต็อก
+                {isEn ? '100% of Stock' : 'รวม 100% สต็อก'}
               </span>
             </div>
 
@@ -553,8 +561,8 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
                       fontSize: '11px'
                     }}
                     formatter={(val: any, name: any, props: any) => [
-                      `${Number(val).toLocaleString()} ${metricType === 'UNITS' ? 'ชิ้น' : 'พาเลท'} (${props.payload.percentage}%)`,
-                      'ปริมาณคงคลัง'
+                      `${Number(val).toLocaleString()} ${metricType === 'UNITS' ? (isEn ? 'pcs' : 'ชิ้น') : (isEn ? 'pallets' : 'พาเลท')} (${props.payload.percentage}%)`,
+                      isEn ? 'Stock Qty' : 'ปริมาณคงคลัง'
                     ]}
                   />
                   <Bar dataKey="value" radius={[6, 6, 0, 0]}>
@@ -579,7 +587,7 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
           {/* Detailed Table (5 Cols) */}
           <div className="lg:col-span-5 space-y-3">
             <span className="text-xs font-bold text-slate-800 block mb-1">
-              สัดส่วนและสถานะราย Category
+              {isEn ? 'Share & Status by Category' : 'สัดส่วนและสถานะราย Category'}
             </span>
 
             <div className="space-y-2.5">
@@ -608,15 +616,15 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
 
                   <div className="grid grid-cols-3 gap-2 mt-2.5 pt-2 border-t border-slate-200 text-[11px]">
                     <div>
-                      <span className="text-slate-500 block text-[10px]">ปริมาณสุทธิ</span>
-                      <strong className="text-slate-800">{cat.units.toLocaleString()} ชิ้น</strong>
+                      <span className="text-slate-500 block text-[10px]">{isEn ? 'Net Qty' : 'ปริมาณสุทธิ'}</span>
+                      <strong className="text-slate-800">{cat.units.toLocaleString()} {isEn ? 'pcs' : 'ชิ้น'}</strong>
                     </div>
                     <div>
-                      <span className="text-slate-500 block text-[10px]">จำนวนพาเลท</span>
+                      <span className="text-slate-500 block text-[10px]">{isEn ? 'Pallets' : 'จำนวนพาเลท'}</span>
                       <strong className="text-slate-800">{cat.pallets} Pallets</strong>
                     </div>
                     <div>
-                      <span className="text-slate-500 block text-[10px]">จำนวนรุ่น</span>
+                      <span className="text-slate-500 block text-[10px]">{isEn ? 'Models' : 'จำนวนรุ่น'}</span>
                       <strong className="text-slate-800">{cat.modelCount} Models</strong>
                     </div>
                   </div>
@@ -634,7 +642,7 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
           <div className="lg:col-span-5 bg-slate-50/70 border border-slate-200 rounded-xl p-4 flex flex-col justify-between items-center text-center">
             <span className="text-xs font-bold text-slate-800 mb-1 w-full text-left flex items-center space-x-1.5">
               <Clock className="w-4 h-4 text-blue-600" />
-              <span>สัดส่วนตามสถานะ Aging & QC Hold</span>
+              <span>{isEn ? 'Aging & QC Hold Breakdown' : 'สัดส่วนตามสถานะเฝ้าระวัง & QC Hold'}</span>
             </span>
 
             <div className="h-56 w-full my-auto">
@@ -662,7 +670,7 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
                       fontSize: '11px'
                     }}
                     formatter={(val: any, name: any, props: any) => [
-                      `${Number(val).toLocaleString()} ${metricType === 'UNITS' ? 'ชิ้น' : 'พาเลท'} (${props.payload.percentage}%)`,
+                      `${Number(val).toLocaleString()} ${metricType === 'UNITS' ? (isEn ? 'pcs' : 'ชิ้น') : (isEn ? 'pallets' : 'พาเลท')} (${props.payload.percentage}%)`,
                       props.payload.label
                     ]}
                   />
@@ -671,16 +679,16 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
             </div>
 
             <div className="text-[11px] text-slate-500 font-medium pt-2 border-t border-slate-200 w-full flex items-center justify-around">
-              <span>🟢 ปกติ: {statusData.find(s=>s.key==='NORMAL')?.percentage}%</span>
-              <span>🟡 เฝ้าระวัง: {statusData.find(s=>s.key==='WARNING')?.percentage}%</span>
-              <span>🔴 เกินกำหนด: {statusData.find(s=>s.key==='EXPIRED')?.percentage}%</span>
+              <span>🟢 {isEn ? 'Normal' : 'ปกติ'}: {statusData.find(s=>s.key==='NORMAL')?.percentage}%</span>
+              <span>🟡 {isEn ? 'Aging' : 'เฝ้าระวัง'}: {statusData.find(s=>s.key==='WARNING')?.percentage}%</span>
+              <span>🔴 {isEn ? 'Overdue' : 'เกินกำหนด'}: {statusData.find(s=>s.key==='EXPIRED')?.percentage}%</span>
             </div>
           </div>
 
           {/* Status Breakdown List (7 Cols) */}
           <div className="lg:col-span-7 space-y-2.5">
             <span className="text-xs font-bold text-slate-800 block mb-1">
-              รายละเอียดและคำแนะนำจัดการตามสถานะ
+              {isEn ? 'Status Breakdown & Action Guide' : 'รายละเอียดและคำแนะนำจัดการตามสถานะ'}
             </span>
 
             {statusData.map((st) => (
@@ -698,20 +706,22 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
                       {st.label}
                     </span>
                     <span className="text-[11px] text-slate-500">
-                      จำนวน {st.count} รายการ ({st.percentage}% ของสต็อกทั้งหมด)
+                      {isEn
+                        ? `${st.count} items (${st.percentage}% of total stock)`
+                        : `จำนวน ${st.count} รายการ (${st.percentage}% ของสต็อกทั้งหมด)`}
                     </span>
                   </div>
                 </div>
 
                 <div className="flex items-center space-x-4 border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-200 text-right">
                   <div>
-                    <span className="text-[10px] text-slate-500 block font-medium">ปริมาณ</span>
+                    <span className="text-[10px] text-slate-500 block font-medium">{isEn ? 'Qty' : 'ปริมาณ'}</span>
                     <span className="text-xs font-black text-slate-800">
-                      {st.units.toLocaleString()} ชิ้น
+                      {st.units.toLocaleString()} {isEn ? 'pcs' : 'ชิ้น'}
                     </span>
                   </div>
                   <div className="min-w-[60px]">
-                    <span className="text-[10px] text-slate-500 block font-medium">พาเลท</span>
+                    <span className="text-[10px] text-slate-500 block font-medium">{isEn ? 'Pallets' : 'พาเลท'}</span>
                     <span className="text-xs font-black text-blue-600">
                       {st.pallets} P
                     </span>
@@ -727,7 +737,7 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
       {viewMode === 'FACILITY' && (
         <div className="space-y-3 pt-1">
           <span className="text-xs font-bold text-slate-800 block">
-            การกระจายตัวของสต็อกสินค้าแยกตามพื้นที่คลังสินค้า (Facility Location)
+            {isEn ? 'Stock Distribution by Facility Location' : 'การกระจายตัวของสต็อกแยกตามพื้นที่คลังสินค้า'}
           </span>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -742,7 +752,7 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
                       {fac.name}
                     </span>
                     <span className="text-[10px] font-bold text-slate-500">
-                      รหัส: {fac.code}
+                      {isEn ? 'Code:' : 'รหัส:'} {fac.code}
                     </span>
                   </div>
                   <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
@@ -750,14 +760,14 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
                       ? 'bg-amber-100 text-amber-800 border border-amber-200' 
                       : 'bg-blue-100 text-blue-800 border border-blue-200'
                   }`}>
-                    ใช้งาน {fac.utilizationPercent}%
+                    {isEn ? `Used ${fac.utilizationPercent}%` : `ใช้งาน ${fac.utilizationPercent}%`}
                   </span>
                 </div>
 
                 {/* Capacity utilization bar */}
                 <div className="space-y-1">
                   <div className="flex justify-between text-[10px] font-bold text-slate-600">
-                    <span>ความจุพาเลท ({fac.pallets} / {fac.maxCapacityPallets} P)</span>
+                    <span>{isEn ? `Pallet Capacity (${fac.pallets} / ${fac.maxCapacityPallets} P)` : `ความจุพาเลท (${fac.pallets} / ${fac.maxCapacityPallets} P)`}</span>
                     <span>{fac.utilizationPercent}%</span>
                   </div>
                   <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
@@ -773,13 +783,13 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
 
                 <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200 text-[11px]">
                   <div>
-                    <span className="text-slate-500 block text-[10px]">ยอดชิ้นส่วนคงเหลือ</span>
-                    <strong className="text-slate-800">{fac.units.toLocaleString()} ชิ้น</strong>
+                    <span className="text-slate-500 block text-[10px]">{isEn ? 'Remaining Qty' : 'ยอดชิ้นส่วนคงเหลือ'}</span>
+                    <strong className="text-slate-800">{fac.units.toLocaleString()} {isEn ? 'pcs' : 'ชิ้น'}</strong>
                   </div>
                   <div>
-                    <span className="text-slate-500 block text-[10px]">เตือน Aging ในโซน</span>
+                    <span className="text-slate-500 block text-[10px]">{isEn ? 'Zone Aging Alert' : 'เตือนเฝ้าระวังในโซน'}</span>
                     <strong className={fac.agingCount > 0 ? 'text-amber-700 font-bold' : 'text-slate-700'}>
-                      {fac.agingCount} รายการ
+                      {fac.agingCount} {isEn ? 'items' : 'รายการ'}
                     </strong>
                   </div>
                 </div>
@@ -794,7 +804,9 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
         <div className="flex items-center space-x-2 text-slate-600">
           <Info className="w-4 h-4 text-blue-600 shrink-0" />
           <span>
-            💡 สามารถกดสลับมุมมองหรือคลิกตรวจสอบรายละเอียดเพิ่มเติมในเมนู <strong>สต็อกสินค้า</strong> หรือ <strong>อายุจัดเก็บ (FIFO)</strong> ได้ทันที
+            {isEn
+              ? <>Switch views above or open <strong>Inventory</strong> / <strong>FIFO Aging</strong> tabs for item details.</>
+              : <>สามารถสลับมุมมองหรือตรวจสอบรายละเอียดเพิ่มเติมในเมนู <strong>สต็อกสินค้า</strong> หรือ <strong>FIFO</strong> ได้ทันที</>}
           </span>
         </div>
 
@@ -803,7 +815,7 @@ export const StockSummaryReport: React.FC<StockSummaryReportProps> = ({ items, o
             onClick={() => onSelectFilter('inventory')}
             className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-lg shadow-2xs flex items-center space-x-1 transition-all shrink-0 self-end sm:self-auto"
           >
-            <span>ตรวจสอบสต็อกทั้งหมด</span>
+            <span>{isEn ? 'View All Stock' : 'ตรวจสอบสต็อกทั้งหมด'}</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
         )}

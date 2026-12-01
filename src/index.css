@@ -284,6 +284,108 @@ input::placeholder, textarea::placeholder {
   color: #64748b !important;
 }
 
+/* =======================================================
+   SCOPED DARK SMOKED GLASS HUD SYSTEM (MASTER OVERVIEW)
+   ======================================================= */
+.hud-smoked-glass {
+  background:
+    radial-gradient(110% 140% at 15% 0%, rgba(56, 189, 248, 0.07) 0%, transparent 55%),
+    radial-gradient(90% 120% at 85% 0%, rgba(14, 165, 233, 0.05) 0%, transparent 50%),
+    linear-gradient(180deg, rgba(11, 17, 29, 0.90) 0%, rgba(7, 11, 19, 0.95) 100%);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 -10px 36px rgba(2, 6, 23, 0.48);
+}
+
+.hud-glass-topbar {
+  background:
+    radial-gradient(70% 160% at 50% 0%, rgba(56, 189, 248, 0.07) 0%, transparent 65%),
+    linear-gradient(180deg, rgba(10, 16, 28, 0.92) 0%, rgba(7, 11, 19, 0.95) 100%);
+  backdrop-filter: blur(20px) saturate(130%);
+  -webkit-backdrop-filter: blur(20px) saturate(130%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.05), 0 6px 24px rgba(2, 6, 23, 0.35);
+}
+
+.hud-glass-strip {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0.015) 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.hud-glass-card {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.018) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.hud-glass-pill {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.hud-glass-pill:hover {
+  background: rgba(255, 255, 255, 0.085);
+  border-color: rgba(125, 211, 252, 0.38);
+}
+
+.hud-sidebar-glass {
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(56, 189, 248, 0.08) 0%, transparent 55%),
+    radial-gradient(100% 80% at 0% 100%, rgba(14, 165, 233, 0.05) 0%, transparent 50%),
+    linear-gradient(180deg, rgba(11, 17, 29, 0.94) 0%, rgba(7, 11, 19, 0.97) 100%);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.06), 8px 0 32px rgba(2, 6, 23, 0.45);
+}
+
+.hud-glass-select {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: #f8fafc !important;
+}
+
+.hud-glass-table th {
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: #e0f2fe !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+  font-size: 0.9375rem !important;
+  font-weight: 700 !important;
+  text-transform: none !important;
+  letter-spacing: 0.01em !important;
+  white-space: nowrap !important;
+}
+
+.hud-glass-table tbody tr {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+  transition: background-color 150ms ease;
+}
+
+.hud-glass-table tbody tr:last-child {
+  border-bottom: none !important;
+}
+
+.hud-glass-table tbody tr:hover {
+  background: rgba(56, 189, 248, 0.11) !important;
+}
+
+.hud-glass-table tfoot tr {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.12) 0%, rgba(14, 165, 233, 0.06) 100%) !important;
+  border-top: 1px solid rgba(56, 189, 248, 0.36) !important;
+  border-bottom: none !important;
+  transition: background-color 150ms ease;
+}
+
+.hud-glass-table tfoot tr:hover {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.18) 0%, rgba(14, 165, 233, 0.10) 100%) !important;
+}
+
 /* Print Styles - LANDSCAPE ONLY for A4 and A3 */
 @media print {
   @page {

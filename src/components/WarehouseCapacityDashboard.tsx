@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { InventoryItem } from '../types';
+import { useTranslation } from '../i18n/i18nContext';
 import { 
   Building2, 
   Layers, 
@@ -46,6 +47,8 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
   onNavigateToZone,
   onNavigateToBuilding
 }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
   const [selectedBuildingFilter, setSelectedBuildingFilter] = useState<'ALL' | 'A4' | 'A2' | 'A5'>('ALL');
   const [showOvercapacityOnly, setShowOvercapacityOnly] = useState<boolean>(false);
 
@@ -59,11 +62,11 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
     // --- A2 BUILDING ---
     {
       id: 'ZONE_A2_FLOW_RAIL',
-      name: 'DA2D-1 (รางเลื่อน 13 ราง R1-R13)',
+      name: isEn ? 'DA2D-1 (13 Flow Rails R1-R13)' : 'DA2D-1 (รางเลื่อน 13 ราง R1-R13)',
       building: 'A2',
-      buildingName: 'อาคาร A2 (Flow Rail)',
+      buildingName: isEn ? 'Building A2 (Flow Rail)' : 'อาคาร A2 (Flow Rail)',
       type: 'FLOW_RAIL',
-      typeLabel: 'รางเลื่อน (Flow Rail)',
+      typeLabel: isEn ? 'Flow Rail' : 'รางเลื่อน',
       capacityPallets: 104,
       occupiedPallets: items.filter(it => 
         it.zone.startsWith('R') || 
@@ -86,18 +89,18 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
         (it.agingDays > 30 || it.agingStatus === 'WARNING' || it.agingStatus === 'OVERDUE')
       ).length,
       targetNavigation: 'A2_RAIL',
-      description: '13 ราง x 8 ตำแหน่งพาเลท จัดส่งตรงเข้าสู่ไลน์ประกอบ HE (104P)'
+      description: isEn ? '13 Rails x 8 Pallet Slots feeding Model HE Assembly Line (104P)' : '13 ราง x 8 ตำแหน่งพาเลท ส่งตรงไลน์ประกอบ Model HE (104P)'
     },
 
     // --- A4 BUILDING ---
     {
       id: 'ZONE_A4_RACK_DA4D2',
-      name: 'DA4D-2 (แร็คสูง B-F 12 Bays)',
+      name: isEn ? 'DA4D-2 (High Rack B-F, 12 Bays)' : 'DA4D-2 (แร็คสูง B-F 12 Bays)',
       building: 'A4',
-      buildingName: 'อาคาร A4 (Rack & Floor)',
+      buildingName: isEn ? 'Building A4 (Rack & Floor)' : 'อาคาร A4 (แร็ค & พื้น)',
       type: 'RACK',
-      typeLabel: 'ชั้นวางสูง (High Rack)',
-      capacityPallets: 480, // 5 racks x 12 bays x 4 levels - 240 double counted = 480
+      typeLabel: isEn ? 'High Rack' : 'แร็คสูง',
+      capacityPallets: 480,
       occupiedPallets: items.filter(it => 
         purpleZones.includes(it.zone) || 
         it.locatorCode.startsWith('DA4D-2.') || 
@@ -117,16 +120,16 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
         (it.agingDays > 30 || it.agingStatus === 'WARNING' || it.agingStatus === 'OVERDUE')
       ).length,
       targetNavigation: 'A4_RACK',
-      description: 'แร็คโซนสีม่วง 5 แถว (B, C, D, E, F) แถวละ 12 เบย์ สูง 4 ชั้น'
+      description: isEn ? 'Purple Zone: 5 Rows (B-F) x 12 Bays x 4 Levels' : 'โซนม่วง 5 แถว (B-F) แถวละ 12 เบย์ สูง 4 ชั้น'
     },
     {
       id: 'ZONE_A4_RACK_DA4D3',
-      name: 'DA4D-3 (แร็คสูง G-K 5 Bays)',
+      name: isEn ? 'DA4D-3 (High Rack G-K, 5 Bays)' : 'DA4D-3 (แร็คสูง G-K 5 Bays)',
       building: 'A4',
-      buildingName: 'อาคาร A4 (Rack & Floor)',
+      buildingName: isEn ? 'Building A4 (Rack & Floor)' : 'อาคาร A4 (แร็ค & พื้น)',
       type: 'RACK',
-      typeLabel: 'ชั้นวางสูง (High Rack)',
-      capacityPallets: 200, // 5 racks x 5 bays x 4 levels = 200
+      typeLabel: isEn ? 'High Rack' : 'แร็คสูง',
+      capacityPallets: 200,
       occupiedPallets: items.filter(it => 
         orangeZones.includes(it.zone) || 
         it.locatorCode.startsWith('DA4D-3.') || 
@@ -146,15 +149,15 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
         (it.agingDays > 30 || it.agingStatus === 'WARNING' || it.agingStatus === 'OVERDUE')
       ).length,
       targetNavigation: 'A4_RACK',
-      description: 'แร็คโซนสีส้ม 5 แถว (G, H, I, J, K) แถวละ 5 เบย์ สูง 4 ชั้น'
+      description: isEn ? 'Orange Zone: 5 Rows (G-K) x 5 Bays x 4 Levels' : 'โซนส้ม 5 แถว (G-K) แถวละ 5 เบย์ สูง 4 ชั้น'
     },
     {
       id: 'ZONE_A4_FLOOR_DA4D1',
-      name: 'DA4D-1 (ลานวางพื้น X1-X8)',
+      name: isEn ? 'DA4D-1 (Floor Staging X1-X8)' : 'DA4D-1 (ลานวางพื้น X1-X8)',
       building: 'A4',
-      buildingName: 'อาคาร A4 (Rack & Floor)',
+      buildingName: isEn ? 'Building A4 (Rack & Floor)' : 'อาคาร A4 (แร็ค & พื้น)',
       type: 'FLOOR_STAGING',
-      typeLabel: 'วางพื้น (Floor Staging)',
+      typeLabel: isEn ? 'Floor Staging' : 'วางพื้น',
       capacityPallets: 432,
       occupiedPallets: items.filter(it => 
         floorXGroups.includes(it.zone) || 
@@ -177,18 +180,18 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
         (it.agingDays > 30 || it.agingStatus === 'WARNING' || it.agingStatus === 'OVERDUE')
       ).length,
       targetNavigation: 'A4_FLOOR',
-      description: 'ลานพื้นสีเหลือง 8 กลุ่ม (X1-X4: 168P, X5-X7: 216P, X8: 48P)'
+      description: isEn ? 'Yellow Floor Staging: 8 Groups (X1-X4: 168P, X5-X7: 216P, X8: 48P)' : 'ลานพื้น 8 กลุ่ม (X1-X4: 168P, X5-X7: 216P, X8: 48P)'
     },
 
     // --- A5 TENT FACILITY (4 Tents) ---
     {
       id: 'ZONE_A5_TENT_1',
-      name: 'DA5T-1 (เต็นท์ A5 Tent No. 1)',
+      name: isEn ? 'DA5T-1 (A5 Tent No. 1)' : 'DA5T-1 (เต็นท์ A5 Tent 1)',
       building: 'A5',
-      buildingName: 'ลานเต็นท์ A5 (Tent 1-4)',
+      buildingName: isEn ? 'A5 Canopy Tents (1-4)' : 'ลานเต็นท์ A5 (1-4)',
       type: 'TENT',
-      typeLabel: 'เต็นท์ภายนอก (Outdoor Tent)',
-      capacityPallets: 196, // 7 groups x 28 slots
+      typeLabel: isEn ? 'Outdoor Tent' : 'เต็นท์ภายนอก',
+      capacityPallets: 196,
       occupiedPallets: items.filter(it => it.locatorCode.includes('DA5T-1') || (it.zone === 'T1')).length,
       occupancyRate: 0,
       overcapacityThreshold: 90,
@@ -197,15 +200,15 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
       totalQtyUnits: items.filter(it => it.locatorCode.includes('DA5T-1') || (it.zone === 'T1')).reduce((acc, it) => acc + it.quantity, 0),
       agingCount: items.filter(it => (it.locatorCode.includes('DA5T-1') || it.zone === 'T1') && (it.agingDays > 30 || it.agingStatus === 'WARNING' || it.agingStatus === 'OVERDUE')).length,
       targetNavigation: 'A5_TENT',
-      description: 'เต็นท์ 1: 7 กลุ่มคอลัมน์ (01-07) คอลัมน์ละ 28 ช่องพาเลท'
+      description: isEn ? 'Tent 1: 7 Columns (01-07) x 28 Pallets' : 'เต็นท์ 1: 7 กลุ่มคอลัมน์ (01-07) คอลัมน์ละ 28 พาเลท'
     },
     {
       id: 'ZONE_A5_TENT_2',
-      name: 'DA5T-2 (เต็นท์ A5 Tent No. 2)',
+      name: isEn ? 'DA5T-2 (A5 Tent No. 2)' : 'DA5T-2 (เต็นท์ A5 Tent 2)',
       building: 'A5',
-      buildingName: 'ลานเต็นท์ A5 (Tent 1-4)',
+      buildingName: isEn ? 'A5 Canopy Tents (1-4)' : 'ลานเต็นท์ A5 (1-4)',
       type: 'TENT',
-      typeLabel: 'เต็นท์ภายนอก (Outdoor Tent)',
+      typeLabel: isEn ? 'Outdoor Tent' : 'เต็นท์ภายนอก',
       capacityPallets: 196,
       occupiedPallets: items.filter(it => it.locatorCode.includes('DA5T-2') || (it.zone === 'T2')).length,
       occupancyRate: 0,
@@ -215,15 +218,15 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
       totalQtyUnits: items.filter(it => it.locatorCode.includes('DA5T-2') || (it.zone === 'T2')).reduce((acc, it) => acc + it.quantity, 0),
       agingCount: items.filter(it => (it.locatorCode.includes('DA5T-2') || it.zone === 'T2') && (it.agingDays > 30 || it.agingStatus === 'WARNING' || it.agingStatus === 'OVERDUE')).length,
       targetNavigation: 'A5_TENT',
-      description: 'เต็นท์ 2: 7 กลุ่มคอลัมน์ (01-07) คอลัมน์ละ 28 ช่องพาเลท'
+      description: isEn ? 'Tent 2: 7 Columns (01-07) x 28 Pallets' : 'เต็นท์ 2: 7 กลุ่มคอลัมน์ (01-07) คอลัมน์ละ 28 พาเลท'
     },
     {
       id: 'ZONE_A5_TENT_3',
-      name: 'DA5T-3 (เต็นท์ A5 Tent No. 3)',
+      name: isEn ? 'DA5T-3 (A5 Tent No. 3)' : 'DA5T-3 (เต็นท์ A5 Tent 3)',
       building: 'A5',
-      buildingName: 'ลานเต็นท์ A5 (Tent 1-4)',
+      buildingName: isEn ? 'A5 Canopy Tents (1-4)' : 'ลานเต็นท์ A5 (1-4)',
       type: 'TENT',
-      typeLabel: 'เต็นท์ภายนอก (Outdoor Tent)',
+      typeLabel: isEn ? 'Outdoor Tent' : 'เต็นท์ภายนอก',
       capacityPallets: 196,
       occupiedPallets: items.filter(it => it.locatorCode.includes('DA5T-3') || (it.zone === 'T3')).length,
       occupancyRate: 0,
@@ -233,15 +236,15 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
       totalQtyUnits: items.filter(it => it.locatorCode.includes('DA5T-3') || (it.zone === 'T3')).reduce((acc, it) => acc + it.quantity, 0),
       agingCount: items.filter(it => (it.locatorCode.includes('DA5T-3') || it.zone === 'T3') && (it.agingDays > 30 || it.agingStatus === 'WARNING' || it.agingStatus === 'OVERDUE')).length,
       targetNavigation: 'A5_TENT',
-      description: 'เต็นท์ 3: 7 กลุ่มคอลัมน์ (01-07) คอลัมน์ละ 28 ช่องพาเลท'
+      description: isEn ? 'Tent 3: 7 Columns (01-07) x 28 Pallets' : 'เต็นท์ 3: 7 กลุ่มคอลัมน์ (01-07) คอลัมน์ละ 28 พาเลท'
     },
     {
       id: 'ZONE_A5_TENT_4',
-      name: 'DA5T-4 (เต็นท์ A5 Tent No. 4 & Rack A)',
+      name: isEn ? 'DA5T-4 (A5 Tent No. 4 & Rack A)' : 'DA5T-4 (เต็นท์ A5 Tent 4 & Rack A)',
       building: 'A5',
-      buildingName: 'ลานเต็นท์ A5 (Tent 1-4)',
+      buildingName: isEn ? 'A5 Canopy Tents (1-4)' : 'ลานเต็นท์ A5 (1-4)',
       type: 'TENT',
-      typeLabel: 'เต็นท์ภายนอก (Outdoor Tent)',
+      typeLabel: isEn ? 'Outdoor Tent' : 'เต็นท์ภายนอก',
       capacityPallets: 196,
       occupiedPallets: items.filter(it => it.locatorCode.includes('DA5T-4') || (it.zone === 'T4')).length,
       occupancyRate: 0,
@@ -251,7 +254,7 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
       totalQtyUnits: items.filter(it => it.locatorCode.includes('DA5T-4') || (it.zone === 'T4')).reduce((acc, it) => acc + it.quantity, 0),
       agingCount: items.filter(it => (it.locatorCode.includes('DA5T-4') || it.zone === 'T4') && (it.agingDays > 30 || it.agingStatus === 'WARNING' || it.agingStatus === 'OVERDUE')).length,
       targetNavigation: 'A5_TENT',
-      description: 'เต็นท์ 4: 7 กลุ่มคอลัมน์ (01-07) พร้อมพื้นที่ Rack A'
+      description: isEn ? 'Tent 4: 7 Columns (01-07) + Rack A Zone' : 'เต็นท์ 4: 7 กลุ่มคอลัมน์ (01-07) พร้อม Rack A'
     }
   ];
 
@@ -304,10 +307,12 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
             </div>
             <div>
               <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight flex items-center space-x-2">
-                <span>แดชบอร์ดความจุคลังสินค้า (Warehouse Capacity Dashboard)</span>
+                <span>{isEn ? 'Warehouse Capacity Dashboard' : 'แดชบอร์ดความจุคลังสินค้า'}</span>
               </h2>
               <p className="text-xs text-slate-500">
-                สรุปสถานะการใช้พื้นที่แบบ Real-time แยกตามโซน (A2, A4, A5) พร้อมระบบแจ้งเตือนโซนพื้นที่วิกฤต (Overcapacity Alert)
+                {isEn
+                  ? 'Real-time space utilization by zone (A2, A4, A5) with overcapacity alerts'
+                  : 'สรุปสถานะการใช้พื้นที่ Real-time แยกตามโซน (A2, A4, A5) พร้อมระบบแจ้งเตือนโซนเกินพิกัด'}
               </p>
             </div>
           </div>
@@ -327,7 +332,7 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                {b === 'ALL' ? 'ทุกอาคาร' : `อาคาร ${b}`}
+                {b === 'ALL' ? (isEn ? 'All Buildings' : 'ทุกอาคาร') : (isEn ? `Bldg ${b}` : `อาคาร ${b}`)}
               </button>
             ))}
           </div>
@@ -342,7 +347,7 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
             }`}
           >
             <AlertTriangle className={`w-3.5 h-3.5 ${showOvercapacityOnly ? 'text-rose-600' : 'text-slate-400'}`} />
-            <span>เฉพาะโซนวิกฤต / ใกล้เต็ม ({overcapacityZones.length + nearCapacityZones.length})</span>
+            <span>{isEn ? `Critical / Near Full (${overcapacityZones.length + nearCapacityZones.length})` : `เฉพาะโซนวิกฤต / ใกล้เต็ม (${overcapacityZones.length + nearCapacityZones.length})`}</span>
           </button>
         </div>
       </div>
@@ -352,12 +357,12 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
         {/* Total Campus Capacity */}
         <div className="p-4 rounded-xl bg-slate-900 text-white shadow-xs border border-slate-800 space-y-2">
           <div className="flex items-center justify-between text-xs text-slate-400 font-bold">
-            <span>🌐 ความจุรวมทั้งแคมปัส</span>
+            <span>🌐 {isEn ? 'Total Campus Capacity' : 'ความจุรวมทั้งแคมปัส'}</span>
             <span className="font-mono text-blue-400 text-sm font-black">{overallOccupancy}%</span>
           </div>
           <div className="flex items-baseline space-x-2">
             <span className="text-2xl font-black font-mono tracking-tight">{totalCapacity.toLocaleString()}</span>
-            <span className="text-xs text-slate-400">พาเลท (Pallets)</span>
+            <span className="text-xs text-slate-400">{isEn ? 'Pallets' : 'พาเลท'}</span>
           </div>
           <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
             <div 
@@ -366,8 +371,8 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
             />
           </div>
           <div className="flex justify-between text-[10px] text-slate-400 font-mono pt-1">
-            <span>ใช้ไป {totalOccupied.toLocaleString()} P</span>
-            <span>ว่าง {totalAvailable.toLocaleString()} P</span>
+            <span>{isEn ? `Used ${totalOccupied.toLocaleString()} P` : `ใช้ไป ${totalOccupied.toLocaleString()} P`}</span>
+            <span>{isEn ? `Free ${totalAvailable.toLocaleString()} P` : `ว่าง ${totalAvailable.toLocaleString()} P`}</span>
           </div>
         </div>
 
@@ -380,12 +385,12 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
           <div className="flex items-center justify-between text-xs font-bold">
             <span className="flex items-center space-x-1">
               <ShieldAlert className={`w-4 h-4 ${overcapacityZones.length > 0 ? 'text-rose-600' : 'text-emerald-600'}`} />
-              <span>โซนความจุเกิน (Overcapacity)</span>
+              <span>{isEn ? 'Overcapacity Zones' : 'โซนความจุเกิน'}</span>
             </span>
             <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
               overcapacityZones.length > 0 ? 'bg-rose-200 text-rose-900' : 'bg-emerald-200 text-emerald-900'
             }`}>
-              เกณฑ์ &ge; 90%
+              {isEn ? 'Rule ≥ 90%' : 'เกณฑ์ ≥ 90%'}
             </span>
           </div>
           <div className="flex items-baseline space-x-2">
@@ -394,12 +399,12 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
             }`}>
               {overcapacityZones.length}
             </span>
-            <span className="text-xs text-slate-600">โซนที่ต้องบริหารจัดการเร่งด่วน</span>
+            <span className="text-xs text-slate-600">{isEn ? 'Zones needing action' : 'โซนที่ต้องจัดการเร่งด่วน'}</span>
           </div>
           <p className="text-[10px] text-slate-600">
             {overcapacityZones.length > 0 
-              ? `พบโซนที่มีอัตราการจัดเก็บหนาแน่นเกินกำหนด แนะนำให้โยกย้ายสต็อก` 
-              : `สถานะปกติ ไม่มีโซนใดเกินขีดจำกัดความจุ`}
+              ? (isEn ? 'Overcapacity detected. Rebalance stock to free zones.' : 'พบโซนจัดเก็บหนาแน่นเกินกำหนด แนะนำให้โยกย้ายสต็อก')
+              : (isEn ? 'Normal status. No zones exceeding limit.' : 'สถานะปกติ ไม่มีโซนเกินขีดจำกัดความจุ')}
           </p>
         </div>
 
@@ -408,20 +413,20 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
           <div className="flex items-center justify-between text-xs font-bold text-amber-900">
             <span className="flex items-center space-x-1">
               <AlertTriangle className="w-4 h-4 text-amber-600" />
-              <span>โซนเฝ้าระวัง (75% - 89%)</span>
+              <span>{isEn ? 'Watch Zones (75% - 89%)' : 'โซนเฝ้าระวัง (75% - 89%)'}</span>
             </span>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-200 text-amber-900">
-              เฝ้าระวัง
+              {isEn ? 'Watch' : 'เฝ้าระวัง'}
             </span>
           </div>
           <div className="flex items-baseline space-x-2">
             <span className="text-2xl font-black font-mono tracking-tight text-amber-800">
               {nearCapacityZones.length}
             </span>
-            <span className="text-xs text-slate-600">โซนใกล้เต็ม</span>
+            <span className="text-xs text-slate-600">{isEn ? 'Near full' : 'โซนใกล้เต็ม'}</span>
           </div>
           <p className="text-[10px] text-slate-600">
-            โซนที่มีความจุเข้าใกล้จุดวิกฤต ควรเตรียมแผนจัดสรรพื้นที่รองรับสินค้าเข้า
+            {isEn ? 'Approaching capacity. Plan overflow allocation.' : 'ความจุใกล้จุดวิกฤต ควรเตรียมพื้นที่รองรับสินค้าเข้า'}
           </p>
         </div>
 
@@ -430,7 +435,7 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
           <div className="flex items-center justify-between text-xs font-bold text-blue-900">
             <span className="flex items-center space-x-1">
               <CheckCircle2 className="w-4 h-4 text-blue-600" />
-              <span>พื้นที่ว่างพร้อมรับเข้า</span>
+              <span>{isEn ? 'Available Slots' : 'พื้นที่ว่างพร้อมรับเข้า'}</span>
             </span>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-200 text-blue-900">
               Free Slots
@@ -440,10 +445,10 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
             <span className="text-2xl font-black font-mono tracking-tight text-blue-700">
               {totalAvailable.toLocaleString()}
             </span>
-            <span className="text-xs text-slate-600">พาเลท ({100 - overallOccupancy}%)</span>
+            <span className="text-xs text-slate-600">{isEn ? `Pallets (${100 - overallOccupancy}%)` : `พาเลท (${100 - overallOccupancy}%)`}</span>
           </div>
           <p className="text-[10px] text-slate-600">
-            จำนวนตำแหน่งพาเลทที่สามารถสแกนรับสินค้า (IN) เข้าจัดเก็บได้ทันที
+            {isEn ? 'Available pallet positions ready for immediate Scan IN' : 'ตำแหน่งพาเลทที่พร้อมสแกนรับสินค้า (IN) เข้าจัดเก็บได้ทันที'}
           </p>
         </div>
       </div>
@@ -457,10 +462,10 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
             </div>
             <div>
               <h4 className="text-sm font-black text-rose-950">
-                แจ้งเตือนหัวหน้าคลัง: พบ {overcapacityZones.length} โซนมีความจุเกินกำหนด (Overcapacity)
+                {isEn ? `Supervisor Alert: ${overcapacityZones.length} Zone(s) Overcapacity` : `แจ้งเตือนหัวหน้าคลัง: พบ ${overcapacityZones.length} โซนมีความจุเกินกำหนด`}
               </h4>
               <p className="text-xs text-rose-800 mt-0.5">
-                {overcapacityZones.map(z => `${z.name} (${z.occupancyRate}%)`).join(', ')} ควรเร่งกระจายสินค้าไปยังโซนที่มีพื้นที่ว่างเพื่อป้องกันความแออัด
+                {overcapacityZones.map(z => `${z.name} (${z.occupancyRate}%)`).join(', ')} {isEn ? '— Rebalance stock to free zones to prevent congestion.' : 'ควรเร่งกระจายสินค้าไปยังโซนว่างเพื่อป้องกันความแออัด'}
               </p>
             </div>
           </div>
@@ -472,10 +477,10 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-black text-slate-900 flex items-center space-x-2">
             <Boxes className="w-4 h-4 text-blue-600" />
-            <span>รายละเอียดความจุแยกรายโซน (Zone Breakdown)</span>
+            <span>{isEn ? 'Zone Capacity Breakdown' : 'รายละเอียดความจุแยกรายโซน'}</span>
           </h3>
           <span className="text-xs text-slate-500 font-medium">
-            แสดง {filteredZones.length} จาก {zoneList.length} โซน
+            {isEn ? `Showing ${filteredZones.length} of ${zoneList.length} zones` : `แสดง ${filteredZones.length} จาก ${zoneList.length} โซน`}
           </span>
         </div>
 
@@ -508,7 +513,7 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
                             ? 'bg-blue-100 text-blue-900 border border-blue-300'
                             : 'bg-emerald-100 text-emerald-900 border border-emerald-300'
                         }`}>
-                          อาคาร {zone.building}
+                          {isEn ? `Bldg ${zone.building}` : `อาคาร ${zone.building}`}
                         </span>
                         <h4 className="text-sm font-black text-slate-900 group-hover:text-blue-700 transition-colors">
                           {zone.name}
@@ -523,7 +528,7 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
                     <span className={`px-2.5 py-1 rounded-full text-[10px] font-black shrink-0 border ${
                       getProgressBgColor(zone.occupancyRate, isOver)
                     }`}>
-                      {isOver ? '🚨 Overcapacity' : isNear ? '⚠️ ใกล้เต็ม' : '✅ ปกติ'} ({zone.occupancyRate}%)
+                      {isOver ? '🚨 Overcapacity' : isNear ? (isEn ? '⚠️ Near Full' : '⚠️ ใกล้เต็ม') : (isEn ? '✅ Normal' : '✅ ปกติ')} ({zone.occupancyRate}%)
                     </span>
                   </div>
 
@@ -531,10 +536,10 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
                   <div className="space-y-1.5 my-3">
                     <div className="flex justify-between items-center text-xs font-mono">
                       <span className="text-slate-600 font-bold">
-                        อัตราการใช้งาน (Occupancy)
+                        {isEn ? 'Occupancy Rate' : 'อัตราการใช้งาน'}
                       </span>
                       <span className="font-black text-slate-900">
-                        {zone.occupiedPallets} / {zone.capacityPallets} พาเลท ({zone.occupancyRate}%)
+                        {zone.occupiedPallets} / {zone.capacityPallets} {isEn ? 'Pallets' : 'พาเลท'} ({zone.occupancyRate}%)
                       </span>
                     </div>
 
@@ -547,8 +552,8 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
                     </div>
 
                     <div className="flex justify-between text-[10px] text-slate-500 font-mono">
-                      <span>ว่าง {zone.capacityPallets - zone.occupiedPallets} P</span>
-                      <span>รวมจัดเก็บ {zone.totalQtyUnits.toLocaleString()} ชิ้น</span>
+                      <span>{isEn ? `Free ${zone.capacityPallets - zone.occupiedPallets} P` : `ว่าง ${zone.capacityPallets - zone.occupiedPallets} P`}</span>
+                      <span>{isEn ? `Total ${zone.totalQtyUnits.toLocaleString()} Units` : `รวม ${zone.totalQtyUnits.toLocaleString()} ชิ้น`}</span>
                     </div>
                   </div>
                 </div>
@@ -558,10 +563,10 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
                   <div className="flex items-center space-x-2 text-[10px] text-slate-500 font-medium">
                     {zone.agingCount > 0 && (
                       <span className="px-2 py-0.5 bg-amber-100 text-amber-800 rounded font-bold">
-                        สต็อกค้าง {zone.agingCount} รายการ
+                        {isEn ? `Aging ${zone.agingCount} Items` : `เฝ้าระวัง ${zone.agingCount} รายการ`}
                       </span>
                     )}
-                    <span>ประเภท: {zone.typeLabel}</span>
+                    <span>{isEn ? 'Type:' : 'ประเภท:'} {zone.typeLabel}</span>
                   </div>
 
                   {/* Navigate to Zone Button */}
@@ -570,7 +575,7 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
                       onClick={() => onNavigateToZone(zone.targetNavigation)}
                       className="px-3 py-1.5 bg-white hover:bg-blue-600 text-slate-700 hover:text-white border border-slate-300 hover:border-blue-600 rounded-lg text-xs font-bold transition-all flex items-center space-x-1 shadow-2xs group-hover:bg-blue-600 group-hover:text-white group-hover:border-blue-600 cursor-pointer"
                     >
-                      <span>เปิดดูผังโซนนี้</span>
+                      <span>{isEn ? 'View Zone Map' : 'เปิดดูผังโซน'}</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
                     </button>
                   )}

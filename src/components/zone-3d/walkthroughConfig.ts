@@ -24,31 +24,29 @@ export interface WalkwayAisle {
 // ----------------------------------------------------
 // 1. CY3 OUTDOOR TENT WALKWAYS (4 Racks x 25 Bays)
 // ----------------------------------------------------
-const createCY3RoadCenterPoints = (): WalkwayPoint[] => {
+const createCY3RoadCenterPoints = (isEn = false): WalkwayPoint[] => {
   const points: WalkwayPoint[] = [];
-  // From Bay 1 (x ≈ -29) to Bay 25 (x ≈ +29) along z = 0 (Roadway between Row B & C)
   for (let b = 1; b <= 25; b++) {
     const x = (b - 13) * 2.4;
     points.push({
       x,
       z: 0,
-      label: `ถนนกลาง (เสา ${String(b).padStart(2, '0')})`,
+      label: isEn ? `Center Road (Bay ${String(b).padStart(2, '0')})` : `ถนนกลาง (เสา ${String(b).padStart(2, '0')})`,
       bayNumber: b,
-      headingYaw: Math.PI / 2 // facing +X (East)
+      headingYaw: Math.PI / 2
     });
   }
   return points;
 };
 
-const createCY3AisleAPoints = (): WalkwayPoint[] => {
+const createCY3AisleAPoints = (isEn = false): WalkwayPoint[] => {
   const points: WalkwayPoint[] = [];
-  // Along north outer lane z = -8.2
   for (let b = 1; b <= 25; b += 2) {
     const x = (b - 13) * 2.4;
     points.push({
       x,
       z: -8.2,
-      label: `ทางเดินนอก แถว A (เสา A-${String(b).padStart(2, '0')})`,
+      label: isEn ? `North Lane Row A (Bay A-${String(b).padStart(2, '0')})` : `ทางเดินนอก แถว A (เสา A-${String(b).padStart(2, '0')})`,
       bayNumber: b,
       headingYaw: Math.PI / 2
     });
@@ -56,15 +54,14 @@ const createCY3AisleAPoints = (): WalkwayPoint[] => {
   return points;
 };
 
-const createCY3AisleDPoints = (): WalkwayPoint[] => {
+const createCY3AisleDPoints = (isEn = false): WalkwayPoint[] => {
   const points: WalkwayPoint[] = [];
-  // Along south outer lane z = +8.2
   for (let b = 1; b <= 25; b += 2) {
     const x = (b - 13) * 2.4;
     points.push({
       x,
       z: 8.2,
-      label: `ทางเดินนอก แถว D (เสา D-${String(b).padStart(2, '0')})`,
+      label: isEn ? `South Lane Row D (Bay D-${String(b).padStart(2, '0')})` : `ทางเดินนอก แถว D (เสา D-${String(b).padStart(2, '0')})`,
       bayNumber: b,
       headingYaw: Math.PI / 2
     });
@@ -72,170 +69,173 @@ const createCY3AisleDPoints = (): WalkwayPoint[] => {
   return points;
 };
 
-export const CY3_WALKWAYS: WalkwayAisle[] = [
+export const getCY3Walkways = (isEn = false): WalkwayAisle[] => [
   {
     id: 'CY3_ROAD_CENTER',
-    name: 'ถนนกลางตรวจแร็ค B & C (Central Roadway)',
-    shortName: 'ถนนกลาง (B & C)',
+    name: isEn ? 'Center Roadway (Rack B & C)' : 'ถนนกลางตรวจแร็ค B & C (Central Roadway)',
+    shortName: isEn ? 'Center Road (B & C)' : 'ถนนกลาง (B & C)',
     category: 'MAIN_ROAD',
     zone: 'CY3-A',
     color: '#f59e0b',
-    points: createCY3RoadCenterPoints()
+    points: createCY3RoadCenterPoints(isEn)
   },
   {
     id: 'CY3_AISLE_A',
-    name: 'ทางเดินตรวจแร็คแถว A (North Walkway)',
-    shortName: 'ทางเดินแถว A',
+    name: isEn ? 'North Walkway (Row A)' : 'ทางเดินตรวจแร็คแถว A (North Walkway)',
+    shortName: isEn ? 'Row A Walkway' : 'ทางเดินแถว A',
     category: 'RACK_AISLE',
     zone: 'CY3-A',
     color: '#3b82f6',
-    points: createCY3AisleAPoints()
+    points: createCY3AisleAPoints(isEn)
   },
   {
     id: 'CY3_AISLE_D',
-    name: 'ทางเดินตรวจแร็คแถว D (South Walkway)',
-    shortName: 'ทางเดินแถว D',
+    name: isEn ? 'South Walkway (Row D)' : 'ทางเดินตรวจแร็คแถว D (South Walkway)',
+    shortName: isEn ? 'Row D Walkway' : 'ทางเดินแถว D',
     category: 'RACK_AISLE',
     zone: 'CY3-A',
     color: '#8b5cf6',
-    points: createCY3AisleDPoints()
+    points: createCY3AisleDPoints(isEn)
   }
 ];
+
+export const CY3_WALKWAYS: WalkwayAisle[] = getCY3Walkways(false);
 
 // ----------------------------------------------------
 // 2. A4 WAREHOUSE UNIFIED WALKWAYS (Selective B-K & Staging X1-X8)
 // ----------------------------------------------------
-const createA4MainAvenuePoints = (): WalkwayPoint[] => {
+const createA4MainAvenuePoints = (isEn = false): WalkwayPoint[] => {
   const pts: WalkwayPoint[] = [];
   const xStops = [-15, -8, 0, 4.5, 12, 17.5, 23.5, 29.5, 34, 38, 44, 48];
   xStops.forEach((x, idx) => {
     pts.push({
       x,
       z: -9.5,
-      label: `ถนนสายหลักอาคาร A4 (จุดเชื่อมต่อ ${idx + 1})`,
+      label: isEn ? `A4 Main Avenue (Node ${idx + 1})` : `ถนนสายหลักอาคาร A4 (จุดเชื่อมต่อ ${idx + 1})`,
       headingYaw: Math.PI / 2
     });
   });
   return pts;
 };
 
-const createA4AislePoints = (xPos: number, aisleName: string, maxBays: number, startZ: number, spanZ: number): WalkwayPoint[] => {
+const createA4AislePoints = (xPos: number, aisleName: string, maxBays: number, startZ: number, spanZ: number, isEn = false): WalkwayPoint[] => {
   const pts: WalkwayPoint[] = [];
   for (let b = 1; b <= maxBays; b++) {
     const z = startZ - (b - 1) * spanZ;
     pts.push({
       x: xPos,
       z,
-      label: `ซอย ${aisleName} (เสา ${String(b).padStart(2, '0')})`,
+      label: isEn ? `Aisle ${aisleName} (Bay ${String(b).padStart(2, '0')})` : `ซอย ${aisleName} (เสา ${String(b).padStart(2, '0')})`,
       bayNumber: b,
-      headingYaw: Math.PI // facing deep into rack (-Z)
+      headingYaw: Math.PI
     });
   }
   return pts;
 };
 
-const createA4FloorPathPoints = (zPos: number, labelPrefix: string, cols: number[]): WalkwayPoint[] => {
+const createA4FloorPathPoints = (zPos: number, labelPrefix: string, cols: number[], isEn = false): WalkwayPoint[] => {
   return cols.map((x, i) => ({
     x,
     z: zPos,
-    label: `${labelPrefix} (จุดตรวจ ${i + 1})`,
+    label: isEn ? `${labelPrefix} (Point ${i + 1})` : `${labelPrefix} (จุดตรวจ ${i + 1})`,
     headingYaw: Math.PI / 2
   }));
 };
 
-export const A4_WALKWAYS: WalkwayAisle[] = [
+export const getA4Walkways = (isEn = false): WalkwayAisle[] => [
   {
     id: 'A4_MAIN_AVENUE',
-    name: 'ถนนสายหลักคั่นกลาง (Main Cross-Aisle Avenue)',
-    shortName: 'ถนนหลักคั่นกลาง',
+    name: isEn ? 'Main Cross-Aisle Avenue' : 'ถนนสายหลักคั่นกลาง (Main Cross-Aisle Avenue)',
+    shortName: isEn ? 'Main Avenue' : 'ถนนหลักคั่นกลาง',
     category: 'MAIN_ROAD',
     zone: 'A4_UNIFIED',
     color: '#38bdf8',
-    points: createA4MainAvenuePoints()
+    points: createA4MainAvenuePoints(isEn)
   },
   {
     id: 'A4_AISLE_BC',
-    name: 'ซอยทางเดินแร็ค B-C (เสา 01-12)',
-    shortName: 'ซอยแร็ค B-C',
+    name: isEn ? 'Rack Aisle B-C (Bay 01-12)' : 'ซอยทางเดินแร็ค B-C (เสา 01-12)',
+    shortName: isEn ? 'Aisle B-C' : 'ซอยแร็ค B-C',
     category: 'RACK_AISLE',
     zone: 'A4_UNIFIED',
     color: '#3b82f6',
-    points: createA4AislePoints(4.5, 'แร็ค B-C', 12, -12.0, 2.3)
+    points: createA4AislePoints(4.5, isEn ? 'Rack B-C' : 'แร็ค B-C', 12, -12.0, 2.3, isEn)
   },
   {
     id: 'A4_AISLE_DE',
-    name: 'ซอยทางเดินแร็ค D-E (เสา 01-12)',
-    shortName: 'ซอยแร็ค D-E',
+    name: isEn ? 'Rack Aisle D-E (Bay 01-12)' : 'ซอยทางเดินแร็ค D-E (เสา 01-12)',
+    shortName: isEn ? 'Aisle D-E' : 'ซอยแร็ค D-E',
     category: 'RACK_AISLE',
     zone: 'A4_UNIFIED',
     color: '#2563eb',
-    points: createA4AislePoints(17.5, 'แร็ค D-E', 12, -12.0, 2.3)
+    points: createA4AislePoints(17.5, isEn ? 'Rack D-E' : 'แร็ค D-E', 12, -12.0, 2.3, isEn)
   },
   {
     id: 'A4_AISLE_FG',
-    name: 'ซอยทางเดินแร็ค F-G (เสา 01-12)',
-    shortName: 'ซอยแร็ค F-G',
+    name: isEn ? 'Rack Aisle F-G (Bay 01-12)' : 'ซอยทางเดินแร็ค F-G (เสา 01-12)',
+    shortName: isEn ? 'Aisle F-G' : 'ซอยแร็ค F-G',
     category: 'RACK_AISLE',
     zone: 'A4_UNIFIED',
     color: '#6366f1',
-    points: createA4AislePoints(29.5, 'แร็ค F-G', 12, -12.0, 2.3)
+    points: createA4AislePoints(29.5, isEn ? 'Rack F-G' : 'แร็ค F-G', 12, -12.0, 2.3, isEn)
   },
   {
     id: 'A4_AISLE_HI',
-    name: 'ซอยทางเดินแร็ค H-I (เสา 01-05)',
-    shortName: 'ซอยแร็ค H-I',
+    name: isEn ? 'Rack Aisle H-I (Bay 01-05)' : 'ซอยทางเดินแร็ค H-I (เสา 01-05)',
+    shortName: isEn ? 'Aisle H-I' : 'ซอยแร็ค H-I',
     category: 'RACK_AISLE',
     zone: 'A4_UNIFIED',
     color: '#8b5cf6',
-    points: createA4AislePoints(38.0, 'แร็ค H-I', 5, -23.5, 2.3)
+    points: createA4AislePoints(38.0, isEn ? 'Rack H-I' : 'แร็ค H-I', 5, -23.5, 2.3, isEn)
   },
   {
     id: 'A4_AISLE_JK',
-    name: 'ซอยทางเดินแร็ค J-K (เสา 01-05)',
-    shortName: 'ซอยแร็ค J-K',
+    name: isEn ? 'Rack Aisle J-K (Bay 01-05)' : 'ซอยทางเดินแร็ค J-K (เสา 01-05)',
+    shortName: isEn ? 'Aisle J-K' : 'ซอยแร็ค J-K',
     category: 'RACK_AISLE',
     zone: 'A4_UNIFIED',
     color: '#a855f7',
-    points: createA4AislePoints(46.0, 'แร็ค J-K', 5, -23.5, 2.3)
+    points: createA4AislePoints(46.0, isEn ? 'Rack J-K' : 'แร็ค J-K', 5, -23.5, 2.3, isEn)
   },
   {
     id: 'A4_FLOOR_X5X8',
-    name: 'ทางเดินหน้าลานวางพื้น X5-X8 (รูปตัว L)',
-    shortName: 'ทางเดินลาน X5-X8',
+    name: isEn ? 'Floor Path X5-X8 (L-Shape)' : 'ทางเดินหน้าลานวางพื้น X5-X8 (รูปตัว L)',
+    shortName: isEn ? 'Floor X5-X8' : 'ทางเดินลาน X5-X8',
     category: 'STAGING_PATH',
     zone: 'A4_UNIFIED',
     color: '#f59e0b',
-    points: createA4FloorPathPoints(-1.0, 'ทางเดินหน้าลาน X5-X8', [-12, -4, 4, 12, 20, 28, 36])
+    points: createA4FloorPathPoints(-1.0, isEn ? 'Floor X5-X8' : 'ทางเดินหน้าลาน X5-X8', [-12, -4, 4, 12, 20, 28, 36], isEn)
   },
   {
     id: 'A4_FLOOR_X1X4',
-    name: 'ทางเดินหน้าลานวางพื้น X1-X4',
-    shortName: 'ทางเดินลาน X1-X4',
+    name: isEn ? 'Floor Path X1-X4' : 'ทางเดินหน้าลานวางพื้น X1-X4',
+    shortName: isEn ? 'Floor X1-X4' : 'ทางเดินลาน X1-X4',
     category: 'STAGING_PATH',
     zone: 'A4_UNIFIED',
     color: '#10b981',
-    points: createA4FloorPathPoints(10.5, 'ทางเดินหน้าลาน X1-X4', [-12, -5, 3, 11, 19])
+    points: createA4FloorPathPoints(10.5, isEn ? 'Floor X1-X4' : 'ทางเดินหน้าลาน X1-X4', [-12, -5, 3, 11, 19], isEn)
   }
 ];
+
+export const A4_WALKWAYS: WalkwayAisle[] = getA4Walkways(false);
 
 // ----------------------------------------------------
 // 3. A5 CANOPY TENTS WALKWAYS (4 Tents x 7 Groups)
 // ----------------------------------------------------
-const createA5CrossroadPoints = (): WalkwayPoint[] => {
+const createA5CrossroadPoints = (isEn = false): WalkwayPoint[] => {
   const pts: WalkwayPoint[] = [];
-  // Central North-South avenue (x = 0)
   for (let z = -24; z <= 24; z += 6) {
     pts.push({
       x: 0,
       z,
-      label: `ถนนกากบาทกลางเต็นท์ (จุดแยก Z: ${z}m)`,
+      label: isEn ? `Center Crossway (Z: ${z}m)` : `ถนนกากบาทกลางเต็นท์ (จุดแยก Z: ${z}m)`,
       headingYaw: 0
     });
   }
   return pts;
 };
 
-const createA5TentAislePoints = (tentId: number, zCenter: number, xStart: number, xEnd: number): WalkwayPoint[] => {
+const createA5TentAislePoints = (tentId: number, zCenter: number, xStart: number, xEnd: number, isEn = false): WalkwayPoint[] => {
   const pts: WalkwayPoint[] = [];
   const count = 7;
   const step = (xEnd - xStart) / (count - 1);
@@ -244,7 +244,7 @@ const createA5TentAislePoints = (tentId: number, zCenter: number, xStart: number
     pts.push({
       x,
       z: zCenter,
-      label: `เต็นท์ผ้าใบ ${tentId} (ทางเดินหน้ากลุ่ม G0${g})`,
+      label: isEn ? `Tent ${tentId} (Group G0${g})` : `เต็นท์ผ้าใบ ${tentId} (ทางเดินหน้ากลุ่ม G0${g})`,
       groupNumber: g,
       headingYaw: Math.PI / 2
     });
@@ -252,65 +252,67 @@ const createA5TentAislePoints = (tentId: number, zCenter: number, xStart: number
   return pts;
 };
 
-export const A5_WALKWAYS: WalkwayAisle[] = [
+export const getA5Walkways = (isEn = false): WalkwayAisle[] => [
   {
     id: 'A5_CROSS_ROAD',
-    name: 'ถนนสี่แยกกากบาทกลางเต็นท์ 1-4 (Central Crossway)',
-    shortName: 'สี่แยกกลางเต็นท์',
+    name: isEn ? 'Central Crossway (Tents 1-4)' : 'ถนนสี่แยกกากบาทกลางเต็นท์ 1-4 (Central Crossway)',
+    shortName: isEn ? 'Central Crossway' : 'สี่แยกกลางเต็นท์',
     category: 'MAIN_ROAD',
     zone: 'A5-1',
     color: '#38bdf8',
-    points: createA5CrossroadPoints()
+    points: createA5CrossroadPoints(isEn)
   },
   {
     id: 'A5_TENT_1',
-    name: 'ทางเดินในเต็นท์ 1 (กลุ่ม G01-G07)',
-    shortName: 'ทางเดินเต็นท์ 1',
+    name: isEn ? 'Tent 1 Aisle (G01-G07)' : 'ทางเดินในเต็นท์ 1 (กลุ่ม G01-G07)',
+    shortName: isEn ? 'Tent 1 Aisle' : 'ทางเดินเต็นท์ 1',
     category: 'RACK_AISLE',
     zone: 'A5-1',
     color: '#7c3aed',
-    points: createA5TentAislePoints(1, -7.5, -28, -7)
+    points: createA5TentAislePoints(1, -7.5, -28, -7, isEn)
   },
   {
     id: 'A5_TENT_2',
-    name: 'ทางเดินในเต็นท์ 2 (กลุ่ม G01-G07)',
-    shortName: 'ทางเดินเต็นท์ 2',
+    name: isEn ? 'Tent 2 Aisle (G01-G07)' : 'ทางเดินในเต็นท์ 2 (กลุ่ม G01-G07)',
+    shortName: isEn ? 'Tent 2 Aisle' : 'ทางเดินเต็นท์ 2',
     category: 'RACK_AISLE',
     zone: 'A5-2',
     color: '#8b5cf6',
-    points: createA5TentAislePoints(2, 7.5, -28, -7)
+    points: createA5TentAislePoints(2, 7.5, -28, -7, isEn)
   },
   {
     id: 'A5_TENT_3',
-    name: 'ทางเดินในเต็นท์ 3 (กลุ่ม G01-G07)',
-    shortName: 'ทางเดินเต็นท์ 3',
+    name: isEn ? 'Tent 3 Aisle (G01-G07)' : 'ทางเดินในเต็นท์ 3 (กลุ่ม G01-G07)',
+    shortName: isEn ? 'Tent 3 Aisle' : 'ทางเดินเต็นท์ 3',
     category: 'RACK_AISLE',
     zone: 'A5-3',
     color: '#a855f7',
-    points: createA5TentAislePoints(3, -7.5, 7, 28)
+    points: createA5TentAislePoints(3, -7.5, 7, 28, isEn)
   },
   {
     id: 'A5_TENT_4',
-    name: 'ทางเดินในเต็นท์ 4 (กลุ่ม G01-G07)',
-    shortName: 'ทางเดินเต็นท์ 4',
+    name: isEn ? 'Tent 4 Aisle (G01-G07)' : 'ทางเดินในเต็นท์ 4 (กลุ่ม G01-G07)',
+    shortName: isEn ? 'Tent 4 Aisle' : 'ทางเดินเต็นท์ 4',
     category: 'RACK_AISLE',
     zone: 'A5-4',
     color: '#c084fc',
-    points: createA5TentAislePoints(4, 7.5, 7, 28)
+    points: createA5TentAislePoints(4, 7.5, 7, 28, isEn)
   }
 ];
+
+export const A5_WALKWAYS: WalkwayAisle[] = getA5Walkways(false);
 
 // ----------------------------------------------------
 // 4. A2 FLOW RAIL WALKWAYS (13 Rails x 8 Positions)
 // ----------------------------------------------------
-const createA2RailTrackPoints = (xPos: number, aisleName: string): WalkwayPoint[] => {
+const createA2RailTrackPoints = (xPos: number, aisleName: string, isEn = false): WalkwayPoint[] => {
   const pts: WalkwayPoint[] = [];
   for (let r = 1; r <= 13; r++) {
     const z = (r - 7) * 1.85;
     pts.push({
       x: xPos,
       z,
-      label: `${aisleName} (ราง R${String(r).padStart(2, '0')})`,
+      label: isEn ? `${aisleName} (Rail R${String(r).padStart(2, '0')})` : `${aisleName} (ราง R${String(r).padStart(2, '0')})`,
       railNumber: r,
       headingYaw: xPos < 0 ? Math.PI / 2 : -Math.PI / 2
     });
@@ -318,41 +320,43 @@ const createA2RailTrackPoints = (xPos: number, aisleName: string): WalkwayPoint[
   return pts;
 };
 
-export const A2_WALKWAYS: WalkwayAisle[] = [
+export const getA2Walkways = (isEn = false): WalkwayAisle[] => [
   {
     id: 'A2_OUTFEED',
-    name: 'ทางเดินหน้าไลน์ Outfeed (First-Out สู่ไลน์ประกอบ HE)',
-    shortName: 'ทางเดินหน้าไลน์ Outfeed',
+    name: isEn ? 'Outfeed Lane (First-Out to HE Line)' : 'ทางเดินหน้าไลน์ Outfeed (First-Out สู่ไลน์ประกอบ HE)',
+    shortName: isEn ? 'Outfeed Lane' : 'ทางเดินหน้าไลน์ Outfeed',
     category: 'OUTFEED',
     zone: 'A2',
     color: '#f59e0b',
-    points: createA2RailTrackPoints(-12.5, 'ทางเดินหน้าไลน์ Outfeed')
+    points: createA2RailTrackPoints(-12.5, isEn ? 'Outfeed Lane' : 'ทางเดินหน้าไลน์ Outfeed', isEn)
   },
   {
     id: 'A2_INFEED',
-    name: 'ทางเดินท้ายราง Infeed (First-In จุดป้อนรับเข้าพาเลท)',
-    shortName: 'ทางเดินรับเข้า Infeed',
+    name: isEn ? 'Infeed Lane (First-In Pallet Drop)' : 'ทางเดินท้ายราง Infeed (First-In จุดป้อนรับเข้าพาเลท)',
+    shortName: isEn ? 'Infeed Lane' : 'ทางเดินรับเข้า Infeed',
     category: 'INFEED',
     zone: 'A2',
     color: '#10b981',
-    points: createA2RailTrackPoints(12.5, 'ทางเดินท้ายราง Infeed')
+    points: createA2RailTrackPoints(12.5, isEn ? 'Infeed Lane' : 'ทางเดินท้ายราง Infeed', isEn)
   },
   {
     id: 'A2_CENTER_CROSS',
-    name: 'ทางเดินเชื่อมต่อหัวราง R01-R13',
-    shortName: 'ทางเชื่อมหัวราง',
+    name: isEn ? 'Head Cross-Walkway (R01-R13)' : 'ทางเดินเชื่อมต่อหัวราง R01-R13',
+    shortName: isEn ? 'Head Crossway' : 'ทางเชื่อมหัวราง',
     category: 'MAIN_ROAD',
     zone: 'A2',
     color: '#38bdf8',
     points: [
-      { x: -12.5, z: -14.5, label: 'มุม Outfeed เหนือ' },
-      { x: -6.0, z: -14.5, label: 'ทางเดินหัวราง กลาง-ซ้าย' },
-      { x: 0, z: -14.5, label: 'กึ่งกลางหัวราง R01' },
-      { x: 6.0, z: -14.5, label: 'ทางเดินหัวราง กลาง-ขวา' },
-      { x: 12.5, z: -14.5, label: 'มุม Infeed เหนือ' }
+      { x: -12.5, z: -14.5, label: isEn ? 'Outfeed North Corner' : 'มุม Outfeed เหนือ' },
+      { x: -6.0, z: -14.5, label: isEn ? 'Head Crossway Mid-Left' : 'ทางเดินหัวราง กลาง-ซ้าย' },
+      { x: 0, z: -14.5, label: isEn ? 'Head Crossway Center R01' : 'กึ่งกลางหัวราง R01' },
+      { x: 6.0, z: -14.5, label: isEn ? 'Head Crossway Mid-Right' : 'ทางเดินหัวราง กลาง-ขวา' },
+      { x: 12.5, z: -14.5, label: isEn ? 'Infeed North Corner' : 'มุม Infeed เหนือ' }
     ]
   }
 ];
+
+export const A2_WALKWAYS: WalkwayAisle[] = getA2Walkways(false);
 
 // Helper: Create Glowing 3D Walkway Visuals Group
 export const createWalkwayVisualMeshGroup = (

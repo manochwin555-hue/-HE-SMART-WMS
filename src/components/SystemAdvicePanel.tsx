@@ -16,36 +16,37 @@ import {
 } from 'lucide-react';
 
 export const SystemAdvicePanel: React.FC = () => {
-  const { t } = useTranslation();
+  const { language } = useTranslation();
+  const isEn = language === 'en';
   const comparison = [
     {
-      topic: '1. การแสดงผลพื้นที่คลัง (Warehouse Layout)',
-      odooIssue: 'แสดงผลแบบ 2D กล่องแบนๆ มองไม่เห็นชั้นวางแนวตั้ง (Vertical Levels)',
-      solution: '3D Rack Inspector พร้อมแยกระดับความสูง 4 ชั้น (ชั้น 1-4) สามารถหมุนดู 360° และคลิกส่องสินค้าทีละชั้นได้',
+      topic: isEn ? '1. Warehouse Layout Visualization' : '1. การแสดงผลพื้นที่คลัง (Warehouse Layout)',
+      odooIssue: isEn ? 'Flat 2D boxes; cannot inspect vertical rack levels.' : 'แสดงผลแบบ 2D มองไม่เห็นชั้นวางแนวตั้ง (Vertical Levels)',
+      solution: isEn ? '3D Rack Inspector with 4 vertical levels (L1-L4), 360° rotation, and per-slot inspection.' : '3D Rack Inspector แยกความสูง 4 ชั้น (L1-L4) หมุนดู 360° และคลิกดูสินค้าทีละชั้นได้',
       status: 'SOLVED'
     },
     {
-      topic: '2. เสถียรภาพข้อมูล & สูตรคำนวณ (Data Reliability)',
-      odooIssue: 'พบข้อผิดพลาด #BAD_EXPR ในตาราง Spreadsheet ทำให้คำนวณยอดคงเหลือผิดพลาด',
-      solution: 'ระบบจัดการ State และ TypeScript Data Validation คำนวณ ยอดรับ/ยอดจ่าย/Gap อัตโนมัติ ปราศจากข้อผิดพลาด',
+      topic: isEn ? '2. Data Reliability & Calculations' : '2. เสถียรภาพข้อมูล & สูตรคำนวณ (Data Reliability)',
+      odooIssue: isEn ? '#BAD_EXPR formula errors in spreadsheets causing wrong stock balances.' : 'พบข้อผิดพลาด #BAD_EXPR ใน Spreadsheet ทำให้คำนวณยอดคงเหลือผิดพลาด',
+      solution: isEn ? 'Strict TypeScript state validation for accurate IN, OUT, and Qty Gap calculations.' : 'TypeScript Data Validation คำนวณ ยอดรับ/ยอดจ่าย/Gap อัตโนมัติ แม่นยำ',
       status: 'SOLVED'
     },
     {
-      topic: '3. ระบบควบคุมการหมดอายุ & FIFO',
-      odooIssue: 'ต้องกดดูวันค้างคลังเอง ไม่มีระบบแจ้งเตือนการเลือกเบิกของเก่าก่อน',
-      solution: 'อัลกอริทึม FIFO Priority List แจ้งเตือนสินค้าค้างคลังเกิน 30 วัน พร้อมปุ่มเลือกเบิกก่อนทันที',
+      topic: isEn ? '3. Aging & FIFO Control' : '3. ระบบควบคุมการหมดอายุ & FIFO',
+      odooIssue: isEn ? 'Manual aging checks with no priority pick alerts for older stock.' : 'ต้องดูวันค้างคลังเอง ไม่มีระบบเตือนให้เบิกของเก่าก่อน',
+      solution: isEn ? 'Automated FIFO Priority List alerting >28-day stock with quick-pick actions.' : 'FIFO Priority List เตือนสินค้าค้างเกินเกณฑ์ พร้อมปุ่มเลือกเบิกก่อนทันที',
       status: 'SOLVED'
     },
     {
-      topic: '4. ความเร็วในการยิงสแกนบาร์โค้ด QR (Scanning Workflow)',
-      odooIssue: 'ต้องเปิดเข้าหน้า Form Odoo กรอกช่องข้อมูลหลายช่อง เสียเวลาสแกนหน้าร้าน',
-      solution: 'Quick Scan Drawer รองรับยิง QR ครั้งเดียวแยก Model, Date, Qty, Line อัตโนมัติ (Full QR Scan One Save)',
+      topic: isEn ? '4. High-Speed QR Scanning Workflow' : '4. ความเร็วในการสแกน QR (Scanning Workflow)',
+      odooIssue: isEn ? 'Slow multi-field Odoo forms on the shop floor.' : 'ต้องเปิด Form Odoo กรอกหลายช่อง เสียเวลาหน้างาน',
+      solution: isEn ? 'Quick Scan Drawer auto-parses Model, Date, Qty, and Line in one scan.' : 'Quick Scan Drawer ยิง QR ครั้งเดียวแยก Model, Date, Qty, Line อัตโนมัติ',
       status: 'SOLVED'
     },
     {
-      topic: '5. การตรวจนับจำนวนจริง vs ป้าย (Discrepancy Audit)',
-      odooIssue: 'เมื่อจำนวนนับจริงไม่ตรงกับป้าย (Qty Gap) ไม่มีระบบ Flag เตือนการตรวจสอบ',
-      solution: 'ระบบคัดแยก Qty Gap และแจ้งเตือนหัวหน้าคลังสินค้าเพื่ออนุมัติส่วนต่างก่อนปรับยอด',
+      topic: isEn ? '5. Discrepancy Audit (Label vs Actual)' : '5. การตรวจนับจำนวนจริง vs ป้าย (Discrepancy Audit)',
+      odooIssue: isEn ? 'No automated flag when physical counts differ from labels (Qty Gap).' : 'ไม่มีระบบเตือนเมื่อจำนวนนับจริงไม่ตรงป้าย (Qty Gap)',
+      solution: isEn ? 'Auto-isolates Qty Gaps and alerts warehouse supervisors before stock adjustment.' : 'คัดแยก Qty Gap และแจ้งเตือนหัวหน้าคลังเพื่ออนุมัติก่อนปรับยอด',
       status: 'SOLVED'
     }
   ];
@@ -53,23 +54,23 @@ export const SystemAdvicePanel: React.FC = () => {
   const recommendations = [
     {
       icon: Smartphone,
-      title: '1. รองรับเครื่องสแกนมือถือ Handheld PDA (Zebra/Honeywell)',
-      desc: 'ออกแบบ UI แบบ Mobile-First และ PWA เพื่อให้เจ้าหน้าที่จัดเก็บใช้เครื่องสแกนพกพายิงบาร์โค้ด QR บนชั้นวาง Rack ได้สะดวกโดยไม่ต้องถือโน้ตบุ๊ก'
+      title: isEn ? '1. Handheld PDA Support (Zebra/Honeywell)' : '1. รองรับเครื่องสแกน PDA (Zebra/Honeywell)',
+      desc: isEn ? 'Mobile-first PWA UI for operators scanning QR codes directly at racks.' : 'UI แบบ Mobile-First และ PWA สำหรับเจ้าหน้าที่สแกน QR บนชั้นวาง Rack ได้สะดวก'
     },
     {
       icon: Database,
-      title: '2. เชื่อมต่อ API Sync ข้อมูลสองทางกับ Odoo ERP (Bi-directional API)',
-      desc: 'ทำ Webhook และ REST API เชื่อมต่อกับ Odoo เพื่อให้เมื่อสแกนรับ-จ่ายใน WMS ใหม่นี้ ระบบจะไปอัปเดต Stock Move ใน Odoo อัตโนมัติ'
+      title: isEn ? '2. Bi-directional Odoo ERP API Sync' : '2. เชื่อมต่อ API Sync สองทางกับ Odoo ERP',
+      desc: isEn ? 'Webhook & REST API sync so WMS scans automatically update Odoo Stock Moves.' : 'Webhook และ REST API อัปเดต Stock Move ใน Odoo อัตโนมัติเมื่อสแกนใน WMS'
     },
     {
       icon: ShieldCheck,
-      title: '3. ระบบพิมพ์ป้าย Barcode / Location Label อัตโนมัติ',
-      desc: 'ต่อตรงกับพริ้นเตอร์ป้ายสติ๊กเกอร์ (Zebra/TSC) สำหรับพิมพ์ QR Code ประจำช่อง Rack เช่น DA4D-1.05-E6-L4 (ชั้น 4)'
+      title: isEn ? '3. Automated Barcode / Locator Label Printing' : '3. ระบบพิมพ์ป้าย Barcode / Location อัตโนมัติ',
+      desc: isEn ? 'Direct thermal label printing (Zebra/TSC) for rack locators like DA4D-1.05-E6-L4.' : 'พิมพ์สติ๊กเกอร์ (Zebra/TSC) สำหรับ QR Code ประจำช่อง Rack เช่น DA4D-1.05-E6-L4'
     },
     {
       icon: Cpu,
-      title: '4. AI Smart Location Assignment (แนะนำชั้นวางอัจฉริยะ)',
-      desc: 'เมื่อสแกนรับวัตถุดิบเข้าคลัง ระบบ AI จะแนะนำช่อง Rack และชั้นความสูงที่ว่างเหมาะสมที่สุด โดยคำนึงถึงน้ำหนัก (สินค้าหนักวางชั้น 1-2, สินค้าเบาวางชั้น 3-4)'
+      title: isEn ? '4. AI Smart Location Assignment' : '4. AI Smart Location Assignment (แนะนำพิกัดอัจฉริยะ)',
+      desc: isEn ? 'Suggests optimal empty rack slots by weight (heavy L1-L2, light L3-L4).' : 'แนะนำช่อง Rack ว่างที่เหมาะสมตามน้ำหนัก (ของหนัก L1-L2, ของเบา L3-L4)'
     }
   ];
 
@@ -82,10 +83,12 @@ export const SystemAdvicePanel: React.FC = () => {
         </div>
         <div>
           <h2 className="text-xl font-bold text-slate-800">
-            รายงานการวิเคราะห์และข้อเสนอแนะปรับปรุงระบบ WMS (Odoo Improvement)
+            {isEn ? 'WMS Improvement Analysis & Roadmap' : 'รายงานวิเคราะห์และข้อเสนอแนะปรับปรุงระบบ WMS'}
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            สรุปการแก้ไขจุดบกพร่องจากระบบ Odoo เดิม และแนวทางการยกระดับคลังสินค้าสู่ Smart Warehouse
+            {isEn
+              ? 'Key improvements over legacy Odoo workflows and Smart Warehouse roadmap'
+              : 'สรุปการแก้ไขข้อจำกัดจากระบบ Odoo เดิม และแนวทางสู่ Smart Warehouse'}
           </p>
         </div>
       </div>
@@ -94,7 +97,7 @@ export const SystemAdvicePanel: React.FC = () => {
       <div className="space-y-4">
         <h3 className="text-sm font-bold text-slate-800 flex items-center space-x-2">
           <Zap className="w-4 h-4 text-blue-600" />
-          <span>เปรียบเทียบระบบเดิม (Odoo Custom) vs ระบบปรับปรุงใหม่ (HE Smart WMS)</span>
+          <span>{isEn ? 'Legacy Odoo Custom vs HE Smart WMS' : 'เปรียบเทียบระบบเดิม (Odoo Custom) vs ระบบใหม่ (HE Smart WMS)'}</span>
         </h3>
 
         <div className="grid grid-cols-1 gap-3">
@@ -106,7 +109,7 @@ export const SystemAdvicePanel: React.FC = () => {
                 <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-900 flex items-start space-x-2">
                   <XCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                   <div>
-                    <span className="font-bold text-red-800 block mb-0.5">ข้อจำกัดของ Odoo เดิม:</span>
+                    <span className="font-bold text-red-800 block mb-0.5">{isEn ? 'Legacy Odoo Limitation:' : 'ข้อจำกัดของ Odoo เดิม:'}</span>
                     <span>{item.odooIssue}</span>
                   </div>
                 </div>
@@ -115,7 +118,7 @@ export const SystemAdvicePanel: React.FC = () => {
                 <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-900 flex items-start space-x-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                   <div>
-                    <span className="font-bold text-emerald-800 block mb-0.5">การปรับปรุงแก้ไขใหม่:</span>
+                    <span className="font-bold text-emerald-800 block mb-0.5">{isEn ? 'Smart WMS Solution:' : 'การปรับปรุงแก้ไขใหม่:'}</span>
                     <span>{item.solution}</span>
                   </div>
                 </div>
@@ -129,7 +132,7 @@ export const SystemAdvicePanel: React.FC = () => {
       <div className="pt-4 border-t border-slate-200 space-y-4">
         <h3 className="text-sm font-bold text-slate-800 flex items-center space-x-2">
           <TrendingUp className="w-4 h-4 text-amber-600" />
-          <span>คำแนะนำฟังก์ชันที่ควรเพิ่มในอนาคต (Roadmap Recommendations)</span>
+          <span>{isEn ? 'Future Roadmap Recommendations' : 'คำแนะนำฟังก์ชันเพิ่มเติมในอนาคต (Roadmap)'}</span>
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

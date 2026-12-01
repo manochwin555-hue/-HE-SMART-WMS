@@ -19,7 +19,8 @@ interface StockVariancePanelProps {
 }
 
 export const StockVariancePanel: React.FC<StockVariancePanelProps> = ({ items, onUpdateInventoryQty }) => {
-  const { t } = useTranslation();
+  const { language } = useTranslation();
+  const isEn = language === 'en';
   const [filterType, setFilterType] = useState<'ALL' | 'DISCREPANCY' | 'SHORTAGE' | 'SURPLUS'>('DISCREPANCY');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [resolvedIds, setResolvedIds] = useState<Set<string>>(new Set());
@@ -156,11 +157,13 @@ export const StockVariancePanel: React.FC<StockVariancePanelProps> = ({ items, o
           <div className="flex items-center space-x-2">
             <Scale className="w-5 h-5 text-blue-600" />
             <h2 className="text-lg font-bold text-slate-800">
-              วิเคราะห์ผลต่างสต็อกนับจริง (Stock Variance & Cycle Count)
+              {isEn ? 'Stock Variance & Cycle Count' : 'วิเคราะห์ผลต่างสต็อกนับจริง (Cycle Count)'}
             </h2>
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
-            เปรียบเทียบยอดคงเหลือในระบบ WMS กับยอดนับจริงล่าสุด เพื่อตรวจสอบความถูกต้องและปรับยอดอัตโนมัติ
+            {isEn
+              ? 'Compare WMS system balances against physical cycle counts and approve adjustments.'
+              : 'เปรียบเทียบยอดคงเหลือในระบบ WMS กับยอดนับจริงล่าสุด เพื่อตรวจสอบและปรับยอด'}
           </p>
         </div>
 
@@ -171,7 +174,7 @@ export const StockVariancePanel: React.FC<StockVariancePanelProps> = ({ items, o
             className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg border border-slate-300 flex items-center space-x-1.5 transition-all active:scale-95"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isAuditing ? 'animate-spin text-blue-600' : ''}`} />
-            <span>รีเฟรชการตรวจสอบ</span>
+            <span>{isEn ? 'Refresh Audit' : 'รีเฟรชการตรวจสอบ'}</span>
           </button>
 
           <button
@@ -179,7 +182,7 @@ export const StockVariancePanel: React.FC<StockVariancePanelProps> = ({ items, o
             className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm flex items-center space-x-1.5 transition-all"
           >
             <Download className="w-4 h-4 text-white" />
-            <span>ส่งออก Excel (.csv)</span>
+            <span>{isEn ? 'Export CSV' : 'ส่งออก Excel (.csv)'}</span>
           </button>
         </div>
       </div>
@@ -187,30 +190,32 @@ export const StockVariancePanel: React.FC<StockVariancePanelProps> = ({ items, o
       {/* Summary KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="bg-emerald-50/70 border border-emerald-200 rounded-lg p-3.5 shadow-2xs">
-          <div className="text-[11px] font-bold text-emerald-800 uppercase">ความถูกต้องสต็อก (Accuracy)</div>
+          <div className="text-[11px] font-bold text-emerald-800 uppercase">{isEn ? 'Stock Accuracy' : 'ความถูกต้องสต็อก (Accuracy)'}</div>
           <div className="text-xl font-bold text-emerald-600 mt-0.5">{stats.accuracyRate}%</div>
-          <div className="text-[10px] text-slate-500 font-medium">ตรงกัน {stats.matchCount} / {stats.total} รายการ</div>
+          <div className="text-[10px] text-slate-500 font-medium">
+            {isEn ? `Matched ${stats.matchCount} / ${stats.total} items` : `ตรงกัน ${stats.matchCount} / ${stats.total} รายการ`}
+          </div>
         </div>
 
         <div className="bg-amber-50/70 border border-amber-200 rounded-lg p-3.5 shadow-2xs">
-          <div className="text-[11px] font-bold text-amber-800 uppercase">มีผลต่าง (Discrepancy)</div>
-          <div className="text-xl font-bold text-amber-700 mt-0.5">{stats.discrepancyCount} รายการ</div>
-          <div className="text-[10px] text-amber-700 font-medium">รอการตรวจสอบปรับยอด</div>
+          <div className="text-[11px] font-bold text-amber-800 uppercase">{isEn ? 'Discrepancy' : 'มีผลต่าง (Discrepancy)'}</div>
+          <div className="text-xl font-bold text-amber-700 mt-0.5">{stats.discrepancyCount} {isEn ? 'items' : 'รายการ'}</div>
+          <div className="text-[10px] text-amber-700 font-medium">{isEn ? 'Pending adjustment review' : 'รอการตรวจสอบปรับยอด'}</div>
         </div>
 
         <div className="bg-blue-50/70 border border-blue-200 rounded-lg p-3.5 shadow-2xs">
-          <div className="text-[11px] font-bold text-blue-800 uppercase">ผลต่างสุทธิ (Net Variance)</div>
+          <div className="text-[11px] font-bold text-blue-800 uppercase">{isEn ? 'Net Variance' : 'ผลต่างสุทธิ (Net Variance)'}</div>
           <div className={`text-xl font-bold mt-0.5 ${stats.netVariance < 0 ? 'text-red-600' : stats.netVariance > 0 ? 'text-emerald-600' : 'text-slate-800'}`}>
-            {stats.netVariance > 0 ? `+${stats.netVariance}` : stats.netVariance} Units
+            {stats.netVariance > 0 ? `+${stats.netVariance}` : stats.netVariance} {isEn ? 'pcs' : 'ชิ้น'}
           </div>
           <div className="text-[10px] text-blue-700 font-medium">Physical - System</div>
         </div>
 
         <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 flex flex-col justify-center shadow-2xs">
-          <div className="text-[11px] font-bold text-slate-600 uppercase">สถานะ Audit ล่าสุด</div>
+          <div className="text-[11px] font-bold text-slate-600 uppercase">{isEn ? 'Latest Audit Status' : 'สถานะ Audit ล่าสุด'}</div>
           <div className="text-xs font-bold text-slate-800 mt-1 flex items-center space-x-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>พร้อมใช้งาน (Live Synced)</span>
+            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+            <span>{isEn ? 'Live Synced' : 'พร้อมใช้งาน (Live Synced)'}</span>
           </div>
         </div>
       </div>
@@ -225,7 +230,7 @@ export const StockVariancePanel: React.FC<StockVariancePanelProps> = ({ items, o
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="ค้นหาตาม Model HE, Part Name, Locator..."
+              placeholder={isEn ? 'Search Part No., Tool, Locator...' : 'ค้นหาตาม Part No., Tool, Locator...'}
               className="w-full bg-white border border-slate-300 rounded-lg pl-9 pr-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-blue-500 shadow-sm"
             />
           </div>
@@ -233,10 +238,10 @@ export const StockVariancePanel: React.FC<StockVariancePanelProps> = ({ items, o
           {/* Filter Status Segmented Buttons */}
           <div className="flex bg-slate-200/80 p-1 rounded-lg border border-slate-200 text-xs">
             {[
-              { id: 'DISCREPANCY', label: `มีผลต่าง (${stats.discrepancyCount})` },
-              { id: 'SHORTAGE', label: 'ยอดขาด (Short)' },
-              { id: 'SURPLUS', label: 'ยอดเกิน (Surplus)' },
-              { id: 'ALL', label: `ทั้งหมด (${stats.total})` }
+              { id: 'DISCREPANCY', label: isEn ? `Variance (${stats.discrepancyCount})` : `มีผลต่าง (${stats.discrepancyCount})` },
+              { id: 'SHORTAGE', label: isEn ? 'Shortage' : 'ยอดขาด (Short)' },
+              { id: 'SURPLUS', label: isEn ? 'Surplus' : 'ยอดเกิน (Surplus)' },
+              { id: 'ALL', label: isEn ? `All (${stats.total})` : `ทั้งหมด (${stats.total})` }
             ].map((st) => (
               <button
                 key={st.id}
@@ -257,15 +262,15 @@ export const StockVariancePanel: React.FC<StockVariancePanelProps> = ({ items, o
         <table className="w-full text-left text-xs text-slate-700">
           <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200">
             <tr>
-              <th className="px-3.5 py-3">รหัสวัตถุดิบ (Model HE)</th>
-              <th className="px-3.5 py-3">ชื่อ Tool (Tool Name)</th>
-              <th className="px-3.5 py-3">ตำแหน่ง (Locator Code)</th>
-              <th className="px-3.5 py-3 text-right">ยอดในระบบ (WMS)</th>
-              <th className="px-3.5 py-3 text-right">ยอดนับจริง (Count)</th>
-              <th className="px-3.5 py-3 text-right">ผลต่าง (&Delta; Variance)</th>
-              <th className="px-3.5 py-3 text-center">สถานะ</th>
-              <th className="px-3.5 py-3 text-center">ผู้ตรวจสอบ / วันที่</th>
-              <th className="px-3.5 py-3 text-center">การจัดการ</th>
+              <th className="px-3.5 py-3">{isEn ? 'Part No. (Model)' : 'รหัสสินค้า (Part No.)'}</th>
+              <th className="px-3.5 py-3">{isEn ? 'Tool Name' : 'ชื่อ Tool'}</th>
+              <th className="px-3.5 py-3">Locator</th>
+              <th className="px-3.5 py-3 text-right">{isEn ? 'System Qty (WMS)' : 'ยอดในระบบ (WMS)'}</th>
+              <th className="px-3.5 py-3 text-right">{isEn ? 'Physical Count' : 'ยอดนับจริง (Count)'}</th>
+              <th className="px-3.5 py-3 text-right">{isEn ? 'Variance (Δ)' : 'ผลต่าง (Δ Variance)'}</th>
+              <th className="px-3.5 py-3 text-center">{isEn ? 'Status' : 'สถานะ'}</th>
+              <th className="px-3.5 py-3 text-center">{isEn ? 'Auditor / Date' : 'ผู้ตรวจสอบ / วันที่'}</th>
+              <th className="px-3.5 py-3 text-center">{isEn ? 'Action' : 'จัดการ'}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -302,7 +307,7 @@ export const StockVariancePanel: React.FC<StockVariancePanelProps> = ({ items, o
                     {/* Variance Qty */}
                     <td className="px-3.5 py-2.5 text-right font-mono font-extrabold">
                       {isResolved ? (
-                        <span className="text-emerald-600 font-bold">0 (ปรับยอดแล้ว)</span>
+                        <span className="text-emerald-600 font-bold">{isEn ? '0 (Adjusted)' : '0 (ปรับยอดแล้ว)'}</span>
                       ) : rec.varianceQty < 0 ? (
                         <span className="inline-flex items-center px-2 py-0.5 rounded bg-rose-50 text-rose-700 font-extrabold border border-rose-200 text-[10px]">
                           {rec.varianceQty} U
@@ -321,22 +326,22 @@ export const StockVariancePanel: React.FC<StockVariancePanelProps> = ({ items, o
                       {isResolved ? (
                         <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-extrabold border border-emerald-200 text-[10px]">
                           <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                          <span>ปรับยอดแล้ว</span>
+                          <span>{isEn ? 'Adjusted' : 'ปรับยอดแล้ว'}</span>
                         </span>
                       ) : rec.varianceQty < 0 ? (
                         <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded bg-rose-50 text-rose-700 font-extrabold border border-rose-200 text-[10px]">
                           <AlertCircle className="w-3 h-3 text-rose-600" />
-                          <span>ขาดสต็อก</span>
+                          <span>{isEn ? 'Shortage' : 'ขาดสต็อก'}</span>
                         </span>
                       ) : rec.varianceQty > 0 ? (
                         <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-extrabold border border-amber-200 text-[10px]">
                           <AlertCircle className="w-3 h-3 text-amber-600" />
-                          <span>สต็อกเกิน</span>
+                          <span>{isEn ? 'Surplus' : 'สต็อกเกิน'}</span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-extrabold border border-emerald-200 text-[10px]">
                           <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                          <span>ตรงกัน</span>
+                          <span>{isEn ? 'Match' : 'ตรงกัน'}</span>
                         </span>
                       )}
                     </td>
@@ -353,10 +358,10 @@ export const StockVariancePanel: React.FC<StockVariancePanelProps> = ({ items, o
                         <button
                           onClick={() => handleResolve(rec)}
                           className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-lg shadow-sm transition-all flex items-center space-x-1 mx-auto active:scale-95"
-                          title="อนุมัติปรับยอดคงเหลือใน WMS ให้ตรงกับ Cycle Count"
+                          title={isEn ? 'Approve WMS stock adjustment to match cycle count' : 'อนุมัติปรับยอดคงเหลือใน WMS ให้ตรงกับ Cycle Count'}
                         >
                           <Check className="w-3.5 h-3.5" />
-                          <span>อนุมัติปรับยอด</span>
+                          <span>{isEn ? 'Approve' : 'อนุมัติปรับยอด'}</span>
                         </button>
                       ) : (
                         <span className="text-[10px] text-slate-400 font-medium">-</span>
@@ -368,7 +373,7 @@ export const StockVariancePanel: React.FC<StockVariancePanelProps> = ({ items, o
             ) : (
               <tr>
                 <td colSpan={9} className="py-8 text-center text-slate-500 font-medium">
-                  ไม่พบผลต่างสต็อก หรือปรับยอดเสร็จสิ้นแล้ว
+                  {isEn ? 'No stock variances found or all adjusted.' : 'ไม่พบผลต่างสต็อก หรือปรับยอดเสร็จสิ้นแล้ว'}
                 </td>
               </tr>
             )}

@@ -120,6 +120,91 @@ export const ZONE_SPECS: Record<ZoneKey, ZoneConfigSpec> = {
   },
 };
 
+export const ZONE_SPECS_EN: Record<ZoneKey, ZoneConfigSpec> = {
+  ALL: {
+    key: 'ALL',
+    name: 'All Campus Warehouses (A2, A4, A5, CY3)',
+    shortName: 'Campus',
+    badge: 'CAMPUS',
+    capacity: 2384,
+    capacityTitle: 'Campus Occupancy Rate',
+    capacitySubtitle: 'Total Campus Capacity',
+    inSubtitle: 'Inbound A2 / A4 / A5 / CY3',
+    outSubtitle: 'Outbound to Lines HE1 - HE5',
+  },
+  A2: {
+    key: 'A2',
+    name: 'Building A2 (Flow Rail Rack)',
+    shortName: 'A2 Flow Rail',
+    badge: 'A2',
+    capacity: 104,
+    capacityTitle: 'A2 Flow Rail Occupancy',
+    capacitySubtitle: 'DA2D-1 Capacity (13 Rails x 8 P)',
+    inSubtitle: 'Inbound to A2 Flow Rail',
+    outSubtitle: 'Outbound to A2 HE Line',
+  },
+  A4_FLOOR: {
+    key: 'A4_FLOOR',
+    name: 'Building A4 (Floor DA4D-1)',
+    shortName: 'A4 Floor',
+    badge: '432P',
+    capacity: 432,
+    capacityTitle: 'A4 Floor Occupancy',
+    capacitySubtitle: 'DA4D-1 Floor Staging Capacity',
+    inSubtitle: 'Inbound to DA4D-1 Floor',
+    outSubtitle: 'Outbound to Main HE Line',
+  },
+  A4_RACK: {
+    key: 'A4_RACK',
+    name: 'Building A4 (Selective Racks B-K)',
+    shortName: 'A4 Rack',
+    badge: '680P',
+    capacity: 680,
+    capacityTitle: 'A4 Rack Occupancy',
+    capacitySubtitle: 'Selective Racks B-K (4 Levels)',
+    inSubtitle: 'Inbound to A4 Selective Racks',
+    outSubtitle: 'Outbound to Main HE Line',
+  },
+  A4: {
+    key: 'A4',
+    name: 'Building A4 Total (Rack & Floor)',
+    shortName: 'A4 Total',
+    badge: '1112P',
+    capacity: 1112,
+    capacityTitle: 'A4 Total Occupancy',
+    capacitySubtitle: 'Combined A4 Rack & Floor Capacity',
+    inSubtitle: 'Inbound to A4 (Rack & Floor)',
+    outSubtitle: 'Outbound to Main HE Line',
+  },
+  A5: {
+    key: 'A5',
+    name: 'A5 Canopy Tents (Tents 1-4)',
+    shortName: 'A5 Tents',
+    badge: 'A5',
+    capacity: 784,
+    capacityTitle: 'A5 Tents Occupancy',
+    capacitySubtitle: 'DA5T Tents 1-4 Capacity',
+    inSubtitle: 'Inbound to A5 Tents (1-4)',
+    outSubtitle: 'Outbound to Production Line',
+  },
+  CY3: {
+    key: 'CY3',
+    name: 'CY3 Tent Rack (4-Tier Selective Rack)',
+    shortName: 'CY3 Rack Tent',
+    badge: 'CY3',
+    capacity: 384,
+    capacityTitle: 'CY3 Rack Tent Occupancy',
+    capacitySubtitle: 'DY3T 4-Tier Racks (A,D 25B • B,C 23B)',
+    inSubtitle: 'Inbound to CY3 Outdoor Rack',
+    outSubtitle: 'Outbound to Production Line',
+  },
+};
+
+export function getZoneSpec(zoneKey: ZoneKey, language: 'th' | 'en' = 'th'): ZoneConfigSpec {
+  const map = language === 'en' ? ZONE_SPECS_EN : ZONE_SPECS;
+  return map[zoneKey] || map.ALL;
+}
+
 /**
  * Maps activeTab string to standard ZoneKey
  */
@@ -269,9 +354,10 @@ export function calculateZoneKpis(
   logs: MovementLog[] = [],
   zoneKey: ZoneKey = 'ALL',
   agingConfig?: AgingThresholdConfig,
-  baseStats?: WmsStats
+  baseStats?: WmsStats,
+  language: 'th' | 'en' = 'th'
 ): ZoneKpiData {
-  const spec = ZONE_SPECS[zoneKey] || ZONE_SPECS.ALL;
+  const spec = getZoneSpec(zoneKey, language);
   const zoneItems = filterItemsByZone(items, zoneKey);
   const zoneLogs = filterLogsByZone(logs, zoneKey);
 
@@ -323,7 +409,9 @@ export function calculateZoneKpis(
   const occupiedPallets = zoneItems.length;
   const totalCapacityPallets = spec.capacity;
   const emptyPallets = Math.max(0, totalCapacityPallets - occupiedPallets);
-  const occupancyRatePercent = Math.min(100, Math.round((occupiedPallets / Math.max(1, totalCapacityPallets)) * 100));
+  const occupancyRatePercent = Number(
+    Math.min(100, (occupiedPallets / Math.max(1, totalCapacityPallets)) * 100).toFixed(2)
+  );
 
   // 6. Safety Stock Safe vs Alert
   const safetySafeCount = zoneItems.length - safetyStockAlertCount;
@@ -378,13 +466,14 @@ export function calculateAllZonesKpis(
   items: InventoryItem[] = [],
   logs: MovementLog[] = [],
   agingConfig?: AgingThresholdConfig,
-  baseStats?: WmsStats
+  baseStats?: WmsStats,
+  language: 'th' | 'en' = 'th'
 ): Record<ZoneKey, ZoneKpiData> {
   const keys: ZoneKey[] = ['ALL', 'A2', 'A4_FLOOR', 'A4_RACK', 'A4', 'A5', 'CY3'];
   const result = {} as Record<ZoneKey, ZoneKpiData>;
 
   for (const k of keys) {
-    result[k] = calculateZoneKpis(items, logs, k, agingConfig, baseStats);
+    result[k] = calculateZoneKpis(items, logs, k, agingConfig, baseStats, language);
   }
 
   return result;

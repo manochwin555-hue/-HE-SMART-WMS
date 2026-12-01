@@ -70,8 +70,10 @@ function parseDateStringAsUTC(dateStr: string): Date {
  */
 export function evaluateVinylWrappingRule(
   input: VinylWrappingInput,
-  config?: Partial<AgingThresholdConfig>
+  config?: Partial<AgingThresholdConfig>,
+  language: 'th' | 'en' = 'th'
 ): VinylWrappingOutput {
+  const isEn = language === 'en';
   const { startDate, currentCondition, location } = input;
 
   const normalMax = config?.safeDaysMax ?? 21;
@@ -100,7 +102,9 @@ export function evaluateVinylWrappingRule(
       agingDays,
       agingStatus: 'CONDITION_NG',
       requiresRubberCap: false,
-      recommendation: 'สถานะสินค้าเสียหาย (CONDITION_NG) ต้องได้รับการตรวจสอบสภาพพลาสติก หรือแก้ไขทันที!'
+      recommendation: isEn
+        ? 'Condition NG detected — inspect or re-wrap Vinyl immediately.'
+        : 'สถานะสินค้าเสียหาย (CONDITION_NG) ต้องตรวจสอบหรือแก้ไขทันที!'
     };
   }
 
@@ -127,31 +131,41 @@ export function evaluateVinylWrappingRule(
   const isGroup2 = locUpper.includes('A2') || locUpper.includes('A4') || locUpper.includes('INDOOR');
 
   let requiresRubberCap = false;
-  let recommendation = 'ปกติ';
+  let recommendation = isEn ? 'Normal' : 'ปกติ';
 
   if (isGroup1) {
     // กลุ่มที่ 1: บังคับใส่ Rubber Cap เสมอตั้งแต่วันแรก (Day 0+)
     requiresRubberCap = true;
     recommendation = status === 'EXPIRED' 
-      ? `สินค้าเกิน ${criticalDays} วันและอยู่นอกอาคาร ต้องตรวจสอบสภาพด่วน! (บังคับใส่จุกยาง)`
-      : 'จัดเก็บนอกอาคาร/เต็นท์ บังคับใส่จุกยาง (Rubber Cap) เสมอตั้งแต่วันแรก (Day 0+)';
+      ? (isEn
+          ? `Outdoor storage exceeds ${criticalDays}d — inspect condition immediately (Rubber Cap required).`
+          : `เกิน ${criticalDays} วันนอกอาคาร ต้องตรวจสภาพด่วน (บังคับใส่จุกยาง)`)
+      : (isEn
+          ? 'Outdoor/Tent zone: Rubber Cap required from Day 0+.'
+          : 'โซนเต็นท์/นอกอาคาร: บังคับใส่ Rubber Cap ตั้งแต่วันแรก (Day 0+)');
   } else if (isGroup2) {
     // กลุ่มที่ 2: อนุโลมในอาคาร ไม่ต้องใส่จุกยาง ยกเว้นเกิน indoorCapDays (> 28 วัน)
     if (status === 'EXPIRED' || agingDays > indoorCapDays) {
       requiresRubberCap = true;
-      recommendation = `สินค้าในอาคารมีอายุเกิน ${indoorCapDays} วัน ต้องตรวจสอบ Wrapping หรือทำการใส่จุกยาง (Rubber Cap) ทันที!`;
+      recommendation = isEn
+        ? `Indoor storage exceeds ${indoorCapDays}d — inspect Vinyl Wrap or apply Rubber Cap immediately.`
+        : `ในอาคารเกิน ${indoorCapDays} วัน ต้องตรวจ Wrapping หรือใส่ Rubber Cap ทันที!`;
     } else {
       requiresRubberCap = false;
-      recommendation = 'จัดเก็บในอาคาร อนุโลมยังไม่ต้องใส่จุกยาง (Rubber Cap)';
+      recommendation = isEn
+        ? 'Indoor zone: Rubber Cap exempt within standard cycle.'
+        : 'ในอาคาร: อนุโลมไม่ต้องใส่ Rubber Cap ตามรอบปกติ';
     }
   } else {
     // พื้นที่อื่นๆ ที่ไม่ระบุแน่ชัด (ใช้เกณฑ์ความปลอดภัย)
     if (agingDays > indoorCapDays) {
       requiresRubberCap = true;
-      recommendation = `อายุเกิน ${indoorCapDays} วัน ต้องตรวจสอบ Wrapping หรือทำการใส่จุกยางทันที!`;
+      recommendation = isEn
+        ? `Exceeds ${indoorCapDays}d — inspect Vinyl Wrap or apply Rubber Cap immediately.`
+        : `อายุเกิน ${indoorCapDays} วัน ต้องตรวจ Wrapping หรือใส่จุกยางทันที!`;
     } else {
       requiresRubberCap = false;
-      recommendation = 'จัดเก็บปกติ (ไม่บังคับจุกยาง)';
+      recommendation = isEn ? 'Normal storage (Rubber Cap optional)' : 'จัดเก็บปกติ (ไม่บังคับจุกยาง)';
     }
   }
 
@@ -174,7 +188,8 @@ export function calculateVinylWrappingStatus(
   productionDate?: string,
   wrappingDate?: string,
   condition?: WrappingCondition,
-  currentDateObj: Date = new Date() 
+  currentDateObj: Date = new Date(),
+  language: 'th' | 'en' = 'th'
 ): VinylStatusResult {
   
   // 1. Determine Aging Start Date (String comparison works well for YYYY-MM-DD)
@@ -198,7 +213,7 @@ export function calculateVinylWrappingStatus(
     startDate: agingStartDateStr,
     currentCondition: condition || 'OK',
     location: 'UNKNOWN'
-  });
+  }, undefined, language);
 
   const startMidnight = parseDateStringAsUTC(agingStartDateStr);
   const dueMidnight = new Date(startMidnight.getTime());
@@ -223,19 +238,31 @@ export function calculateVinylWrappingStatus(
  */
 export function validateVinylWrappingAllowed(
   productType?: string,
-  storageType?: string
+  storageType?: string,
+  language: 'th' | 'en' = 'th'
 ): { allowed: boolean; reason?: string } {
+  const isEn = language === 'en';
   if (productType === 'CSKD' || productType === 'DO') {
-    return { allowed: false, reason: `Product Type '${productType}' ไม่อนุญาตให้ใช้ Vinyl Wrapping` };
+    return {
+      allowed: false,
+      reason: isEn
+        ? `Product Type '${productType}' is not allowed for Vinyl Wrapping`
+        : `Product Type '${productType}' ไม่อนุญาตให้ใช้ Vinyl Wrapping`
+    };
   }
   if (storageType === 'CANOPY' || storageType === 'OUTDOOR') {
-    return { allowed: false, reason: `Storage Type '${storageType}' ไม่อนุญาตให้ใช้ Vinyl Wrapping` };
+    return {
+      allowed: false,
+      reason: isEn
+        ? `Storage Type '${storageType}' is not allowed for Vinyl Wrapping`
+        : `Storage Type '${storageType}' ไม่อนุญาตให้ใช้ Vinyl Wrapping`
+    };
   }
   if (productType !== 'IN_HOUSE') {
-     return { allowed: false, reason: 'อนุญาตเฉพาะ In-House Product' };
+     return { allowed: false, reason: isEn ? 'Allowed for In-House Product only' : 'อนุญาตเฉพาะ In-House Product' };
   }
   if (storageType !== 'INDOOR') {
-     return { allowed: false, reason: 'อนุญาตเฉพาะ Indoor Storage' };
+     return { allowed: false, reason: isEn ? 'Allowed for Indoor Storage only' : 'อนุญาตเฉพาะ Indoor Storage' };
   }
   return { allowed: true };
 }

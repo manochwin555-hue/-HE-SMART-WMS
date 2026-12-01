@@ -20,6 +20,7 @@ import {
   ExternalLink, 
   Grid
 } from 'lucide-react';
+import { useTranslation } from '../i18n/i18nContext';
 
 interface Campus3DCockpitViewProps {
   items: InventoryItem[];
@@ -49,6 +50,8 @@ export const Campus3DCockpitView: React.FC<Campus3DCockpitViewProps> = ({
   onNavigateToZone,
   onOpenScanner
 }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
   const [activeTab, setActiveTab] = useState<'ALL_COMPOSITE' | 'A2' | 'A4' | 'CY3' | 'A5'>('ALL_COMPOSITE');
 
   return (
@@ -62,10 +65,12 @@ export const Campus3DCockpitView: React.FC<Campus3DCockpitViewProps> = ({
           </div>
           <div>
             <h2 className="text-sm sm:text-base font-black text-white">
-              Master Campus 3D Twin &bull; ผังรวมทุกโซนในหน้าเดียว
+              {isEn ? 'Master Campus 3D Twin · Unified All-Zone View' : 'Master Campus 3D Twin · ผังรวมทุกโซนในหน้าเดียว'}
             </h2>
             <p className="text-[11px] text-slate-400">
-              รวม Layout 3D Twin ของอาคาร A2, A4, CY3 และ A5 Tent เข้าด้วยกันแบบ 100% ตามพิมพ์เขียวจริง
+              {isEn
+                ? 'Combined 3D Twin layouts of A2, A4, CY3, and A5 Tent matching real facility blueprint'
+                : 'รวม Layout 3D Twin ของอาคาร A2, A4, CY3 และ A5 Tent เข้าด้วยกันแบบ 100% ตามพิมพ์เขียวจริง'}
             </p>
           </div>
         </div>
@@ -79,19 +84,19 @@ export const Campus3DCockpitView: React.FC<Campus3DCockpitViewProps> = ({
             }`}
           >
             <Grid className="w-3.5 h-3.5" />
-            <span>ผังรวม 4 โซน (Master Composite)</span>
+            <span>{isEn ? 'All 4 Zones (Composite)' : 'ผังรวม 4 โซน (Master Composite)'}</span>
           </button>
           <button
             onClick={() => setActiveTab('A2')}
             className={`px-2.5 py-1.5 rounded-lg transition-all cursor-pointer ${activeTab === 'A2' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`}
           >
-            อาคาร A2 (Flow Rail)
+            {isEn ? 'Bldg A2 (Flow Rail)' : 'อาคาร A2 (Flow Rail)'}
           </button>
           <button
             onClick={() => setActiveTab('A4')}
             className={`px-2.5 py-1.5 rounded-lg transition-all cursor-pointer ${activeTab === 'A4' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`}
           >
-            อาคาร A4 (Rack &amp; Floor)
+            {isEn ? 'Bldg A4 (Rack & Floor)' : 'อาคาร A4 (Rack & Floor)'}
           </button>
           <button
             onClick={() => setActiveTab('CY3')}

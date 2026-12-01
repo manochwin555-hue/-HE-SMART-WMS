@@ -17,6 +17,7 @@ import {
   Sparkles,
   Info
 } from 'lucide-react';
+import { useTranslation } from '../i18n/i18nContext';
 
 interface A4FrontElevationViewProps {
   items: InventoryItem[];
@@ -35,21 +36,23 @@ interface A4RowElevationConfig {
   rowCode: StorageZone;
   locatorPrefix: string;
   name: string;
+  nameEn: string;
   description: string;
+  descriptionEn: string;
   totalBays: number;
 }
 
 const A4_ELEVATION_ROWS: A4RowElevationConfig[] = [
-  { rowCode: 'B', locatorPrefix: 'DA4D-2-B', name: 'แร็ค B (DA4D-2-B)', description: 'Selective Rack 12 ช่องเสา x 4 ชั้น (ทิศเหนือติดถนน Forklift Aisle 1)', totalBays: 12 },
-  { rowCode: 'C', locatorPrefix: 'DA4D-2-C', name: 'แร็ค C (DA4D-2-C)', description: 'Selective Rack 12 ช่องเสา x 4 ชั้น (ประกบหลังแร็ค D)', totalBays: 12 },
-  { rowCode: 'D', locatorPrefix: 'DA4D-2-D', name: 'แร็ค D (DA4D-2-D)', description: 'Selective Rack 12 ช่องเสา x 4 ชั้น (ประกบหลังแร็ค C หันหน้า Aisle 2)', totalBays: 12 },
-  { rowCode: 'E', locatorPrefix: 'DA4D-2-E', name: 'แร็ค E (DA4D-2-E)', description: 'Selective Rack 12 ช่องเสา x 4 ชั้น (ประกบหลังแร็ค F)', totalBays: 12 },
-  { rowCode: 'F', locatorPrefix: 'DA4D-2-F', name: 'แร็ค F (DA4D-2-F)', description: 'Selective Rack 12 ช่องเสา x 4 ชั้น (ทิศใต้ติดถนน Aisle 3)', totalBays: 12 },
-  { rowCode: 'G', locatorPrefix: 'DA4D-3-G', name: 'แร็ค G (DA4D-3-G)', description: 'Selective Rack ปีกขวา 5 ช่องเสา x 4 ชั้น (DA4D-3)', totalBays: 5 },
-  { rowCode: 'H', locatorPrefix: 'DA4D-3-H', name: 'แร็ค H (DA4D-3-H)', description: 'Selective Rack ปีกขวา 5 ช่องเสา x 4 ชั้น (DA4D-3)', totalBays: 5 },
-  { rowCode: 'I', locatorPrefix: 'DA4D-3-I', name: 'แร็ค I (DA4D-3-I)', description: 'Selective Rack ปีกขวา 5 ช่องเสา x 4 ชั้น (DA4D-3)', totalBays: 5 },
-  { rowCode: 'J', locatorPrefix: 'DA4D-3-J', name: 'แร็ค J (DA4D-3-J)', description: 'Selective Rack ปีกขวา 5 ช่องเสา x 4 ชั้น (DA4D-3)', totalBays: 5 },
-  { rowCode: 'K', locatorPrefix: 'DA4D-3-K', name: 'แร็ค K (DA4D-3-K)', description: 'Selective Rack ปีกขวา 5 ช่องเสา x 4 ชั้น (DA4D-3)', totalBays: 5 },
+  { rowCode: 'B', locatorPrefix: 'DA4D-2-B', name: 'แร็ค B (DA4D-2-B)', nameEn: 'Rack B (DA4D-2-B)', description: 'Selective Rack 12 ช่องเสา x 4 ชั้น (ทิศเหนือติดถนน Forklift Aisle 1)', descriptionEn: 'Selective Rack 12 Bays × 4 Levels (North side, Forklift Aisle 1)', totalBays: 12 },
+  { rowCode: 'C', locatorPrefix: 'DA4D-2-C', name: 'แร็ค C (DA4D-2-C)', nameEn: 'Rack C (DA4D-2-C)', description: 'Selective Rack 12 ช่องเสา x 4 ชั้น (ประกบหลังแร็ค D)', descriptionEn: 'Selective Rack 12 Bays × 4 Levels (Back-to-back with Rack D)', totalBays: 12 },
+  { rowCode: 'D', locatorPrefix: 'DA4D-2-D', name: 'แร็ค D (DA4D-2-D)', nameEn: 'Rack D (DA4D-2-D)', description: 'Selective Rack 12 ช่องเสา x 4 ชั้น (ประกบหลังแร็ค C หันหน้า Aisle 2)', descriptionEn: 'Selective Rack 12 Bays × 4 Levels (Facing Aisle 2)', totalBays: 12 },
+  { rowCode: 'E', locatorPrefix: 'DA4D-2-E', name: 'แร็ค E (DA4D-2-E)', nameEn: 'Rack E (DA4D-2-E)', description: 'Selective Rack 12 ช่องเสา x 4 ชั้น (ประกบหลังแร็ค F)', descriptionEn: 'Selective Rack 12 Bays × 4 Levels (Back-to-back with Rack F)', totalBays: 12 },
+  { rowCode: 'F', locatorPrefix: 'DA4D-2-F', name: 'แร็ค F (DA4D-2-F)', nameEn: 'Rack F (DA4D-2-F)', description: 'Selective Rack 12 ช่องเสา x 4 ชั้น (ทิศใต้ติดถนน Aisle 3)', descriptionEn: 'Selective Rack 12 Bays × 4 Levels (South side, Aisle 3)', totalBays: 12 },
+  { rowCode: 'G', locatorPrefix: 'DA4D-3-G', name: 'แร็ค G (DA4D-3-G)', nameEn: 'Rack G (DA4D-3-G)', description: 'Selective Rack ปีกขวา 5 ช่องเสา x 4 ชั้น (DA4D-3)', descriptionEn: 'Right Wing Selective Rack 5 Bays × 4 Levels (DA4D-3)', totalBays: 5 },
+  { rowCode: 'H', locatorPrefix: 'DA4D-3-H', name: 'แร็ค H (DA4D-3-H)', nameEn: 'Rack H (DA4D-3-H)', description: 'Selective Rack ปีกขวา 5 ช่องเสา x 4 ชั้น (DA4D-3)', descriptionEn: 'Right Wing Selective Rack 5 Bays × 4 Levels (DA4D-3)', totalBays: 5 },
+  { rowCode: 'I', locatorPrefix: 'DA4D-3-I', name: 'แร็ค I (DA4D-3-I)', nameEn: 'Rack I (DA4D-3-I)', description: 'Selective Rack ปีกขวา 5 ช่องเสา x 4 ชั้น (DA4D-3)', descriptionEn: 'Right Wing Selective Rack 5 Bays × 4 Levels (DA4D-3)', totalBays: 5 },
+  { rowCode: 'J', locatorPrefix: 'DA4D-3-J', name: 'แร็ค J (DA4D-3-J)', nameEn: 'Rack J (DA4D-3-J)', description: 'Selective Rack ปีกขวา 5 ช่องเสา x 4 ชั้น (DA4D-3)', descriptionEn: 'Right Wing Selective Rack 5 Bays × 4 Levels (DA4D-3)', totalBays: 5 },
+  { rowCode: 'K', locatorPrefix: 'DA4D-3-K', name: 'แร็ค K (DA4D-3-K)', nameEn: 'Rack K (DA4D-3-K)', description: 'Selective Rack ปีกขวา 5 ช่องเสา x 4 ชั้น (DA4D-3)', descriptionEn: 'Right Wing Selective Rack 5 Bays × 4 Levels (DA4D-3)', totalBays: 5 },
 ];
 
 export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
@@ -64,6 +67,8 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
   onSlotLeave,
   onOpenScanner
 }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
   const [internalActiveRow, setInternalActiveRow] = useState<StorageZone>('B');
   const [selectedFloor, setSelectedFloor] = useState<'ALL' | ShelfLevel>(floorFilter as any);
 
@@ -129,7 +134,7 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           <span className="text-xs font-bold text-slate-400 shrink-0 flex items-center gap-1">
             <Layers className="w-3.5 h-3.5 text-blue-400" />
-            <span>เลือกแถวแร็ค:</span>
+            <span>{isEn ? 'Select Row:' : 'เลือกแถวแร็ค:'}</span>
           </span>
 
           {A4_ELEVATION_ROWS.map((r) => {
@@ -148,7 +153,7 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
                     : 'bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700'
                 }`}
               >
-                <span>แถว {r.rowCode}</span>
+                <span>{isEn ? `Row ${r.rowCode}` : `แถว ${r.rowCode}`}</span>
                 <span className="text-[10px] font-mono opacity-80">
                   ({count}/{cap}P)
                 </span>
@@ -163,7 +168,7 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
             {currentRowConfig.locatorPrefix}
           </span>
           <span className="text-xs font-bold text-blue-300">
-            {currentRowConfig.totalBays} Bays &bull; 4 Floors ({currentRowConfig.totalBays * 4} Pallets)
+            {currentRowConfig.totalBays} Bays &bull; 4 {isEn ? 'Levels' : 'Floors'} ({currentRowConfig.totalBays * 4} Pallets)
           </span>
         </div>
       </div>
@@ -179,19 +184,19 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
             </div>
             <div>
               <h3 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
-                <span>มุมมองหน้าตรง (Front Elevation View) - แถว {currentRowConfig.rowCode}</span>
+                <span>{isEn ? `Front Elevation View - Row ${currentRowConfig.rowCode}` : `มุมมองหน้าตรง (Front Elevation View) - แถว ${currentRowConfig.rowCode}`}</span>
                 <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-blue-950 text-blue-300 border border-blue-800">
                   L1 - L4
                 </span>
               </h3>
               <p className="text-[11px] text-slate-400">
-                {currentRowConfig.description}
+                {isEn ? currentRowConfig.descriptionEn : currentRowConfig.description}
               </p>
             </div>
           </div>
 
           <div className="text-[11px] text-slate-400 hidden md:block">
-            คลิกที่ช่องเพื่อดูประวัติ / รับเข้า / เบิกจ่าย / พิมพ์ป้าย
+            {isEn ? 'Click any slot to inspect / IN / OUT / print label' : 'คลิกที่ช่องเพื่อดูประวัติ / รับเข้า / เบิกจ่าย / พิมพ์ป้าย'}
           </div>
         </div>
 
@@ -207,7 +212,7 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
                 <div className="w-20 shrink-0 bg-slate-950/90 border border-blue-900/50 rounded-lg p-1.5 flex flex-col justify-center text-right pr-2.5 shadow-inner">
                   <span className="font-mono font-black text-xs text-blue-400 flex items-center justify-end gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
-                    ชั้น {level}
+                    {isEn ? `Level ${level}` : `ชั้น ${level}`}
                   </span>
                   <span className="font-mono text-[9.5px] text-slate-400">
                     {levelHeights[level]}
@@ -230,7 +235,7 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
                       )
                     );
 
-                    const slotStatus = evaluateSlotStatus(item, isMatch);
+                    const slotStatus = evaluateSlotStatus(item, isMatch, 14, 28, language);
                     const token = COLOR_TOKENS[slotStatus.status] || COLOR_TOKENS.OCCUPIED;
 
                     // Status filter check
@@ -268,7 +273,7 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
                                 palletItem.partNumber?.toLowerCase().includes(activeSearch) ||
                                 palletItem.locatorCode?.toLowerCase().includes(activeSearch)
                               );
-                              const palletStatus = evaluateSlotStatus(palletItem);
+                              const palletStatus = evaluateSlotStatus(palletItem, false, 14, 28, language);
 
                               return (
                                 <div
@@ -288,7 +293,7 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
                                     boxShadow: isPalletMatch ? '0 0 8px rgba(16, 185, 129, 0.5)' : undefined,
                                   }}
                                   className="flex-1 rounded-sm border p-1 transition-all cursor-pointer select-none min-h-[72px] flex flex-col justify-between hover:scale-[1.03] hover:z-30 hover:shadow-lg"
-                                  title={`${palletLocator}: ${palletItem ? `${palletItem.modelHE} (${palletItem.quantity} EA)` : 'ว่าง พร้อมจัดเก็บ'}`}
+                                  title={`${palletLocator}: ${palletItem ? `${palletItem.modelHE} (${palletItem.quantity} EA)` : (isEn ? 'Empty — Ready' : 'ว่าง พร้อมจัดเก็บ')}`}
                                 >
                                   {/* Top: Bay Number + Pallet Position Indicator */}
                                   <div className="flex items-center justify-between text-[9px] leading-none">
@@ -316,7 +321,7 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
                                       </div>
                                     ) : (
                                       <span className="text-[9px] font-bold text-slate-500 italic block">
-                                        ว่าง
+                                        {isEn ? 'Free' : 'ว่าง'}
                                       </span>
                                     )}
                                   </div>
@@ -398,19 +403,19 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
             <div className="flex items-center gap-4">
               <span className="flex items-center gap-1.5">
                 <span className="w-2.5 h-3 bg-blue-600 border border-blue-400 rounded-xs inline-block" />
-                <span className="text-slate-300 font-bold">เสาแร็คสีน้ำเงิน (Blue Uprights)</span>
+                <span className="text-slate-300 font-bold">{isEn ? 'Blue Uprights' : 'เสาแร็คสีน้ำเงิน (Blue Uprights)'}</span>
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="w-4 h-1.5 bg-orange-600 border border-orange-400 rounded-xs inline-block" />
-                <span className="text-slate-300 font-bold">คานรับน้ำหนักสีส้ม (Orange Beams)</span>
+                <span className="text-slate-300 font-bold">{isEn ? 'Orange Load Beams' : 'คานรับน้ำหนักสีส้ม (Orange Beams)'}</span>
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="w-3 h-3 border border-dashed border-blue-400 rounded-xs inline-flex items-center justify-center text-[8px] text-blue-300">✕</span>
-                <span className="text-slate-300 font-bold">โครงถักค้ำยัน (Steel Bracing)</span>
+                <span className="text-slate-300 font-bold">{isEn ? 'Steel Bracing' : 'โครงถักค้ำยัน (Steel Bracing)'}</span>
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="w-2.5 h-3 bg-yellow-400 border border-yellow-200 rounded-t-xs inline-block" />
-                <span className="text-slate-300 font-bold">การ์ดกันกระแทกสีเหลือง (Base Guards)</span>
+                <span className="text-slate-300 font-bold">{isEn ? 'Yellow Base Guards' : 'การ์ดกันกระแทกสีเหลือง (Base Guards)'}</span>
               </span>
             </div>
             <div className="font-mono text-[10px] text-blue-400">

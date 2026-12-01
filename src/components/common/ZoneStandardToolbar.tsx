@@ -6,6 +6,8 @@ import {
   QrCode, 
   ChevronRight 
 } from 'lucide-react';
+import { useTranslation } from '../../i18n/i18nContext';
+import { LanguageToggle } from './LanguageToggle';
 
 export interface TabOption {
   id: string;
@@ -61,9 +63,12 @@ export const ZoneStandardToolbar: React.FC<ZoneStandardToolbarProps> = ({
   customControls,
   searchValue,
   onSearchChange,
-  searchPlaceholder = 'ค้นหา Part No, Model, Locator...',
+  searchPlaceholder,
   onOpenScanner,
 }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
+  const resolvedPlaceholder = searchPlaceholder || (isEn ? 'Search Part No., Model, Locator...' : 'ค้นหา Part No., Model, Locator...');
   return (
     <div className="h-12 w-full px-3 sm:px-4 bg-[#161B22] border border-[#30363D] rounded-xl text-white shadow-md flex items-center justify-between gap-2.5 overflow-x-auto select-none shrink-0 z-10">
       
@@ -73,10 +78,10 @@ export const ZoneStandardToolbar: React.FC<ZoneStandardToolbarProps> = ({
           <button
             onClick={onNavigateToCampus}
             className="h-8 px-2.5 rounded-lg bg-[#21262D] hover:bg-[#30363D] text-slate-300 hover:text-white border border-[#30363D] flex items-center gap-1.5 text-xs font-bold transition-colors shrink-0"
-            title="กลับสู่ผังรวม (Master Blueprint)"
+            title={isEn ? 'Back to Master Blueprint' : 'กลับสู่ผังรวม (Master Blueprint)'}
           >
             <Building2 className="w-3.5 h-3.5 text-blue-400" />
-            <span className="hidden sm:inline">ผังรวม</span>
+            <span className="hidden sm:inline">{isEn ? 'Overview' : 'ผังรวม'}</span>
           </button>
         )}
 
@@ -164,7 +169,7 @@ export const ZoneStandardToolbar: React.FC<ZoneStandardToolbarProps> = ({
           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
-            placeholder={searchPlaceholder}
+            placeholder={resolvedPlaceholder}
             value={searchValue}
             onChange={(e) => onSearchChange(e.target.value)}
             className="w-full h-8 bg-[#0D1117] border border-[#30363D] focus:border-[#58A6FF] rounded-lg pl-8 pr-7 text-xs text-white placeholder-slate-500 focus:outline-none transition-colors"
@@ -173,7 +178,7 @@ export const ZoneStandardToolbar: React.FC<ZoneStandardToolbarProps> = ({
             <button
               onClick={() => onSearchChange('')}
               className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-white"
-              title="ล้างคำค้นหา"
+              title={isEn ? 'Clear search' : 'ล้างคำค้นหา'}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -185,12 +190,14 @@ export const ZoneStandardToolbar: React.FC<ZoneStandardToolbarProps> = ({
           <button
             onClick={onOpenScanner}
             className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 border border-emerald-500/50 shadow-xs transition-colors shrink-0"
-            title="เปิดกล้องสแกน QR Code เพื่อค้นหา / รับเข้า / เบิกจ่าย"
+            title={isEn ? 'Open QR scanner for IN / OUT' : 'เปิดกล้องสแกน QR Code เพื่อค้นหา / รับเข้า / เบิกจ่าย'}
           >
             <QrCode className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">สแกน QR</span>
+            <span className="hidden sm:inline">{isEn ? 'Scan QR' : 'สแกน QR'}</span>
           </button>
         )}
+
+        <LanguageToggle size="xs" />
       </div>
     </div>
   );

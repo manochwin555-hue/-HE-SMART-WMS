@@ -8,6 +8,7 @@ import { createHologramGhostTarget } from './hologramGhost';
 import { createRackBayNeonHighlight, applyFaintEmissiveHighlight } from './neonEdgeHighlight';
 import { CameraControlOverlay } from './CameraControlOverlay';
 import { ZoneSlotHoverCard, ZoneSlotHoverData } from './ZoneSlotHoverCard';
+import { useTranslation } from '../../i18n/i18nContext';
 import { 
   RotateCcw, 
   Layers, 
@@ -40,6 +41,12 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
   onDoubleClickSlot,
   onOpenScanner
 }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
+  const isEnRef = useRef(isEn);
+  isEnRef.current = isEn;
+  const decalUpdatersRef = useRef<((en: boolean) => void)[]>([]);
+
   const mountRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
@@ -128,6 +135,7 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
   };
 
   useEffect(() => {
+    decalUpdatersRef.current = [];
     if (!mountRef.current) return;
     const container = mountRef.current;
     const width = container.clientWidth;
@@ -326,8 +334,8 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
     const trussMat = new THREE.MeshStandardMaterial({ color: '#64748b', metalness: 0.85, roughness: 0.25 }); // Steel Truss
     const pillarMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.5, metalness: 0.7 });
 
-    // Helper: Create Tent Floor Engraved Decal Texture (สลักชื่อเต็นท์ตรงพื้นหน้าเต็นท์)
-    const createA5TentFloorDecalTexture = (tentId: number, signCode: string) => {
+    // Helper: Create Tent Floor Engraved Decal Texture
+    const createA5TentFloorDecalTexture = (tentId: number, signCode: string, en: boolean) => {
       const canvas = document.createElement('canvas');
       canvas.width = 512;
       canvas.height = 128;
@@ -344,11 +352,11 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
         ctx.font = '900 52px "Segoe UI", Arial, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`เต็นท์ผ้าใบ ${tentId}`, 256, 45);
+        ctx.fillText(en ? `TENT ${tentId}` : `เต็นท์ผ้าใบ ${tentId}`, 256, 45);
 
         ctx.fillStyle = '#38bdf8';
         ctx.font = 'bold 24px "Segoe UI", Arial, sans-serif';
-        ctx.fillText(`${signCode} • 7 กลุ่ม (196 PL)`, 256, 95);
+        ctx.fillText(en ? `${signCode} • 7 Groups (196 PL)` : `${signCode} • 7 กลุ่ม (196 PL)`, 256, 95);
       }
       const tex = new THREE.CanvasTexture(canvas);
       tex.anisotropy = 8;
@@ -356,8 +364,8 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
       return tex;
     };
 
-    // Helper: Create Group Floor Decal (สลักพื้นหัวกลุ่มช่อง G01 - G07)
-    const createA5GroupFloorTexture = (grpNum: number) => {
+    // Helper: Create Group Floor Decal (G01 - G07)
+    const createA5GroupFloorTexture = (grpNum: number, en: boolean) => {
       const canvas = document.createElement('canvas');
       canvas.width = 256;
       canvas.height = 128;
@@ -374,7 +382,7 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
         ctx.font = '900 62px "Segoe UI", Arial, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`กลุ่ม ${grpNum}`, 128, 50);
+        ctx.fillText(en ? `GRP ${grpNum}` : `กลุ่ม ${grpNum}`, 128, 50);
 
         ctx.fillStyle = '#facc15';
         ctx.font = 'bold 22px "Segoe UI", Arial, sans-serif';
@@ -531,11 +539,17 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
 
       // 5. TENT NAME ENGRAVED FLOOR DECAL (สลักชื่อเต็นท์ตรงพื้น)
       // สำหรับเต็นท์ 1 และ 3 (ฝั่งล่าง): ย้ายป้ายชื่อมาแสดงด้านล่างของเต็นท์ (หันออกด้านล่าง) เพื่อให้อ่านง่าย ชัดเจน ไม่โดนตัวเต็นท์หรือทางเดินทับ
-      const floorNameTex = createA5TentFloorDecalTexture(tent.id, tent.signCode);
+      const floorNameTex = createA5TentFloorDecalTexture(tent.id, tent.signCode, isEnRef.current);
+      const tentNameFloorMat = new THREE.MeshBasicMaterial({ map: floorNameTex, side: THREE.DoubleSide });
       const tentNameFloorMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(6.4, 1.5),
-        new THREE.MeshBasicMaterial({ map: floorNameTex, side: THREE.DoubleSide })
+        tentNameFloorMat
       );
+      decalUpdatersRef.current.push((nextEn: boolean) => {
+        if (tentNameFloorMat.map) tentNameFloorMat.map.dispose();
+        tentNameFloorMat.map = createA5TentFloorDecalTexture(tent.id, tent.signCode, nextEn);
+        tentNameFloorMat.needsUpdate = true;
+      });
       const nameDecalZ = (tent.id === 1 || tent.id === 3) 
         ? TENT_DEPTH / 2 + 2.8 
         : (tent.z > 0 ? -TENT_DEPTH / 2 - 2.8 : TENT_DEPTH / 2 + 2.8);
@@ -579,8 +593,13 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
         // Group Head Floor Decal (สลักพื้นหัวกลุ่มช่อง G01 - G07)
         // สำหรับเต็นท์ 1 และ 3 (ฝั่งล่าง): ย้ายป้ายบอกแต่ละกลุ่ม (กลุ่ม 1-7) มาแสดงฝั่งล่างเพื่อให้อ่านง่าย ชัดเจน ไม่โดนโครงหลังคาบัง
         const grpDecalMat = new THREE.MeshBasicMaterial({
-          map: createA5GroupFloorTexture(g),
+          map: createA5GroupFloorTexture(g, isEnRef.current),
           side: THREE.DoubleSide
+        });
+        decalUpdatersRef.current.push((nextEn: boolean) => {
+          if (grpDecalMat.map) grpDecalMat.map.dispose();
+          grpDecalMat.map = createA5GroupFloorTexture(g, nextEn);
+          grpDecalMat.needsUpdate = true;
         });
         const grpFloorDecal = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.95), grpDecalMat);
         const grpDecalZ = (tent.id === 1 || tent.id === 3)
@@ -758,10 +777,13 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
           rackBayNeon.setBay(hit.x, hit.y, hit.z, hit.w, hit.h, hit.d, neonColor);
           rackBayNeon.show();
 
+          const en = isEnRef.current;
           setHoveredSlot({
-            zoneLabel: `เต็นท์ A5 #${hit.tent}`,
+            zoneLabel: en ? `A5 Tent #${hit.tent}` : `เต็นท์ A5 #${hit.tent}`,
             locator: hit.locator,
-            positionLabel: `กลุ่ม G${String(hit.grp).padStart(2, '0')} · แถว R${hit.r} · ช่อง C${String(hit.c).padStart(2, '0')}`,
+            positionLabel: en
+              ? `Group G${String(hit.grp).padStart(2, '0')} · Row R${hit.r} · Col C${String(hit.c).padStart(2, '0')}`
+              : `กลุ่ม G${String(hit.grp).padStart(2, '0')} · แถว R${hit.r} · ช่อง C${String(hit.c).padStart(2, '0')}`,
             statusMode: hit.statusMode,
             item: hit.item,
           });
@@ -851,11 +873,16 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
       renderer.domElement.removeEventListener('mousemove', onPointerMove);
       renderer.domElement.removeEventListener('click', onClick);
       if (currentEmissiveRestore) currentEmissiveRestore();
+      decalUpdatersRef.current = [];
       rackBayNeon.dispose();
       renderer.dispose();
       container.innerHTML = '';
     };
   }, [a5ItemMap, roofMode]);
+
+  useEffect(() => {
+    decalUpdatersRef.current.forEach(fn => fn(isEn));
+  }, [isEn]);
 
   const handlePan = (dx: number, dz: number) => {
     if (!controlsRef.current || !cameraRef.current) return;
@@ -906,12 +933,12 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
         onPreset={(presetKey) => handleCameraPreset(presetKey as any)}
         activePreset={cameraFocus}
         presets={[
-          { key: 'ALL_A5', label: 'ภาพรวม 45°' },
-          { key: 'TOP_DOWN', label: 'แปลนบน 85°' },
-          { key: 'TENT_1', label: 'เต็นท์ 1' },
-          { key: 'TENT_2', label: 'เต็นท์ 2' },
-          { key: 'TENT_3', label: 'เต็นท์ 3' },
-          { key: 'TENT_4', label: 'เต็นท์ 4' }
+          { key: 'ALL_A5', label: isEn ? 'Overview 45°' : 'ภาพรวม 45°' },
+          { key: 'TOP_DOWN', label: isEn ? 'Top 85°' : 'แปลนบน 85°' },
+          { key: 'TENT_1', label: isEn ? 'Tent 1' : 'เต็นท์ 1' },
+          { key: 'TENT_2', label: isEn ? 'Tent 2' : 'เต็นท์ 2' },
+          { key: 'TENT_3', label: isEn ? 'Tent 3' : 'เต็นท์ 3' },
+          { key: 'TENT_4', label: isEn ? 'Tent 4' : 'เต็นท์ 4' }
         ]}
       />
 
@@ -922,20 +949,20 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
           className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer ${
             roofMode === 'TRANSLUCENT' ? 'bg-cyan-600 text-white shadow-xs' : 'text-slate-300 hover:text-white hover:bg-slate-800'
           }`}
-          title="แสดงหลังคาแบบใส มองทะลุเห็นสินค้า + โครงสร้าง"
+          title={isEn ? 'Translucent canopy roof — view stock and trusses' : 'แสดงหลังคาแบบใส มองทะลุเห็นสินค้า + โครงสร้าง'}
         >
           <Eye className="w-3 h-3 text-cyan-200" />
-          <span>หลังคา: ใส</span>
+          <span>{isEn ? 'Roof: Clear' : 'หลังคา: ใส'}</span>
         </button>
         <button
           onClick={() => setRoofMode('HIDDEN')}
           className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer ${
             roofMode === 'HIDDEN' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-300 hover:text-white hover:bg-slate-800'
           }`}
-          title="ซ่อนหลังคาและโครงเหล็กหลังคาออกทั้งหมด เห็นผังสินค้าเต็มตา"
+          title={isEn ? 'Hide canopy roof and trusses for unobstructed layout view' : 'ซ่อนหลังคาและโครงเหล็กหลังคาออกทั้งหมด เห็นผังสินค้าเต็มตา'}
         >
           <EyeOff className="w-3 h-3 text-rose-200" />
-          <span>หลังคา: ซ่อน</span>
+          <span>{isEn ? 'Roof: Hidden' : 'หลังคา: ซ่อน'}</span>
         </button>
       </div>
 

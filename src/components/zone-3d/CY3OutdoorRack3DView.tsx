@@ -8,6 +8,7 @@ import { createRackBayNeonHighlight, applyFaintEmissiveHighlight } from './neonE
 import { CameraControlOverlay } from './CameraControlOverlay';
 import { ZoneSlotHoverCard, ZoneSlotHoverData } from './ZoneSlotHoverCard';
 import { CY3_ROW_SPECS, buildCy3SlotMap } from '../../utils/cy3SlotHelper';
+import { useTranslation } from '../../i18n/i18nContext';
 
 interface CY3OutdoorRack3DViewProps {
   items: InventoryItem[];
@@ -22,6 +23,12 @@ export const CY3OutdoorRack3DView: React.FC<CY3OutdoorRack3DViewProps> = ({
   onSelectSlot,
   onOpenScanner
 }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
+  const isEnRef = useRef(isEn);
+  isEnRef.current = isEn;
+  const decalUpdatersRef = useRef<((en: boolean) => void)[]>([]);
+
   const mountRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
@@ -36,6 +43,7 @@ export const CY3OutdoorRack3DView: React.FC<CY3OutdoorRack3DViewProps> = ({
   const cy3ItemMap = useMemo(() => buildCy3SlotMap(items), [items]);
 
   useEffect(() => {
+    decalUpdatersRef.current = [];
     if (!mountRef.current) return;
     const container = mountRef.current;
     const width = container.clientWidth;
@@ -143,8 +151,8 @@ export const CY3OutdoorRack3DView: React.FC<CY3OutdoorRack3DViewProps> = ({
     const agingBoxMat = new THREE.MeshStandardMaterial({ color: '#d97706', roughness: 0.5 });
     const overdueBoxMat = new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.5 });
 
-    // Helper: Create Large Rack Head Decal Texture (สำหรับหัวแถว แร็ค A, B, C, D)
-    const createRackHeadDecalTexture = (rowName: string, signCode: string, color: string, bayCount: number) => {
+    // Helper: Create Large Rack Head Decal Texture (A, B, C, D)
+    const createRackHeadDecalTexture = (rowName: string, signCode: string, color: string, bayCount: number, en: boolean) => {
       const canvas = document.createElement('canvas');
       canvas.width = 512;
       canvas.height = 256;
@@ -163,17 +171,17 @@ export const CY3OutdoorRack3DView: React.FC<CY3OutdoorRack3DViewProps> = ({
         ctx.fillStyle = '#090d16';
         ctx.fillRect(16, 16, 480, 224);
 
-        // Main Title (e.g. แถว A / แถว B)
+        // Main Title
         ctx.fillStyle = '#ffffff';
         ctx.font = '900 84px "Segoe UI", Arial, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`แร็ค ${rowName}`, 256, 85);
+        ctx.fillText(en ? `RACK ${rowName}` : `แร็ค ${rowName}`, 256, 85);
 
-        // Subtitle (e.g. DY3T-1.01 (25 ช่อง x 4 ชั้น))
+        // Subtitle
         ctx.fillStyle = color;
         ctx.font = 'bold 36px "Segoe UI", Arial, sans-serif';
-        ctx.fillText(`${signCode} (${bayCount} ช่อง x 4 ชั้น)`, 256, 175);
+        ctx.fillText(en ? `${signCode} (${bayCount} Bays x 4 Lv)` : `${signCode} (${bayCount} ช่อง x 4 ชั้น)`, 256, 175);
       }
       const tex = new THREE.CanvasTexture(canvas);
       tex.anisotropy = 8;
@@ -254,8 +262,13 @@ export const CY3OutdoorRack3DView: React.FC<CY3OutdoorRack3DViewProps> = ({
       const rowColor = rConfig.color;
       
       const rowDecalMat = new THREE.MeshBasicMaterial({
-        map: createRackHeadDecalTexture(rConfig.code, rConfig.sign, rowColor, rConfig.bays),
+        map: createRackHeadDecalTexture(rConfig.code, rConfig.sign, rowColor, rConfig.bays, isEnRef.current),
         side: THREE.DoubleSide
+      });
+      decalUpdatersRef.current.push((nextEn: boolean) => {
+        if (rowDecalMat.map) rowDecalMat.map.dispose();
+        rowDecalMat.map = createRackHeadDecalTexture(rConfig.code, rConfig.sign, rowColor, rConfig.bays, nextEn);
+        rowDecalMat.needsUpdate = true;
       });
 
       // Overhead End-Frame 3D Sign Plate (Right end anchors to final bay of each row: Bay 25 for A/D, Bay 23 for B/C)
@@ -482,10 +495,13 @@ export const CY3OutdoorRack3DView: React.FC<CY3OutdoorRack3DViewProps> = ({
           rackBayNeon.show();
 
           const pPos = hit.locator.includes('-P2') ? 'P2' : 'P1';
+          const en = isEnRef.current;
           setHoveredSlot({
-            zoneLabel: `โซน CY3 (แถว ${hit.row})`,
+            zoneLabel: en ? `CY3 Zone (Row ${hit.row})` : `โซน CY3 (แถว ${hit.row})`,
             locator: hit.locator,
-            positionLabel: `แถว ${hit.row} · เสา ${String(hit.bay).padStart(2, '0')} · ชั้น L${hit.lvl} · ${pPos}`,
+            positionLabel: en
+              ? `Row ${hit.row} · Bay ${String(hit.bay).padStart(2, '0')} · Level L${hit.lvl} · ${pPos}`
+              : `แถว ${hit.row} · เสา ${String(hit.bay).padStart(2, '0')} · ชั้น L${hit.lvl} · ${pPos}`,
             statusMode: hit.statusMode,
             item: hit.item,
           });
@@ -569,11 +585,16 @@ export const CY3OutdoorRack3DView: React.FC<CY3OutdoorRack3DViewProps> = ({
       renderer.domElement.removeEventListener('mousemove', onPointerMove);
       renderer.domElement.removeEventListener('click', onClick);
       if (currentEmissiveRestore) currentEmissiveRestore();
+      decalUpdatersRef.current = [];
       rackBayNeon.dispose();
       renderer.dispose();
       container.innerHTML = '';
     };
   }, [cy3ItemMap]);
+
+  useEffect(() => {
+    decalUpdatersRef.current.forEach(fn => fn(isEn));
+  }, [isEn]);
 
   // Smooth lerp camera fly function
   const flyCameraTo = (targetPos: THREE.Vector3, targetLookAt: THREE.Vector3, duration = 850) => {
@@ -704,12 +725,12 @@ export const CY3OutdoorRack3DView: React.FC<CY3OutdoorRack3DViewProps> = ({
         onPreset={(presetKey) => setCameraPreset(presetKey as any)}
         activePreset={activePreset}
         presets={[
-          { key: 'ALL', label: 'ภาพรวม 45°' },
-          { key: 'TOP_DOWN', label: 'แปลนบน 85°' },
-          { key: 'ROW_A', label: 'แถว A' },
-          { key: 'ROW_B', label: 'แถว B' },
-          { key: 'ROW_C', label: 'แถว C' },
-          { key: 'ROW_D', label: 'แถว D' }
+          { key: 'ALL', label: isEn ? 'Overview 45°' : 'ภาพรวม 45°' },
+          { key: 'TOP_DOWN', label: isEn ? 'Top 85°' : 'แปลนบน 85°' },
+          { key: 'ROW_A', label: isEn ? 'Row A' : 'แถว A' },
+          { key: 'ROW_B', label: isEn ? 'Row B' : 'แถว B' },
+          { key: 'ROW_C', label: isEn ? 'Row C' : 'แถว C' },
+          { key: 'ROW_D', label: isEn ? 'Row D' : 'แถว D' }
         ]}
       />
 

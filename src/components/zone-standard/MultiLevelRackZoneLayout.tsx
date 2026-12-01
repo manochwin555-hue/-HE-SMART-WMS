@@ -2,8 +2,9 @@ import React, { useState, useMemo } from 'react';
 import { InventoryItem, MovementType, ShelfLevel, StorageZone } from '../../types';
 import { UnifiedZoneHeader, UnifiedZoneKpiStats, ZoneFilterStatus } from './UnifiedZoneHeader';
 import { UnifiedActionModal, UnifiedModalSlotInfo } from './UnifiedActionModal';
-import { getAgingCategory, AGING_STYLES } from './agingColorSystem';
+import { getAgingCategory, getAgingStyles } from './agingColorSystem';
 import { Truck, Layers, Eye } from 'lucide-react';
+import { useTranslation } from '../../i18n/i18nContext';
 
 export interface MultiLevelRackRowConfig {
   rowCode: string; // e.g. "A", "B", "C", "D" or "Rack B", "Rack C"
@@ -48,6 +49,9 @@ export const MultiLevelRackZoneLayout: React.FC<MultiLevelRackZoneLayoutProps> =
   isDashboardFullscreen,
   onToggleFullscreen
 }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
+  const agingStyles = getAgingStyles(isEn);
   const [localSearch, setLocalSearch] = useState<string>(searchQuery);
   const [filterStatus, setFilterStatus] = useState<ZoneFilterStatus>('ALL');
   const [activeLevelFilter, setActiveLevelFilter] = useState<number | 'ALL'>('ALL');
@@ -145,7 +149,7 @@ export const MultiLevelRackZoneLayout: React.FC<MultiLevelRackZoneLayoutProps> =
     }
 
     setSelectedSlotForModal({
-      zoneName: `${zoneTitle} - แถว ${row.rowCode}`,
+      zoneName: `${zoneTitle} - ${isEn ? 'Row' : 'แถว'} ${row.rowCode}`,
       zoneId: row.zoneId,
       bayNumber,
       level,
@@ -169,7 +173,7 @@ export const MultiLevelRackZoneLayout: React.FC<MultiLevelRackZoneLayoutProps> =
     }
 
     setSelectedSlotForModal({
-      zoneName: `${zoneTitle} - แถว ${row.rowCode}`,
+      zoneName: `${zoneTitle} - ${isEn ? 'Row' : 'แถว'} ${row.rowCode}`,
       zoneId: row.zoneId,
       bayNumber,
       level: (firstItem?.level || 1) as ShelfLevel,
@@ -213,7 +217,7 @@ export const MultiLevelRackZoneLayout: React.FC<MultiLevelRackZoneLayoutProps> =
 
       {/* Row Quick Selector Pills (e.g. All, Row A, Row B...) */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-        <span className="text-xs font-bold text-slate-400 shrink-0">เลือกแถวแร็ค:</span>
+        <span className="text-xs font-bold text-slate-400 shrink-0">{isEn ? 'Rack Row:' : 'เลือกแถวแร็ค:'}</span>
         <button
           onClick={() => setSelectedRowCode('ALL')}
           className={`h-7 px-3 rounded-lg text-xs font-bold transition-all shrink-0 ${
@@ -222,7 +226,7 @@ export const MultiLevelRackZoneLayout: React.FC<MultiLevelRackZoneLayoutProps> =
               : 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white'
           }`}
         >
-          ทุกแถว ({rows.length} แถว)
+          {isEn ? `All Rows (${rows.length})` : `ทุกแถว (${rows.length} แถว)`}
         </button>
 
         {rows.map((r) => {
@@ -271,21 +275,21 @@ export const MultiLevelRackZoneLayout: React.FC<MultiLevelRackZoneLayoutProps> =
                     <div>
                       <div className="flex items-center gap-2">
                         <h3 className="text-sm sm:text-base font-black text-white">
-                          แร็คแถว {row.rowCode}
+                          {isEn ? `Rack Row ${row.rowCode}` : `แร็คแถว ${row.rowCode}`}
                         </h3>
                         <span className="text-xs font-mono font-bold text-blue-400 bg-blue-950/80 px-2 py-0.5 rounded border border-blue-500/30">
                           X 4 Floor
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-400">
-                        {row.description || `${row.totalBays} ช่องเสา x 4 ชั้น = ${rowCapacity} พาเลท`}
+                        {row.description || (isEn ? `${row.totalBays} Bays x 4 Levels = ${rowCapacity} Pallets` : `${row.totalBays} ช่องเสา x 4 ชั้น = ${rowCapacity} พาเลท`)}
                       </p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-3">
                     <div className="text-right">
-                      <span className="text-[10px] text-slate-400 block leading-none">ความจุแถว:</span>
+                      <span className="text-[10px] text-slate-400 block leading-none">{isEn ? 'Row Cap:' : 'ความจุแถว:'}</span>
                       <span className="text-xs font-mono font-bold text-slate-200">
                         {rowOccupied} / {rowCapacity} P
                       </span>
@@ -353,7 +357,7 @@ export const MultiLevelRackZoneLayout: React.FC<MultiLevelRackZoneLayoutProps> =
                                 ? 'bg-blue-900/60 text-blue-200 hover:bg-blue-800'
                                 : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                             }`}
-                            title={`Bay ${row.rowCode}${bayNum} (${bayOccupiedCount}/4 ชั้น)`}
+                            title={`Bay ${row.rowCode}${bayNum} (${bayOccupiedCount}/4 ${isEn ? 'Levels' : 'ชั้น'})`}
                           >
                             <span>Bay {String(bayNum).padStart(2, '0')}</span>
                             <span className="text-[10px] px-1 py-0.2 rounded bg-black/30 font-bold">
@@ -371,7 +375,7 @@ export const MultiLevelRackZoneLayout: React.FC<MultiLevelRackZoneLayoutProps> =
                               const lvlItem = slotItemMap.get(slotKey) || null;
                               const isOccupied = !!lvlItem;
                               const agingCat = getAgingCategory(lvlItem);
-                              const agingStyle = AGING_STYLES[agingCat];
+                              const agingStyle = agingStyles[agingCat];
 
                               // Level filter dimming
                               const isLevelFiltered = activeLevelFilter !== 'ALL' && activeLevelFilter !== lvl;
@@ -389,7 +393,11 @@ export const MultiLevelRackZoneLayout: React.FC<MultiLevelRackZoneLayoutProps> =
                                       ? 'opacity-25 grayscale'
                                       : ''
                                   } ${agingStyle.bgClass} ${agingStyle.borderClass} ${agingStyle.hoverClass}`}
-                                  title={`คลิกสแกนชั้น L${lvl} (Bay ${row.rowCode}${bayNum}) | ${isOccupied ? `${lvlItem.modelHE} (${lvlItem.quantity} ชิ้น, Aging ${lvlItem.agingDays} วัน)` : 'ว่าง (Empty)'}`}
+                                  title={
+                                    isEn
+                                      ? `Click to scan L${lvl} (Bay ${row.rowCode}${bayNum}) | ${isOccupied ? `${lvlItem.modelHE} (${lvlItem.quantity} pcs, Aging ${lvlItem.agingDays}d)` : 'Empty'}`
+                                      : `คลิกสแกนชั้น L${lvl} (Bay ${row.rowCode}${bayNum}) | ${isOccupied ? `${lvlItem.modelHE} (${lvlItem.quantity} ชิ้น, เฝ้าระวัง ${lvlItem.agingDays} วัน)` : 'ว่าง'}`
+                                  }
                                 >
                                   {/* Left: Level Tag (L4, L3, L2, L1) */}
                                   <div className="flex items-center gap-1.5 shrink-0">
@@ -406,7 +414,7 @@ export const MultiLevelRackZoneLayout: React.FC<MultiLevelRackZoneLayoutProps> =
                                       </span>
                                     ) : (
                                       <span className="text-[10px] text-slate-400 font-sans block truncate">
-                                        ว่าง
+                                        {isEn ? 'Empty' : 'ว่าง'}
                                       </span>
                                     )}
                                   </div>
@@ -441,7 +449,7 @@ export const MultiLevelRackZoneLayout: React.FC<MultiLevelRackZoneLayoutProps> =
                 <div className="w-full bg-slate-950/80 border-y-2 border-dashed border-amber-500/60 py-2.5 px-4 rounded-xl flex items-center justify-between text-amber-300 font-bold text-xs shadow-inner">
                   <div className="flex items-center gap-2">
                     <Truck className="w-4 h-4 text-amber-400" />
-                    <span>{row.drivewayLabel || 'ทางวิ่งรถยก Forklift Aisle (ความกว้าง 4.0 ม. &bull; จำกัดความเร็ว ≤ 10 km/h)'}</span>
+                    <span>{row.drivewayLabel || (isEn ? 'Forklift Aisle (Width 4.0m • Speed ≤ 10 km/h)' : 'ทางวิ่งรถยก Forklift Aisle (กว้าง 4.0 ม. • ≤ 10 km/h)')}</span>
                   </div>
                   <span className="text-[10px] font-mono text-amber-400/80 uppercase tracking-widest hidden sm:inline">
                     FORKLIFT LANE ONLY

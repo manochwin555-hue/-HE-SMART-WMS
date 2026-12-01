@@ -2,7 +2,8 @@ import React, { useState, useMemo } from 'react';
 import { InventoryItem, MovementType, ShelfLevel, StorageZone } from '../../types';
 import { UnifiedZoneHeader, UnifiedZoneKpiStats, ZoneFilterStatus } from './UnifiedZoneHeader';
 import { UnifiedActionModal, UnifiedModalSlotInfo } from './UnifiedActionModal';
-import { getAgingCategory, AGING_STYLES } from './agingColorSystem';
+import { getAgingCategory, getAgingStyles } from './agingColorSystem';
+import { useTranslation } from '../../i18n/i18nContext';
 
 export interface SingleLevelSlotDefinition {
   id: string;
@@ -54,6 +55,9 @@ export const SingleLevelZoneLayout: React.FC<SingleLevelZoneLayoutProps> = ({
   isDashboardFullscreen,
   onToggleFullscreen
 }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
+  const agingStyles = getAgingStyles(isEn);
   const [localSearch, setLocalSearch] = useState<string>(searchQuery);
   const [filterStatus, setFilterStatus] = useState<ZoneFilterStatus>('ALL');
   const [selectedSlotForModal, setSelectedSlotForModal] = useState<UnifiedModalSlotInfo | null>(null);
@@ -181,7 +185,7 @@ export const SingleLevelZoneLayout: React.FC<SingleLevelZoneLayoutProps> = ({
                     </span>
                   )}
                   <span className="text-[11px] font-mono text-slate-400">
-                    {section.slots.length} พาเลท
+                    {section.slots.length} {isEn ? 'Pallets' : 'พาเลท'}
                   </span>
                 </div>
               </div>
@@ -199,7 +203,7 @@ export const SingleLevelZoneLayout: React.FC<SingleLevelZoneLayoutProps> = ({
                   
                   const isOccupied = !!item;
                   const agingCat = getAgingCategory(item);
-                  const agingStyle = AGING_STYLES[agingCat];
+                  const agingStyle = agingStyles[agingCat];
 
                   // Search match filter
                   const isSearchMatch = activeSearch && (
@@ -226,7 +230,11 @@ export const SingleLevelZoneLayout: React.FC<SingleLevelZoneLayoutProps> = ({
                           ? 'ring-2 ring-amber-400 scale-102 z-10 shadow-lg'
                           : ''
                       } ${agingStyle.bgClass} ${agingStyle.borderClass} ${agingStyle.hoverClass}`}
-                      title={`พิกัด: ${slot.locatorCode} | ${isOccupied ? `Model: ${item.modelHE} (${item.quantity} ชิ้น)` : 'ว่าง พร้อมรับเข้า'}`}
+                      title={
+                        isEn
+                          ? `Locator: ${slot.locatorCode} | ${isOccupied ? `Model: ${item.modelHE} (${item.quantity} pcs)` : 'Empty Slot'}`
+                          : `พิกัด: ${slot.locatorCode} | ${isOccupied ? `Model: ${item.modelHE} (${item.quantity} ชิ้น)` : 'ว่าง พร้อมรับเข้า'}`
+                      }
                     >
                       {/* Top Row: Locator ID Badge */}
                       <div className="flex items-center justify-between w-full leading-none">
@@ -250,7 +258,7 @@ export const SingleLevelZoneLayout: React.FC<SingleLevelZoneLayoutProps> = ({
                           </span>
                         ) : (
                           <span className="text-[10px] text-slate-400 font-sans block truncate">
-                            ว่าง (Empty)
+                            {isEn ? 'Empty' : 'ว่าง'}
                           </span>
                         )}
                       </div>

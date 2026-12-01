@@ -65,7 +65,8 @@ export const UnifiedSlotModal: React.FC<UnifiedSlotModalProps> = ({
   onRelocateItem,
   onOpen3D
 }) => {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const isEn = language === 'en';
   const [copied, setCopied] = useState(false);
   const [selectedLevel, setSelectedLevel] = useState<ShelfLevel>(1);
   const [selectedPalletPos, setSelectedPalletPos] = useState<'P1' | 'P2'>('P1');
@@ -483,7 +484,7 @@ export const UnifiedSlotModal: React.FC<UnifiedSlotModalProps> = ({
                     </div>
 
                     <div className="bg-slate-900 p-2 rounded-lg border border-slate-800">
-                      <span className="text-[10px] text-slate-400 block">อายุจัดเก็บ (Aging):</span>
+                      <span className="text-[10px] text-slate-400 block">{isEn ? 'Storage Aging:' : 'อายุจัดเก็บ (เฝ้าระวัง):'}</span>
                       <span className={`text-xs font-black flex items-center gap-1 mt-0.5 ${
                         currentItem.agingDays > 30 ? 'text-rose-400' : 'text-emerald-400'
                       }`}>

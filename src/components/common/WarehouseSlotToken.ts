@@ -13,6 +13,8 @@ export const COLOR_TOKENS = {
     glow: 'rgba(39, 50, 68, 0.4)',
     label: 'พื้นที่ว่าง',
     labelEn: 'Empty / Available',
+    description: 'ช่องว่างจัดเก็บได้ทันที',
+    descriptionEn: 'Available slot for immediate storage',
     hex: '#0B1017',
   },
   OCCUPIED: {
@@ -23,6 +25,8 @@ export const COLOR_TOKENS = {
     glow: 'rgba(96, 165, 250, 0.4)',
     label: 'จัดเก็บปกติ',
     labelEn: 'Occupied / Normal',
+    description: 'หมุนเวียนตามแผน FIFO',
+    descriptionEn: 'Normal FIFO rotation',
     hex: '#EAF4FF',
   },
   VINYL_NORMAL: {
@@ -33,6 +37,8 @@ export const COLOR_TOKENS = {
     glow: 'rgba(96, 165, 250, 0.4)',
     label: 'ปกติ',
     labelEn: 'Normal',
+    description: 'หมุนเวียนตามแผน FIFO',
+    descriptionEn: 'Normal FIFO rotation',
     hex: '#EAF4FF',
   },
   AGING_WARNING: {
@@ -41,8 +47,10 @@ export const COLOR_TOKENS = {
     text: '#7C4A03',
     subtext: '#B45309',
     glow: 'rgba(245, 158, 11, 0.4)',
-    label: 'เตือน Aging',
-    labelEn: 'Aging / Warning',
+    label: 'เฝ้าระวัง',
+    labelEn: 'Aging',
+    description: 'เตรียมแผนเบิกจ่ายล่วงหน้า',
+    descriptionEn: 'Prepare early outbound plan',
     hex: '#FFF4CC',
   },
   URGENT: {
@@ -53,6 +61,8 @@ export const COLOR_TOKENS = {
     glow: 'rgba(249, 115, 22, 0.4)',
     label: 'เร่งด่วน',
     labelEn: 'Urgent',
+    description: 'เร่งเคลียร์เข้าไลน์ผลิต',
+    descriptionEn: 'Urgent clearance to production line',
     hex: '#FFF0D6',
   },
   OVERDUE_CRITICAL: {
@@ -63,6 +73,8 @@ export const COLOR_TOKENS = {
     glow: 'rgba(217, 4, 62, 0.5)',
     label: 'วิกฤต / หมดอายุ',
     labelEn: 'Critical / Expired',
+    description: 'ตรวจ Wrap/บังคับจุกยาง',
+    descriptionEn: 'Check wrap & rubber cap',
     hex: '#D9043E',
   },
   EXPIRED: {
@@ -73,6 +85,8 @@ export const COLOR_TOKENS = {
     glow: 'rgba(217, 4, 62, 0.5)',
     label: 'เกินกำหนด (Expired)',
     labelEn: 'Expired',
+    description: 'หมดอายุเกินเกณฑ์',
+    descriptionEn: 'Expired beyond limit',
     hex: '#D9043E',
   },
   CONDITION_NG: {
@@ -83,6 +97,8 @@ export const COLOR_TOKENS = {
     glow: 'rgba(217, 4, 62, 0.5)',
     label: 'สภาพ NG',
     labelEn: 'Condition NG',
+    description: 'ตรวจสอบสภาพความเสียหาย',
+    descriptionEn: 'Inspect physical damage',
     hex: '#D9043E',
   },
   DATA_INCOMPLETE: {
@@ -93,6 +109,8 @@ export const COLOR_TOKENS = {
     glow: 'rgba(110, 64, 201, 0.4)',
     label: 'ข้อมูลไม่ครบ',
     labelEn: 'Data Incomplete',
+    description: 'ข้อมูล Part No หรือ Lot ไม่สมบูรณ์',
+    descriptionEn: 'Incomplete Part No or Lot data',
     hex: '#6E40C9',
   },
   SEARCH_MATCH: {
@@ -101,6 +119,8 @@ export const COLOR_TOKENS = {
     glow: 'rgba(16, 185, 129, 0.5)',
     label: 'เลือก / ผลการค้นหา',
     labelEn: 'Search Match / Selected',
+    description: 'กำลังเลือกดูในผัง 3 มิติ',
+    descriptionEn: 'Currently highlighted in 3D view',
   },
 } as const;
 
@@ -139,8 +159,10 @@ export function evaluateSlotStatus(
   item: InventoryItem | null | undefined,
   isSearchMatch = false,
   warningDaysThreshold = 14,
-  criticalDaysThreshold = 28
+  criticalDaysThreshold = 28,
+  language: 'th' | 'en' = 'th'
 ): SlotStatusResult {
+  const isEn = language === 'en';
   let wMin = 22;
   let wMax = 24;
   let uMin = 25;
@@ -169,7 +191,7 @@ export function evaluateSlotStatus(
   let borderHex: string = COLOR_TOKENS.EMPTY.border;
   let textColorHex: string = COLOR_TOKENS.EMPTY.text;
   let glowHex: string = COLOR_TOKENS.EMPTY.glow;
-  let label: string = COLOR_TOKENS.EMPTY.label;
+  let label: string = isEn ? COLOR_TOKENS.EMPTY.labelEn : COLOR_TOKENS.EMPTY.label;
   let isOccupied = false;
   let isAging = false;
   let isUrgent = false;
@@ -191,7 +213,7 @@ export function evaluateSlotStatus(
       borderHex = COLOR_TOKENS.OVERDUE_CRITICAL.border;
       textColorHex = COLOR_TOKENS.OVERDUE_CRITICAL.text;
       glowHex = COLOR_TOKENS.OVERDUE_CRITICAL.glow;
-      label = COLOR_TOKENS.OVERDUE_CRITICAL.label;
+      label = isEn ? COLOR_TOKENS.OVERDUE_CRITICAL.labelEn : COLOR_TOKENS.OVERDUE_CRITICAL.label;
       isAging = true;
       isOverdue = true;
     } else if (item.agingStatus === 'DUE_TODAY' || days === dueDay) {
@@ -200,7 +222,7 @@ export function evaluateSlotStatus(
       borderHex = COLOR_TOKENS.OVERDUE_CRITICAL.border;
       textColorHex = COLOR_TOKENS.OVERDUE_CRITICAL.text;
       glowHex = COLOR_TOKENS.OVERDUE_CRITICAL.glow;
-      label = `ครบกำหนดวันนี้ (Day ${dueDay})`;
+      label = isEn ? `Due Today (Day ${dueDay})` : `ครบกำหนดวันนี้ (Day ${dueDay})`;
       isAging = true;
       isOverdue = true;
     } else if (item.agingStatus === 'URGENT' || (days >= uMin && days <= uMax)) {
@@ -209,7 +231,7 @@ export function evaluateSlotStatus(
       borderHex = COLOR_TOKENS.URGENT.border;
       textColorHex = COLOR_TOKENS.URGENT.text;
       glowHex = COLOR_TOKENS.URGENT.glow;
-      label = COLOR_TOKENS.URGENT.label;
+      label = isEn ? COLOR_TOKENS.URGENT.labelEn : COLOR_TOKENS.URGENT.label;
       isAging = true;
       isUrgent = true;
     } else if (item.agingStatus === 'WARNING' || (days >= wMin && days <= wMax) || days > warningDaysThreshold) {
@@ -218,7 +240,7 @@ export function evaluateSlotStatus(
       borderHex = COLOR_TOKENS.AGING_WARNING.border;
       textColorHex = COLOR_TOKENS.AGING_WARNING.text;
       glowHex = COLOR_TOKENS.AGING_WARNING.glow;
-      label = COLOR_TOKENS.AGING_WARNING.label;
+      label = isEn ? COLOR_TOKENS.AGING_WARNING.labelEn : COLOR_TOKENS.AGING_WARNING.label;
       isAging = true;
     } else if (item.agingStatus === 'DATA_INCOMPLETE') {
       baseStatus = 'DATA_INCOMPLETE';
@@ -226,14 +248,14 @@ export function evaluateSlotStatus(
       borderHex = COLOR_TOKENS.DATA_INCOMPLETE.border;
       textColorHex = COLOR_TOKENS.DATA_INCOMPLETE.text;
       glowHex = COLOR_TOKENS.DATA_INCOMPLETE.glow;
-      label = COLOR_TOKENS.DATA_INCOMPLETE.label;
+      label = isEn ? COLOR_TOKENS.DATA_INCOMPLETE.labelEn : COLOR_TOKENS.DATA_INCOMPLETE.label;
     } else {
       baseStatus = 'OCCUPIED';
       bgHex = COLOR_TOKENS.OCCUPIED.bg;
       borderHex = COLOR_TOKENS.OCCUPIED.border;
       textColorHex = COLOR_TOKENS.OCCUPIED.text;
       glowHex = COLOR_TOKENS.OCCUPIED.glow;
-      label = COLOR_TOKENS.OCCUPIED.label;
+      label = isEn ? COLOR_TOKENS.OCCUPIED.labelEn : COLOR_TOKENS.OCCUPIED.label;
     }
   }
 

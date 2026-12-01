@@ -51,7 +51,8 @@ export const MasterBlueprintLayout: React.FC<MasterBlueprintLayoutProps> = ({
   onOpen3DView,
   isDarkMode: initialDarkMode = true,
 }) => {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const isEn = language === 'en';
   // Fullscreen & Compact Fit View states
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [isFitViewport, setIsFitViewport] = useState<boolean>(false);
@@ -1421,7 +1422,7 @@ export const MasterBlueprintLayout: React.FC<MasterBlueprintLayoutProps> = ({
                           <th className="p-2">Model HE</th>
                           <th className="p-2">พิกัด</th>
                           <th className="p-2 text-right">จำนวน</th>
-                          <th className="p-2 text-center">Aging</th>
+                          <th className="p-2 text-center">{isEn ? 'Aging' : 'เฝ้าระวัง'}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-800/60 font-mono">

@@ -5,6 +5,7 @@ import { SlotMiniStatsOverlay, MiniStatsSlotData } from './SlotMiniStatsOverlay'
 import { A5CanopyTents3DView } from './zone-3d/A5CanopyTents3DView';
 import { ZoneKpiFormalDashboard } from './ZoneKpiFormalDashboard';
 import { useTranslation } from '../i18n/i18nContext';
+import { LanguageToggle } from './common/LanguageToggle';
 import { parseA5TentLocator } from '../utils/a5TentLocatorParser';
 import { 
   Building2, 
@@ -110,7 +111,8 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
   onNavigateToCampus,
   initialTentNumber
 }) => {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const isEn = language === 'en';
   const [selectedTent, setSelectedTent] = useState<number>(initialTentNumber || 1);
 
   React.useEffect(() => {
@@ -291,19 +293,19 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
             <button
               onClick={onNavigateToCampus}
               className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-bold border border-slate-700/80 transition-all shadow-sm shrink-0 active:scale-95"
-              title="กลับสู่ผังรวมแคมปัส"
+              title={isEn ? 'Back to Master Blueprint' : 'กลับสู่ผังรวมแคมปัส'}
             >
               <ArrowLeft className="w-3.5 h-3.5 text-emerald-400" />
-              <span className="hidden sm:inline">โซน A5 เต็นท์ผ้าใบ (DA5T)</span>
-              <span className="sm:hidden">A5 เต็นท์</span>
+              <span className="hidden sm:inline">{isEn ? 'Zone A5 Tents (DA5T)' : 'โซน A5 เต็นท์ผ้าใบ (DA5T)'}</span>
+              <span className="sm:hidden">{isEn ? 'A5 Tents' : 'A5 เต็นท์'}</span>
               <span className="px-1.5 py-0.2 rounded-full bg-emerald-600/30 text-emerald-300 font-mono text-[10px] border border-emerald-500/30">
                 784P
               </span>
             </button>
           ) : (
             <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800/90 text-slate-200 rounded-xl text-xs font-bold border border-slate-700/80 shadow-sm shrink-0">
-              <span className="hidden sm:inline">โซน A5 เต็นท์ผ้าใบ (DA5T)</span>
-              <span className="sm:hidden">A5 เต็นท์</span>
+              <span className="hidden sm:inline">{isEn ? 'Zone A5 Tents (DA5T)' : 'โซน A5 เต็นท์ผ้าใบ (DA5T)'}</span>
+              <span className="sm:hidden">{isEn ? 'A5 Tents' : 'A5 เต็นท์'}</span>
               <span className="px-1.5 py-0.2 rounded-full bg-emerald-600/30 text-emerald-300 font-mono text-[10px] border border-emerald-500/30">
                 784P
               </span>
@@ -311,9 +313,9 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
           )}
         </div>
 
-        {/* ตรงกลาง: View Switcher + Status Filter + Tent Selector (ลำดับมาตรฐานเดียวกัน) */}
+        {/* ตรงกลาง: View Switcher + Tent Selector */}
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-          {/* 1. View Switcher: [3D ผัง 3 มิติ] */}
+          {/* 1. View Switcher */}
           <div className="inline-flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800 text-xs font-bold shrink-0">
             <button
               onClick={() => setViewMode('3D_CANOPY_TENTS')}
@@ -322,41 +324,41 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                   ? 'bg-emerald-600 text-white shadow-md ring-1 ring-emerald-400/50'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
               }`}
-              title="แสดงโมเดล 3D เต็นท์ผ้าใบ (784P)"
+              title={isEn ? 'Show 3D Canopy Tents (784P)' : 'แสดงโมเดล 3D เต็นท์ผ้าใบ (784P)'}
             >
               <Box className="w-3.5 h-3.5 text-emerald-200" />
-              <span>3D ผัง 3 มิติ</span>
+              <span>{isEn ? '3D View' : '3D ผัง 3 มิติ'}</span>
             </button>
           </div>
 
-          {/* 2. Sub-Zone Selector: เต็นท์ 1 - 4 */}
+          {/* 2. Sub-Zone Selector: Tent 1 - 4 */}
           <div className="inline-flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800 text-xs font-bold shrink-0">
-            {TENTS.map((t) => (
+            {TENTS.map((tent) => (
               <button
-                key={t.number}
+                key={tent.number}
                 onClick={() => {
-                  setSelectedTent(t.number);
+                  setSelectedTent(tent.number);
                   setViewMode('TENT_DETAIL');
                 }}
                 className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${
-                  viewMode === 'TENT_DETAIL' && selectedTent === t.number
+                  viewMode === 'TENT_DETAIL' && selectedTent === tent.number
                     ? 'bg-emerald-600 text-white font-black shadow-xs'
                     : 'text-slate-300 hover:text-white hover:bg-slate-800'
                 }`}
               >
-                Tent {t.number}
+                Tent {tent.number}
               </button>
             ))}
           </div>
         </div>
 
-        {/* ด้านขวา: กลุ่มค้นหาด่วนมาตรฐานเดียวกันทุกโซน */}
+        {/* ด้านขวา: กลุ่มค้นหาด่วน + สลับภาษา */}
         <div className="flex items-center gap-1.5 shrink-0">
-          <div className="relative w-40 sm:w-56 h-8">
+          <div className="relative w-36 sm:w-52 h-8">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
-              placeholder="ค้นหา Model, Locator..."
+              placeholder={isEn ? 'Search Model, Locator...' : 'ค้นหา Model, Locator...'}
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
               className="w-full h-8 bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-7 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/50 transition-colors shadow-inner"
@@ -365,12 +367,13 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
               <button
                 onClick={() => setLocalSearch('')}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
-                title="ล้างคำค้นหา"
+                title={isEn ? 'Clear search' : 'ล้างคำค้นหา'}
               >
                 ×
               </button>
             )}
           </div>
+          <LanguageToggle size="xs" />
         </div>
       </header>
 
@@ -403,7 +406,7 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
             {/* Forklift Way / Central Cross Aisle */}
             <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-8 bg-slate-800/80 flex items-center justify-center pointer-events-none border-y border-dashed border-slate-700">
               <span className="text-[10px] font-black tracking-widest text-slate-400 uppercase">
-                ◂ ทางวิ่งโฟล์คลิฟต์หลัก / FORKLIFT MAIN AISLE ▸
+                {isEn ? '◂ FORKLIFT MAIN AISLE ▸' : '◂ ทางวิ่งโฟล์คลิฟต์หลัก / FORKLIFT MAIN AISLE ▸'}
               </span>
             </div>
             <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-8 bg-slate-800/80 flex items-center justify-center pointer-events-none border-x border-dashed border-slate-700">
@@ -519,9 +522,9 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                 </div>
 
                 <div className="mt-3 flex items-center justify-between text-xs text-slate-300 relative z-10">
-                  <span>จัดเก็บ: <strong className="text-white">{stats.perTent[4].occupied} / 196</strong> Pallets</span>
+                  <span>{t('legends.occupiedSlot')}: <strong className="text-white">{stats.perTent[4].occupied} / 196</strong> Pallets</span>
                   <span className="text-blue-400 group-hover:underline flex items-center space-x-1 font-bold">
-                    <span>เปิดดูโซนละเอียด</span>
+                    <span>{t('common.details')}</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </span>
                 </div>
@@ -576,9 +579,9 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                 </div>
 
                 <div className="mt-3 flex items-center justify-between text-xs text-slate-300 relative z-10">
-                  <span>จัดเก็บ: <strong className="text-white">{stats.perTent[1].occupied} / 196</strong> Pallets</span>
+                  <span>{t('legends.occupiedSlot')}: <strong className="text-white">{stats.perTent[1].occupied} / 196</strong> Pallets</span>
                   <span className="text-blue-400 group-hover:underline flex items-center space-x-1 font-bold">
-                    <span>เปิดดูโซนละเอียด</span>
+                    <span>{t('common.details')}</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </span>
                 </div>
@@ -633,9 +636,9 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                 </div>
 
                 <div className="mt-3 flex items-center justify-between text-xs text-slate-300 relative z-10">
-                  <span>จัดเก็บ: <strong className="text-white">{stats.perTent[3].occupied} / 196</strong> Pallets</span>
+                  <span>{t('legends.occupiedSlot')}: <strong className="text-white">{stats.perTent[3].occupied} / 196</strong> Pallets</span>
                   <span className="text-blue-400 group-hover:underline flex items-center space-x-1 font-bold">
-                    <span>เปิดดูโซนละเอียด</span>
+                    <span>{t('common.details')}</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </span>
                 </div>
@@ -743,10 +746,14 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                                 }}
                                 onMouseEnter={(e) => {
                                   setHoveredSlot({
-                                    title: `เต็นท์ A5 Tent ${selectedTent} (กลุ่ม ${String(grpNum).padStart(2, '0')}) - ${rowCode} เสา ${String(colNum).padStart(2, '0')}`,
+                                    title: isEn
+                                      ? `A5 Tent ${selectedTent} (Group ${String(grpNum).padStart(2, '0')}) - ${rowCode} Col ${String(colNum).padStart(2, '0')}`
+                                      : `เต็นท์ A5 Tent ${selectedTent} (กลุ่ม ${String(grpNum).padStart(2, '0')}) - ${rowCode} เสา ${String(colNum).padStart(2, '0')}`,
                                     locatorCode: locator,
-                                    zoneName: `ลานเต็นท์ A5 (DA5T-${selectedTent})`,
-                                    positionLabel: `กลุ่ม ${grpNum} • แถว ${rowCode} • ลำดับที่ ${colNum} จาก 7 ช่อง`,
+                                    zoneName: isEn ? `A5 Tent Zone (DA5T-${selectedTent})` : `ลานเต็นท์ A5 (DA5T-${selectedTent})`,
+                                    positionLabel: isEn
+                                      ? `Group ${grpNum} • Row ${rowCode} • Slot ${colNum} of 7`
+                                      : `กลุ่ม ${grpNum} • แถว ${rowCode} • ลำดับที่ ${colNum} จาก 7 ช่อง`,
                                     item: item || null,
                                     x: e.clientX,
                                     y: e.clientY
@@ -761,7 +768,7 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                                 className={`w-full h-full min-h-[34px] sm:min-h-[40px] border rounded p-0.5 sm:p-1 flex flex-col justify-between items-center text-center transition-all cursor-pointer relative overflow-hidden select-none active:scale-[0.98] ${cellBg} ${
                                   !isVisible ? 'opacity-20' : 'opacity-100'
                                 }`}
-                                title={`Locator: ${locator}${item ? ` | ${item.modelHE} - ${item.partName}` : ' (ว่าง)'}`}
+                                title={`Locator: ${locator}${item ? ` | ${item.modelHE} - ${item.partName}` : (isEn ? ' (Empty)' : ' (ว่าง)')}`}
                               >
                                 <div className="w-full flex items-center justify-between text-[7px] sm:text-[8px] font-mono leading-none">
                                   <span className="font-black opacity-80">{rowCode}</span>
@@ -786,7 +793,7 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                                 ) : (
                                   <div className="my-auto flex items-center justify-center">
                                     <span className="text-[7.5px] sm:text-[8.5px] text-slate-400 font-sans font-medium">
-                                      ว่าง
+                                      {isEn ? 'Free' : 'ว่าง'}
                                     </span>
                                   </div>
                                 )}
@@ -828,10 +835,12 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
               <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse shrink-0" />
               <span className="font-mono font-bold text-amber-300 shrink-0">{activeSlotPreview.locator}</span>
               <span className="text-slate-400 text-[11px] truncate">
-                {activeSlotPreview.item ? `${activeSlotPreview.item.modelHE} (${activeSlotPreview.item.quantity}U)` : 'ตำแหน่งว่าง พร้อมรับเข้า'}
+                {activeSlotPreview.item
+                  ? `${activeSlotPreview.item.modelHE} (${activeSlotPreview.item.quantity}U)`
+                  : (isEn ? 'Empty slot, ready for IN' : 'ตำแหน่งว่าง พร้อมรับเข้า')}
               </span>
               <span className="hidden sm:inline text-[10px] text-blue-300/80 bg-blue-950/60 px-2 py-0.5 rounded-full border border-blue-500/30">
-                💡 ดับเบิ้ลคลิก เพื่อทำธุรกรรม (รับเข้า/เบิกออก/ย้าย)
+                {isEn ? 'Double-click for IN/OUT/Move' : 'ดับเบิ้ลคลิก เพื่อทำรายการ (รับเข้า/เบิก/ย้าย)'}
               </span>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
@@ -840,13 +849,13 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                 onClick={() => handleCellDoubleClick(activeSlotPreview.tentNum, activeSlotPreview.groupNum, activeSlotPreview.rowCode, activeSlotPreview.colNum)}
                 className="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-lg text-[11px] shadow-sm transition-all"
               >
-                ทำธุรกรรม &rarr;
+                {isEn ? 'Open Action →' : 'ทำรายการ →'}
               </button>
               <button
                 type="button"
                 onClick={() => setActiveSlotPreview(null)}
                 className="text-slate-400 hover:text-white text-xs px-1"
-                title="ปิด"
+                title={isEn ? 'Close' : 'ปิด'}
               >
                 ✕
               </button>
@@ -874,9 +883,11 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
         onClose={() => setSelectedSlotData(null)}
         slotData={selectedSlotData ? {
           sectorType: 'TENT',
-          buildingName: 'อาคาร A5 & ลานเต็นท์',
+          buildingName: isEn ? 'Zone A5 & Canopy Tents' : 'อาคาร A5 & ลานเต็นท์',
           facilityId: 'FAC-A5-OUTDOOR',
-          zoneName: `${TENTS.find(t => t.number === selectedSlotData.tentNum)?.name} - กลุ่ม ${String(selectedSlotData.groupNum).padStart(2, '0')}`,
+          zoneName: isEn
+            ? `${TENTS.find(t => t.number === selectedSlotData.tentNum)?.name} - Group ${String(selectedSlotData.groupNum).padStart(2, '0')}`
+            : `${TENTS.find(t => t.number === selectedSlotData.tentNum)?.name} - กลุ่ม ${String(selectedSlotData.groupNum).padStart(2, '0')}`,
           locatorCode: selectedSlotData.locator,
           bayOrGroupNumber: selectedSlotData.groupNum,
           rowNumber: parseInt(selectedSlotData.rowCode.replace('R', ''), 10) || 1,

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { WalkwayAisle, WalkwayPoint } from './walkthroughConfig';
 import { InventoryItem } from '../../types';
+import { useTranslation } from '../../i18n/i18nContext';
 
 interface WalkthroughHUDProps {
   walkways: WalkwayAisle[];
@@ -51,6 +52,8 @@ export const WalkthroughHUD: React.FC<WalkthroughHUDProps> = ({
   onExitWalkthrough,
   nearbyItem
 }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
   const [showAisleDropdown, setShowAisleDropdown] = useState(false);
 
   // Keyboard navigation shortcuts
@@ -117,7 +120,7 @@ export const WalkthroughHUD: React.FC<WalkthroughHUDProps> = ({
                   <button
                     onClick={() => setShowAisleDropdown(v => !v)}
                     className="p-0.5 rounded text-sky-400 hover:text-white hover:bg-slate-800 transition-all"
-                    title="สลับซอยทางเดิน"
+                    title={isEn ? 'Switch Aisle' : 'สลับซอยทางเดิน'}
                   >
                     <ChevronDown className="w-3.5 h-3.5" />
                   </button>
@@ -130,7 +133,7 @@ export const WalkthroughHUD: React.FC<WalkthroughHUDProps> = ({
           {showAisleDropdown && (
             <div className="absolute top-full left-0 mt-1.5 w-64 bg-slate-900/95 backdrop-blur-md border border-slate-700 rounded-xl shadow-2xl p-1.5 z-40 animate-fadeIn">
               <div className="text-[10px] font-bold text-slate-400 px-2 py-1 uppercase tracking-wider">
-                เลือกเส้นทางเดิน
+                {isEn ? 'Select Walkway' : 'เลือกเส้นทางเดิน'}
               </div>
               <div className="space-y-0.5 max-h-48 overflow-y-auto">
                 {walkways.map(w => (
@@ -165,20 +168,20 @@ export const WalkthroughHUD: React.FC<WalkthroughHUDProps> = ({
                 ? 'bg-amber-500 hover:bg-amber-600 text-slate-950 border-amber-300 ring-2 ring-amber-400/50 animate-pulse'
                 : 'bg-slate-900/90 hover:bg-slate-800 text-white border-slate-700'
             }`}
-            title="เดินตรวจอัตโนมัติ (กด Spacebar)"
+            title={isEn ? 'Auto Patrol (Spacebar)' : 'เดินตรวจอัตโนมัติ (กด Spacebar)'}
           >
             {isAutoPatrol ? <Pause className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current" />}
-            <span className="hidden sm:inline">{isAutoPatrol ? 'หยุดเดิน' : 'เดินอัตโนมัติ'}</span>
+            <span className="hidden sm:inline">{isAutoPatrol ? (isEn ? 'Pause' : 'หยุดเดิน') : (isEn ? 'Auto Patrol' : 'เดินอัตโนมัติ')}</span>
           </button>
 
           {/* Exit Street View Button */}
           <button
             onClick={onExitWalkthrough}
             className="px-3 py-1.5 rounded-xl text-xs font-black bg-rose-600 hover:bg-rose-500 text-white border border-rose-400/50 transition-all flex items-center gap-1.5 shadow-lg active:scale-95"
-            title="ออกจากโหมดเดินตรวจ (กด ESC)"
+            title={isEn ? 'Exit Street View (ESC)' : 'ออกจากโหมดเดินตรวจ (กด ESC)'}
           >
             <X className="w-4 h-4" />
-            <span>ออกโหมดเดิน</span>
+            <span>{isEn ? 'Exit Walk' : 'ออกโหมดเดิน'}</span>
           </button>
         </div>
       </div>
@@ -189,10 +192,10 @@ export const WalkthroughHUD: React.FC<WalkthroughHUDProps> = ({
           <div className="flex items-center justify-between gap-2 mb-1 pb-1 border-b border-slate-800">
             <span className="font-mono font-bold text-emerald-400 flex items-center gap-1 text-[11px]">
               <Zap className="w-3 h-3 text-amber-400" />
-              <span>พิกัด: {nearbyItem.locator}</span>
+              <span>{isEn ? 'Locator:' : 'พิกัด:'} {nearbyItem.locator}</span>
             </span>
             <span className="px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 text-[9px] font-bold">
-              {nearbyItem.item ? 'มีสินค้า' : 'ว่าง'}
+              {nearbyItem.item ? (isEn ? 'Stored' : 'มีสินค้า') : (isEn ? 'Empty' : 'ว่าง')}
             </span>
           </div>
           {nearbyItem.item ? (
@@ -200,15 +203,15 @@ export const WalkthroughHUD: React.FC<WalkthroughHUDProps> = ({
               <p className="font-bold text-white truncate text-[11.5px]">{nearbyItem.item.modelHE}</p>
               <p className="text-[10.5px] text-slate-400 truncate">{nearbyItem.item.partName}</p>
               <div className="flex items-center gap-2 text-[10px] text-slate-400 pt-0.5">
-                <span>จำนวน: <strong className="text-white">{nearbyItem.item.quantity}</strong> EA</span>
+                <span>{isEn ? 'Qty:' : 'จำนวน:'} <strong className="text-white">{nearbyItem.item.quantity}</strong> EA</span>
                 <span>&bull;</span>
                 <span className={nearbyItem.item.agingDays > 30 ? 'text-rose-400 font-bold' : ''}>
-                  Aging {nearbyItem.item.agingDays}d
+                  {isEn ? 'Aging' : 'เฝ้าระวัง'} {nearbyItem.item.agingDays}d
                 </span>
               </div>
             </div>
           ) : (
-            <p className="text-slate-400 text-[10.5px]">ช่องว่างพร้อมจัดเก็บ</p>
+            <p className="text-slate-400 text-[10.5px]">{isEn ? 'Empty slot — ready' : 'ช่องว่างพร้อมจัดเก็บ'}</p>
           )}
         </div>
       )}
@@ -218,7 +221,15 @@ export const WalkthroughHUD: React.FC<WalkthroughHUDProps> = ({
         <div className="bg-slate-950/85 backdrop-blur-md border border-slate-700/80 px-4 py-2 rounded-full shadow-2xl flex items-center gap-2.5 text-white text-xs ring-1 ring-white/10">
           <MousePointerClick className="w-4 h-4 text-sky-400 animate-bounce" />
           <span className="font-medium text-slate-200 text-[11.5px]">
-            <strong className="text-white font-bold">คลิกที่พื้นหรือเป้าบนทางเดิน</strong> เพื่อก้าวไปจุดนั้น &bull; <strong className="text-slate-300">ลากเมาส์</strong> เพื่อหมุนมองรอบทิศ 360°
+            {isEn ? (
+              <>
+                <strong className="text-white font-bold">Click floor or walkway target</strong> to step forward &bull; <strong className="text-slate-300">Drag mouse</strong> to look around 360°
+              </>
+            ) : (
+              <>
+                <strong className="text-white font-bold">คลิกที่พื้นหรือเป้าบนทางเดิน</strong> เพื่อก้าวไปจุดนั้น &bull; <strong className="text-slate-300">ลากเมาส์</strong> เพื่อหมุนมองรอบทิศ 360°
+              </>
+            )}
           </span>
         </div>
       </div>

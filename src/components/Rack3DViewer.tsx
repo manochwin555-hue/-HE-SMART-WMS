@@ -50,7 +50,8 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
   onOpenScanForLevel,
   onBackToDashboard,
 }) => {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const isEn = language === 'en';
   const mountRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [selectedLevel, setSelectedLevel] = useState<ShelfLevel>(1);
@@ -576,14 +577,16 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
           <div className="flex items-center space-x-2">
             <Layers className="w-5 h-5 text-blue-600 animate-pulse" />
             <h2 className="text-xl font-bold text-slate-800 tracking-tight">
-              3D Rack Shelf Inspector (สำรวจ Rack 4 ชั้น)
+              {isEn ? '3D Rack Shelf Inspector (4 Levels)' : '3D Rack Shelf Inspector (สำรวจ Rack 4 ชั้น)'}
             </h2>
             <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold text-xs border border-blue-200">
               Locator: {selectedZone}{selectedBayNumber}
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            หมุนกล้อง 360° ด้วยเมาส์ คลิกเลือกชั้น 1-4 หรือคลิกกล่อง Pallet ในฉาก 3 มิติเพื่อส่องวัตถุดิบ
+            {isEn
+              ? 'Drag to rotate 360°, click Levels 1-4 or click any 3D pallet box to inspect stock'
+              : 'หมุนกล้อง 360° ด้วยเมาส์ คลิกเลือกชั้น 1-4 หรือคลิกกล่อง Pallet ในฉาก 3 มิติเพื่อส่องวัตถุดิบ'}
           </p>
         </div>
 
@@ -597,7 +600,11 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
                 ? 'bg-slate-900 hover:bg-slate-800 text-cyan-300 border-cyan-500/50'
                 : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300'
             }`}
-            title={themeMode === 'DARK_MODE' ? 'สลับเป็น Studio Light (ธีมสว่าง)' : 'สลับเป็น Dark Mode (Neon Edge Hover)'}
+            title={
+              themeMode === 'DARK_MODE'
+                ? (isEn ? 'Switch to Studio Light' : 'สลับเป็น Studio Light (ธีมสว่าง)')
+                : (isEn ? 'Switch to Dark Mode (Neon Edge)' : 'สลับเป็น Dark Mode (Neon Edge Hover)')
+            }
           >
             {themeMode === 'DARK_MODE' ? (
               <>
@@ -616,17 +623,21 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
           <button
             onClick={toggleFullscreen}
             className="px-3 py-1.5 rounded-lg font-bold transition-all flex items-center space-x-1.5 bg-cyan-600 hover:bg-cyan-500 text-white shadow-sm border border-cyan-400 active:scale-95"
-            title={isSelfFullscreen ? "ออกจากโหมดเต็มจอ (Esc)" : "กดดูโมเดล 3D แบบเต็มจอ (Fullscreen)"}
+            title={
+              isSelfFullscreen
+                ? (isEn ? 'Exit Fullscreen (Esc)' : 'ออกจากโหมดเต็มจอ (Esc)')
+                : (isEn ? 'View 3D Model Fullscreen' : 'กดดูโมเดล 3D แบบเต็มจอ (Fullscreen)')
+            }
           >
             {isSelfFullscreen ? (
               <>
                 <Minimize className="w-3.5 h-3.5" />
-                <span>ออกจากเต็มจอ</span>
+                <span>{isEn ? 'Exit Fullscreen' : 'ออกจากเต็มจอ'}</span>
               </>
             ) : (
               <>
                 <Maximize2 className="w-3.5 h-3.5" />
-                <span>ดูแบบเต็มจอ (Fullscreen)</span>
+                <span>{isEn ? 'Fullscreen' : 'ดูแบบเต็มจอ (Fullscreen)'}</span>
               </>
             )}
           </button>
@@ -636,14 +647,18 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
               onClick={onBackToDashboard}
               className="px-3 py-1.5 rounded-lg font-bold transition-all flex items-center space-x-1.5 bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200"
             >
-              <span>← กลับหน้า แผนผัง Layout 2D & 3D</span>
+              <span>{isEn ? '← Back to 2D & 3D Layout' : '← กลับหน้า แผนผัง Layout 2D & 3D'}</span>
             </button>
           )}
           <div className="flex items-center space-x-2 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
             <button
               onClick={handlePrevRack}
               disabled={!prevRack}
-              title={prevRack ? `ไป Rack ก่อนหน้า (${prevRack.zone}${prevRack.bayNumber})` : 'ไม่มี Rack ก่อนหน้า'}
+              title={
+                prevRack
+                  ? (isEn ? `Previous Rack (${prevRack.zone}${prevRack.bayNumber})` : `ไป Rack ก่อนหน้า (${prevRack.zone}${prevRack.bayNumber})`)
+                  : (isEn ? 'No previous rack' : 'ไม่มี Rack ก่อนหน้า')
+              }
               className="p-1 rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 disabled:opacity-30 disabled:pointer-events-none transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
@@ -674,7 +689,11 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
             <button
               onClick={handleNextRack}
               disabled={!nextRack}
-              title={nextRack ? `ไป Rack ถัดไป (${nextRack.zone}${nextRack.bayNumber})` : 'ไม่มี Rack ถัดไป'}
+              title={
+                nextRack
+                  ? (isEn ? `Next Rack (${nextRack.zone}${nextRack.bayNumber})` : `ไป Rack ถัดไป (${nextRack.zone}${nextRack.bayNumber})`)
+                  : (isEn ? 'No next rack' : 'ไม่มี Rack ถัดไป')
+              }
               className="p-1 rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 disabled:opacity-30 disabled:pointer-events-none transition-colors"
             >
               <ChevronRight className="w-4 h-4" />
@@ -688,7 +707,7 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
             }`}
           >
             <RotateCcw className={`w-3.5 h-3.5 ${isAutoRotate ? 'animate-spin' : ''}`} />
-            <span>{isAutoRotate ? 'กำลังหมุน 3D' : 'หมุนอัตโนมัติ'}</span>
+            <span>{isAutoRotate ? (isEn ? 'Rotating 3D' : 'กำลังหมุน 3D') : (isEn ? 'Auto Rotate' : 'หมุนอัตโนมัติ')}</span>
           </button>
         </div>
       </div>
@@ -700,7 +719,7 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
           {/* Viewport Overlay Controls */}
           <div className="absolute top-3 left-3 z-10 bg-slate-900/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-slate-700 text-[11px] font-semibold text-slate-200 flex items-center space-x-2 shadow-sm">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-            <span>Rack {selectedZone}{selectedBayNumber} (4 ชั้นความสูง)</span>
+            <span>Rack {selectedZone}{selectedBayNumber} ({isEn ? '4 Levels' : '4 ชั้นความสูง'})</span>
             {themeMode === 'DARK_MODE' && (
               <span className="ml-1.5 px-2 py-0.5 rounded text-[10px] bg-cyan-950/80 text-cyan-300 border border-cyan-500/40 font-mono flex items-center gap-1">
                 <Sparkles className="w-3 h-3 text-cyan-400" />
@@ -721,7 +740,11 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
           <button
             onClick={handlePrevRack}
             disabled={!prevRack}
-            title={prevRack ? `ย้อนกลับไป Rack ${prevRack.zone}${prevRack.bayNumber}` : 'ไม่มี Rack ก่อนหน้า'}
+            title={
+              prevRack
+                ? (isEn ? `Previous Rack ${prevRack.zone}${prevRack.bayNumber}` : `ย้อนกลับไป Rack ${prevRack.zone}${prevRack.bayNumber}`)
+                : (isEn ? 'No previous rack' : 'ไม่มี Rack ก่อนหน้า')
+            }
             className="absolute left-3 top-1/2 -translate-y-1/2 z-20 group flex items-center space-x-1.5 bg-slate-900/85 hover:bg-blue-600 text-slate-200 hover:text-white p-3 rounded-xl border border-slate-700/80 hover:border-blue-400 shadow-2xl backdrop-blur-md transition-all transform hover:scale-110 active:scale-95 disabled:opacity-20 disabled:pointer-events-none"
           >
             <ChevronLeft className="w-6 h-6 group-hover:-translate-x-0.5 transition-transform text-sky-400 group-hover:text-white" />
@@ -734,7 +757,11 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
           <button
             onClick={handleNextRack}
             disabled={!nextRack}
-            title={nextRack ? `ไปยัง Rack ${nextRack.zone}${nextRack.bayNumber}` : 'ไม่มี Rack ถัดไป'}
+            title={
+              nextRack
+                ? (isEn ? `Next Rack ${nextRack.zone}${nextRack.bayNumber}` : `ไปยัง Rack ${nextRack.zone}${nextRack.bayNumber}`)
+                : (isEn ? 'No next rack' : 'ไม่มี Rack ถัดไป')
+            }
             className="absolute right-3 top-1/2 -translate-y-1/2 z-20 group flex items-center space-x-1.5 bg-slate-900/85 hover:bg-blue-600 text-slate-200 hover:text-white p-3 rounded-xl border border-slate-700/80 hover:border-blue-400 shadow-2xl backdrop-blur-md transition-all transform hover:scale-110 active:scale-95 disabled:opacity-20 disabled:pointer-events-none"
           >
             <span className="hidden md:inline-block max-w-0 overflow-hidden whitespace-nowrap group-hover:max-w-xs transition-all duration-300 text-xs font-bold">
@@ -758,14 +785,14 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
                       : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   }`}
                 >
-                  <span>ชั้น {lvl}</span>
+                  <span>{isEn ? `Level ${lvl}` : `ชั้น ${lvl}`}</span>
                   {item ? (
                     <span className={`w-2 h-2 rounded-full ${
                       item.agingStatus === 'SAFE' ? 'bg-emerald-400' :
                       item.agingStatus === 'WARNING' ? 'bg-amber-400' : 'bg-red-400'
                     }`} />
                   ) : (
-                    <span className="text-[10px] text-slate-500">(ว่าง)</span>
+                    <span className="text-[10px] text-slate-500">{isEn ? '(Empty)' : '(ว่าง)'}</span>
                   )}
                 </button>
               );
@@ -782,10 +809,10 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <div>
                 <span className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">
-                  รายละเอียดตำแหน่งจัดเก็บ
+                  {isEn ? 'Slot Location Details' : 'รายละเอียดตำแหน่งจัดเก็บ'}
                 </span>
                 <h3 className="text-lg font-bold text-slate-900 flex items-center space-x-2 mt-0.5">
-                  <span>ชั้น {selectedLevel} (Level {selectedLevel})</span>
+                  <span>{isEn ? `Level ${selectedLevel}` : `ชั้น ${selectedLevel} (Level ${selectedLevel})`}</span>
                   <span className="text-xs px-2 py-0.5 rounded bg-white text-slate-700 font-mono font-bold border border-slate-200">
                     {selectedZone}{selectedBayNumber}-L{selectedLevel}
                   </span>
@@ -811,7 +838,9 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
                 const loose = it.looseQty ?? (it.quantity % std);
                 totalPalletsInBay += fp + (loose > 0 ? 1 : 0);
                 if (fp > 0 || loose > 0) {
-                  formulaBreakdown = `${std} × ${fp} พาเลทเต็ม${loose > 0 ? ` + ${loose} ตัว` : ''}`;
+                  formulaBreakdown = isEn
+                    ? `${std} × ${fp} full pallets${loose > 0 ? ` + ${loose} pcs` : ''}`
+                    : `${std} × ${fp} พาเลทเต็ม${loose > 0 ? ` + ${loose} ตัว` : ''}`;
                 }
               });
 
@@ -821,8 +850,10 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
               return (
                 <div className="mt-3 p-3 bg-white rounded-lg border border-slate-200 shadow-sm space-y-2">
                   <div className="flex items-center justify-between text-xs font-bold text-slate-800">
-                    <span>ความจุ Rack {selectedZone} Bay {selectedBayNumber}</span>
-                    <span className="text-blue-700 font-mono">สูงสุด {maxBayPallets} Pallets ({maxUnitsCapacity} ตัว)</span>
+                    <span>{isEn ? `Rack ${selectedZone} Bay ${selectedBayNumber} Capacity` : `ความจุ Rack ${selectedZone} Bay ${selectedBayNumber}`}</span>
+                    <span className="text-blue-700 font-mono">
+                      {isEn ? `Max ${maxBayPallets} Pallets (${maxUnitsCapacity} pcs)` : `สูงสุด ${maxBayPallets} Pallets (${maxUnitsCapacity} ตัว)`}
+                    </span>
                   </div>
 
                   <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden border border-slate-200">
@@ -835,13 +866,18 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
                   </div>
 
                   <div className="text-[11px] text-slate-600 flex justify-between items-center font-mono">
-                    <span>จัดเก็บจริง: <strong className="text-slate-900">{totalPalletsInBay}/{maxBayPallets} พาเลท</strong> ({totalUnitsInBay.toLocaleString()} ตัว)</span>
-                    <span className="text-emerald-700 font-bold">ว่าง {availPallets} พาเลท ({availUnits} ตัว)</span>
+                    <span>
+                      {isEn ? 'Stored: ' : 'จัดเก็บจริง: '}
+                      <strong className="text-slate-900">{totalPalletsInBay}/{maxBayPallets} {isEn ? 'Pallets' : 'พาเลท'}</strong> ({totalUnitsInBay.toLocaleString()} {isEn ? 'pcs' : 'ตัว'})
+                    </span>
+                    <span className="text-emerald-700 font-bold">
+                      {isEn ? `Free ${availPallets} P (${availUnits} pcs)` : `ว่าง ${availPallets} พาเลท (${availUnits} ตัว)`}
+                    </span>
                   </div>
 
                   {formulaBreakdown && (
                     <div className="text-[10px] bg-slate-50 p-1.5 rounded border border-slate-100 text-slate-600 font-mono">
-                      💡 คำนวณ P/No {selectedLevelItem?.modelHE || '1112'}: {formulaBreakdown} = {totalUnitsInBay} ตัว
+                      💡 {isEn ? `Calc P/No ${selectedLevelItem?.modelHE || '1112'}: ${formulaBreakdown} = ${totalUnitsInBay} pcs` : `คำนวณ P/No ${selectedLevelItem?.modelHE || '1112'}: ${formulaBreakdown} = ${totalUnitsInBay} ตัว`}
                     </div>
                   )}
                 </div>
@@ -862,13 +898,13 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
                   <div className="flex items-center space-x-2 text-xs font-bold">
                     <AlertTriangle className="w-4 h-4" />
                     <span>
-                      {selectedLevelItem.agingStatus === 'SAFE' && 'สถานะปกติ (Safe FIFO)'}
-                      {selectedLevelItem.agingStatus === 'WARNING' && 'เริ่มจัดเก็บนาน (ควรจัดลำดับออก)'}
-                      {selectedLevelItem.agingStatus === 'OVERDUE' && 'เตือน Aging Overdue! (เร่งด่วน)'}
+                      {selectedLevelItem.agingStatus === 'SAFE' && (isEn ? 'Normal Status (Safe FIFO)' : 'สถานะปกติ (Safe FIFO)')}
+                      {selectedLevelItem.agingStatus === 'WARNING' && (isEn ? 'Aging Warning (Plan Issue)' : 'เฝ้าระวัง (ควรจัดลำดับออก)')}
+                      {selectedLevelItem.agingStatus === 'OVERDUE' && (isEn ? 'Aging Overdue! (Urgent)' : 'เตือนเฝ้าระวังเกินกำหนด! (เร่งด่วน)')}
                     </span>
                   </div>
                   <span className="text-xs font-mono font-extrabold px-2 py-0.5 rounded bg-white border border-slate-200">
-                    {selectedLevelItem.agingDays} วัน
+                    {selectedLevelItem.agingDays} {isEn ? 'days' : 'วัน'}
                   </span>
                 </div>
 
@@ -882,57 +918,57 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
                   return (
                     <div className="bg-white p-4 rounded-lg border border-slate-200 space-y-3 text-xs shadow-sm">
                       <div className="flex justify-between items-center">
-                        <span className="text-slate-500 font-medium">รหัสวัตถุดิบ (Model HE):</span>
+                        <span className="text-slate-500 font-medium">{isEn ? 'Part No. (Model HE):' : 'รหัสวัตถุดิบ (Model HE):'}</span>
                         <span className="font-mono font-bold text-blue-600 text-sm">
                           {selectedLevelItem.modelHE}
                         </span>
                       </div>
 
                       <div className="flex justify-between items-center">
-                        <span className="text-slate-500 font-medium">ชื่อ Tool:</span>
+                        <span className="text-slate-500 font-medium">{isEn ? 'Tool / Part:' : 'ชื่อ Tool:'}</span>
                         <span className="font-semibold text-slate-800">
                           {selectedLevelItem.partName}
                         </span>
                       </div>
 
                       <div className="flex justify-between items-center">
-                        <span className="text-slate-500 font-medium">มาตรฐาน/พาเลท:</span>
+                        <span className="text-slate-500 font-medium">{isEn ? 'STD QTY / Pallet:' : 'มาตรฐาน/พาเลท:'}</span>
                         <span className="font-mono font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded border">
-                          {std} ตัว / พาเลทเต็ม
+                          {std} {isEn ? 'pcs / Full Pallet' : 'ตัว / พาเลทเต็ม'}
                         </span>
                       </div>
 
                       {/* Detailed Pallet Breakdown formula display */}
                       <div className="p-2.5 bg-blue-50 border border-blue-200 rounded-lg space-y-1">
                         <div className="flex justify-between items-center text-[11px] font-bold text-blue-900">
-                          <span>แจกแจงตามพาเลท (Pallet Breakdown):</span>
-                          <span className="font-mono text-blue-700">ใช้ {totalP} Pallets</span>
+                          <span>{isEn ? 'Pallet Breakdown:' : 'แจกแจงตามพาเลท (Pallet Breakdown):'}</span>
+                          <span className="font-mono text-blue-700">{isEn ? `${totalP} Pallets` : `ใช้ ${totalP} Pallets`}</span>
                         </div>
                         <div className="text-xs font-mono text-blue-800 font-semibold">
-                          ({std} × {fullP} พาเลทเต็ม) + {loose} เศษ
+                          {isEn ? `(${std} × ${fullP} Full Pallets) + ${loose} Loose` : `(${std} × ${fullP} พาเลทเต็ม) + ${loose} เศษ`}
                         </div>
                         <div className="text-[11px] text-slate-600">
-                          = <strong className="text-emerald-600 text-sm font-mono">{selectedLevelItem.quantity.toLocaleString()}</strong> ตัวรวม
+                          = <strong className="text-emerald-600 text-sm font-mono">{selectedLevelItem.quantity.toLocaleString()}</strong> {isEn ? 'total pcs' : 'ตัวรวม'}
                         </div>
                       </div>
 
                       <div className="flex justify-between items-center">
-                        <span className="text-slate-500 font-medium">ไลน์ที่ใช้ (Line QR):</span>
+                        <span className="text-slate-500 font-medium">{isEn ? 'Target Line:' : 'ไลน์ที่ใช้ (Line QR):'}</span>
                         <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold border border-indigo-200">
                           Line {selectedLevelItem.useLine}
                         </span>
                       </div>
 
                       <div className="flex justify-between items-center">
-                        <span className="text-slate-500 font-medium">วันที่รับเข้าจัดเก็บ:</span>
+                        <span className="text-slate-500 font-medium">{isEn ? 'Received Date:' : 'วันที่รับเข้าจัดเก็บ:'}</span>
                         <span className="font-mono text-slate-700">
-                          {new Date(selectedLevelItem.storageInDate).toLocaleDateString('th-TH')}
+                          {new Date(selectedLevelItem.storageInDate).toLocaleDateString(isEn ? 'en-US' : 'th-TH')}
                         </span>
                       </div>
 
                       {selectedLevelItem.remark && (
                         <div className="pt-2 border-t border-slate-100 text-[11px] text-amber-700 italic font-medium">
-                          หมายเหตุ: {selectedLevelItem.remark}
+                          {isEn ? 'Remark:' : 'หมายเหตุ:'} {selectedLevelItem.remark}
                         </div>
                       )}
                     </div>
@@ -946,7 +982,7 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
                     className="py-2.5 px-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg text-xs flex items-center justify-center space-x-1.5 shadow-sm active:scale-95 transition-all"
                   >
                     <ArrowUpRight className="w-4 h-4" />
-                    <span>เบิกออก (OUT)</span>
+                    <span>{isEn ? 'Issue (OUT)' : 'เบิกออก (OUT)'}</span>
                   </button>
 
                   <button
@@ -954,7 +990,7 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
                     className="py-2.5 px-3 bg-white hover:bg-slate-100 text-slate-800 font-bold rounded-lg text-xs flex items-center justify-center space-x-1.5 border border-slate-300 active:scale-95 transition-all"
                   >
                     <ArrowDownRight className="w-4 h-4 text-emerald-600" />
-                    <span>เติมสินค้าเพิ่ม</span>
+                    <span>{isEn ? 'Add Stock (IN)' : 'เติมสินค้าเพิ่ม'}</span>
                   </button>
                 </div>
               </div>
@@ -965,9 +1001,13 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
                   <Package className="w-6 h-6" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-slate-800 text-sm">ชั้น {selectedLevel} ว่างอยู่ (Empty)</h4>
+                  <h4 className="font-bold text-slate-800 text-sm">
+                    {isEn ? `Level ${selectedLevel} is Empty` : `ชั้น ${selectedLevel} ว่างอยู่ (Empty)`}
+                  </h4>
                   <p className="text-xs text-slate-500 mt-1">
-                    ยังไม่มี Pallet จัดเก็บในระดับชั้นนี้ คุณสามารถสแกนรับเข้าวัตถุดิบลงตำแหน่งนี้ได้ทันที
+                    {isEn
+                      ? 'No pallet stored at this level. Scan to receive materials into this slot.'
+                      : 'ยังไม่มี Pallet จัดเก็บในระดับชั้นนี้ คุณสามารถสแกนรับเข้าวัตถุดิบลงตำแหน่งนี้ได้ทันที'}
                   </p>
                 </div>
 
@@ -976,7 +1016,7 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
                   className="mt-3 py-2 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs inline-flex items-center space-x-1.5 shadow-sm active:scale-95 transition-all"
                 >
                   <ArrowDownRight className="w-4 h-4" />
-                  <span>สแกนรับเข้าวางชั้นนี้ (IN)</span>
+                  <span>{isEn ? 'Scan Receive Here (IN)' : 'สแกนรับเข้าวางชั้นนี้ (IN)'}</span>
                 </button>
               </div>
             )}
@@ -986,7 +1026,9 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
           <div className="mt-4 pt-3 border-t border-slate-200 text-[11px] text-slate-500 flex items-center space-x-2">
             <Sparkles className="w-4 h-4 text-blue-600 shrink-0" />
             <span>
-              ระบบจำลองการกระจายโหลดน้ำหนัก 4 ชั้น เพื่อลดความเสียหายของโครงสร้าง Rack
+              {isEn
+                ? '4-level load balancing view to protect rack structural integrity'
+                : 'ระบบจำลองการกระจายโหลดน้ำหนัก 4 ชั้น เพื่อลดความเสียหายของโครงสร้าง Rack'}
             </span>
           </div>
         </div>

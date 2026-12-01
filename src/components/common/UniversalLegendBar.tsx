@@ -1,6 +1,7 @@
 import React from 'react';
 import { COLOR_TOKENS } from './WarehouseSlotToken';
 import { Info, Sparkles, AlertCircle } from 'lucide-react';
+import { useTranslation } from '../../i18n/i18nContext';
 
 export interface UniversalLegendBarProps {
   emptyCount?: number;
@@ -27,13 +28,15 @@ export const UniversalLegendBar: React.FC<UniversalLegendBarProps> = ({
   onFilterStatus,
   activeFilter,
 }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
   return (
     <div className="w-full px-3 sm:px-4 py-2.5 bg-[#161B22] border border-[#30363D] rounded-xl text-white shadow-md flex flex-wrap items-center justify-between gap-3 text-xs shrink-0 select-none">
       {/* Color Tokens Swatches */}
       <div className="flex flex-wrap items-center gap-2.5 sm:gap-4">
         <span className="text-[11px] font-bold text-slate-400 flex items-center gap-1">
           <Info className="w-3.5 h-3.5 text-blue-400" />
-          <span>สถานะสีมาตรฐาน:</span>
+          <span>{isEn ? 'Status Colors:' : 'สถานะสีมาตรฐาน:'}</span>
         </span>
 
         {/* 1. Empty Slot */}
@@ -48,7 +51,7 @@ export const UniversalLegendBar: React.FC<UniversalLegendBarProps> = ({
             className="w-3.5 h-3.5 rounded border shrink-0" 
             style={{ backgroundColor: COLOR_TOKENS.EMPTY.bg, borderColor: COLOR_TOKENS.EMPTY.border }}
           />
-          <span className="text-slate-300 font-medium">พื้นที่ว่าง</span>
+          <span className="text-slate-300 font-medium">{isEn ? 'Empty' : 'พื้นที่ว่าง'}</span>
           {emptyCount !== undefined && (
             <span className="font-mono text-[11px] text-slate-400 font-bold">({emptyCount.toLocaleString()})</span>
           )}
@@ -66,7 +69,7 @@ export const UniversalLegendBar: React.FC<UniversalLegendBarProps> = ({
             className="w-3.5 h-3.5 rounded border shrink-0" 
             style={{ backgroundColor: COLOR_TOKENS.OCCUPIED.bg, borderColor: COLOR_TOKENS.OCCUPIED.border }}
           />
-          <span className="text-slate-200 font-medium">จัดเก็บปกติ</span>
+          <span className="text-slate-200 font-medium">{isEn ? 'Normal Stock' : 'จัดเก็บปกติ'}</span>
           {occupiedCount !== undefined && (
             <span className="font-mono text-[11px] text-blue-300 font-bold">({occupiedCount.toLocaleString()})</span>
           )}
@@ -84,7 +87,7 @@ export const UniversalLegendBar: React.FC<UniversalLegendBarProps> = ({
             className="w-3.5 h-3.5 rounded border shrink-0" 
             style={{ backgroundColor: COLOR_TOKENS.AGING_WARNING.bg, borderColor: COLOR_TOKENS.AGING_WARNING.border }}
           />
-          <span className="text-amber-300 font-medium">เตือน Aging</span>
+          <span className="text-amber-300 font-medium">{isEn ? 'Aging' : 'เฝ้าระวัง'}</span>
           {warningAgingCount !== undefined && (
             <span className="font-mono text-[11px] text-amber-400 font-bold">({warningAgingCount.toLocaleString()})</span>
           )}
@@ -96,7 +99,7 @@ export const UniversalLegendBar: React.FC<UniversalLegendBarProps> = ({
             className="w-3.5 h-3.5 rounded border shrink-0" 
             style={{ backgroundColor: COLOR_TOKENS.URGENT.bg, borderColor: COLOR_TOKENS.URGENT.border }}
           />
-          <span className="text-orange-300 font-medium">เร่งด่วน</span>
+          <span className="text-orange-300 font-medium">{isEn ? 'Urgent' : 'เร่งด่วน'}</span>
         </div>
 
         {/* 5. Critical Overdue */}
@@ -111,7 +114,7 @@ export const UniversalLegendBar: React.FC<UniversalLegendBarProps> = ({
             className="w-3.5 h-3.5 rounded border shrink-0" 
             style={{ backgroundColor: COLOR_TOKENS.OVERDUE_CRITICAL.bg, borderColor: COLOR_TOKENS.OVERDUE_CRITICAL.border }}
           />
-          <span className="text-rose-300 font-medium">วิกฤต / หมดอายุ</span>
+          <span className="text-rose-300 font-medium">{isEn ? 'Critical / Expired' : 'วิกฤต / หมดอายุ'}</span>
           {overdueCount !== undefined && (
             <span className="font-mono text-[11px] text-rose-400 font-bold">({overdueCount.toLocaleString()})</span>
           )}
@@ -123,7 +126,7 @@ export const UniversalLegendBar: React.FC<UniversalLegendBarProps> = ({
             className="w-3.5 h-3.5 rounded border-2 shrink-0" 
             style={{ backgroundColor: COLOR_TOKENS.OCCUPIED.bg, borderColor: COLOR_TOKENS.SEARCH_MATCH.border }}
           />
-          <span className="text-emerald-300 font-medium">เลือก / ค้นหา</span>
+          <span className="text-emerald-300 font-medium">{isEn ? 'Selected / Match' : 'เลือก / ค้นหา'}</span>
           {searchMatchCount !== undefined && searchMatchCount > 0 && (
             <span className="font-mono text-[11px] text-emerald-400 font-bold">({searchMatchCount})</span>
           )}
@@ -134,7 +137,7 @@ export const UniversalLegendBar: React.FC<UniversalLegendBarProps> = ({
       <div className="flex items-center gap-3 text-xs text-slate-400 font-mono ml-auto">
         {totalCapacity !== undefined && occupiedCount !== undefined && (
           <div className="flex items-center gap-1 bg-[#0D1117] px-2.5 py-1 rounded-md border border-[#30363D]">
-            <span className="text-slate-400">อัตราจัดเก็บ:</span>
+            <span className="text-slate-400">{isEn ? 'Occupancy:' : 'อัตราจัดเก็บ:'}</span>
             <span className="text-white font-bold">{occupiedCount}</span>
             <span>/</span>
             <span className="text-slate-300">{totalCapacity} P</span>

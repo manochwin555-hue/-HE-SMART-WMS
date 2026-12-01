@@ -58,7 +58,7 @@ export const AGING_STYLES: Record<AgingCategory, AgingStyleConfig> = {
     hoverClass: 'hover:bg-[#FFE999] hover:border-[#D97706]',
     ringClass: 'ring-[#F59E0B]',
     hexColor: '#FFF4CC',
-    label: 'เตือน (WARNING)',
+    label: 'เฝ้าระวัง',
     daysRange: '22 - 24 วัน'
   },
   URGENT: {
@@ -68,7 +68,7 @@ export const AGING_STYLES: Record<AgingCategory, AgingStyleConfig> = {
     hoverClass: 'hover:bg-[#FFE999] hover:border-[#D97706]',
     ringClass: 'ring-[#F59E0B]',
     hexColor: '#FFF4CC',
-    label: 'ด่วน (URGENT)',
+    label: 'เร่งด่วน (URGENT)',
     daysRange: '25 - 27 วัน'
   },
   EXPIRED: {
@@ -83,6 +83,18 @@ export const AGING_STYLES: Record<AgingCategory, AgingStyleConfig> = {
   }
 };
 
+export const getAgingStyles = (isEn = false): Record<AgingCategory, AgingStyleConfig> =>
+  isEn
+    ? {
+        ...AGING_STYLES,
+        EMPTY: { ...AGING_STYLES.EMPTY, label: 'Empty', daysRange: 'No Item' },
+        NORMAL: { ...AGING_STYLES.NORMAL, label: 'Normal', daysRange: '0 - 21 Days' },
+        WARNING: { ...AGING_STYLES.WARNING, label: 'Aging', daysRange: '22 - 24 Days' },
+        URGENT: { ...AGING_STYLES.URGENT, label: 'Urgent', daysRange: '25 - 27 Days' },
+        EXPIRED: { ...AGING_STYLES.EXPIRED, label: 'Expired', daysRange: '> 28 Days' },
+      }
+    : AGING_STYLES;
+
 export const AGING_LEGEND_ITEMS: Array<{
   category: AgingCategory;
   label: string;
@@ -92,37 +104,48 @@ export const AGING_LEGEND_ITEMS: Array<{
 }> = [
   {
     category: 'EMPTY',
-    label: 'ว่าง (Empty)',
+    label: 'ว่าง',
     daysRange: 'ไม่มีสินค้า',
     hexColor: '#0B1017',
     badgeClass: 'bg-[#0B1017] text-[#667085] border border-[#273244]'
   },
   {
     category: 'NORMAL',
-    label: 'ปกติ (NORMAL)',
+    label: 'ปกติ',
     daysRange: '0 - 21 วัน',
     hexColor: '#EAF4FF',
     badgeClass: 'bg-[#EAF4FF] text-[#0F172A] font-bold border border-[#60A5FA]'
   },
   {
     category: 'WARNING',
-    label: 'เตือน (WARNING)',
+    label: 'เฝ้าระวัง',
     daysRange: '22 - 24 วัน',
     hexColor: '#FFF4CC',
     badgeClass: 'bg-[#FFF4CC] text-[#7C4A03] font-bold border border-[#F59E0B]'
   },
   {
     category: 'URGENT',
-    label: 'ด่วน (URGENT)',
+    label: 'เร่งด่วน',
     daysRange: '25 - 27 วัน',
     hexColor: '#FFF4CC',
     badgeClass: 'bg-[#FFF4CC] text-[#7C4A03] font-bold border border-[#F59E0B]'
   },
   {
     category: 'EXPIRED',
-    label: 'เกินกำหนด (EXPIRED)',
+    label: 'เกินกำหนด',
     daysRange: '> 28 วัน',
     hexColor: '#D9043E',
     badgeClass: 'bg-[#D9043E] text-white font-bold border border-[#FF1744]'
   }
 ];
+
+export const getAgingLegendItems = (isEn = false) =>
+  isEn
+    ? [
+        { ...AGING_LEGEND_ITEMS[0], label: 'Empty', daysRange: 'No Item' },
+        { ...AGING_LEGEND_ITEMS[1], label: 'Normal', daysRange: '0 - 21d' },
+        { ...AGING_LEGEND_ITEMS[2], label: 'Aging', daysRange: '22 - 24d' },
+        { ...AGING_LEGEND_ITEMS[3], label: 'Urgent', daysRange: '25 - 27d' },
+        { ...AGING_LEGEND_ITEMS[4], label: 'Overdue', daysRange: '> 28d' },
+      ]
+    : AGING_LEGEND_ITEMS;

@@ -1,6 +1,7 @@
 import React from 'react';
 import { InventoryItem } from '../types';
 import { Package, Calendar, Box, Clock, ShieldAlert, CheckCircle2, Layers, MapPin, Tag } from 'lucide-react';
+import { useTranslation } from '../i18n/i18nContext';
 
 export interface MiniStatsSlotData {
   title: string;
@@ -18,6 +19,8 @@ interface SlotMiniStatsOverlayProps {
 }
 
 export const SlotMiniStatsOverlay: React.FC<SlotMiniStatsOverlayProps> = ({ data }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
   if (!data) return null;
 
   const { title, locatorCode, item, items = [], zoneName, positionLabel, x, y } = data;
@@ -58,11 +61,11 @@ export const SlotMiniStatsOverlay: React.FC<SlotMiniStatsOverlayProps> = ({ data
           {item || items.some(Boolean) ? (
             <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center space-x-1 shrink-0">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span>มีสินค้า</span>
+              <span>{isEn ? 'Occupied' : 'มีสินค้า'}</span>
             </span>
           ) : (
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-400 border border-slate-700 shrink-0">
-              ว่าง (Empty)
+              {isEn ? 'Empty' : 'ว่าง'}
             </span>
           )}
         </div>
@@ -75,7 +78,7 @@ export const SlotMiniStatsOverlay: React.FC<SlotMiniStatsOverlayProps> = ({ data
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold text-slate-400 flex items-center space-x-1">
                   <Tag className="w-3 h-3 text-blue-400" />
-                  <span>ชื่อสินค้า / Model:</span>
+                  <span>{isEn ? 'Part / Model:' : 'ชื่อสินค้า / Model:'}</span>
                 </span>
                 <span className="font-mono font-black text-amber-300 text-xs truncate max-w-[140px]">
                   {item.modelHE}
@@ -99,17 +102,17 @@ export const SlotMiniStatsOverlay: React.FC<SlotMiniStatsOverlayProps> = ({ data
               <div className="bg-slate-800/90 rounded-lg p-2 border border-slate-700/60 flex flex-col justify-between">
                 <span className="text-[10px] text-slate-400 flex items-center space-x-1">
                   <Box className="w-3 h-3 text-emerald-400" />
-                  <span>จำนวนคงเหลือ</span>
+                  <span>{isEn ? 'Remaining Qty' : 'จำนวนคงเหลือ'}</span>
                 </span>
                 <div className="mt-1 flex items-baseline space-x-1">
                   <span className="text-sm font-black font-mono text-emerald-300">
                     {item.quantity.toLocaleString()}
                   </span>
-                  <span className="text-[10px] text-slate-400">{item.unit || 'ชิ้น'}</span>
+                  <span className="text-[10px] text-slate-400">{item.unit || (isEn ? 'pcs' : 'ชิ้น')}</span>
                 </div>
                 {item.fullPallets !== undefined && (
                   <span className="text-[9px] text-slate-400 font-mono mt-0.5">
-                    {item.fullPallets} พาเลท
+                    {item.fullPallets} {isEn ? 'Pallets' : 'พาเลท'}
                   </span>
                 )}
               </div>
@@ -118,7 +121,7 @@ export const SlotMiniStatsOverlay: React.FC<SlotMiniStatsOverlayProps> = ({ data
               <div className="bg-slate-800/90 rounded-lg p-2 border border-slate-700/60 flex flex-col justify-between">
                 <span className="text-[10px] text-slate-400 flex items-center space-x-1">
                   <Calendar className="w-3 h-3 text-blue-400" />
-                  <span>วันที่รับเข้า</span>
+                  <span>{isEn ? 'Inbound Date' : 'วันที่รับเข้า'}</span>
                 </span>
                 <div className="mt-1">
                   <span className="text-[11px] font-bold font-mono text-slate-200 block">
@@ -127,7 +130,7 @@ export const SlotMiniStatsOverlay: React.FC<SlotMiniStatsOverlayProps> = ({ data
                   <span className={`text-[9px] font-mono font-bold mt-0.5 inline-block ${
                     item.agingDays > 30 ? 'text-rose-400' : 'text-slate-400'
                   }`}>
-                    อายุสต็อก {item.agingDays ?? 0} วัน
+                    {isEn ? `Aging ${item.agingDays ?? 0}d` : `อายุสต็อก ${item.agingDays ?? 0} วัน`}
                   </span>
                 </div>
               </div>
@@ -136,11 +139,11 @@ export const SlotMiniStatsOverlay: React.FC<SlotMiniStatsOverlayProps> = ({ data
             {/* Footer Tag: Use Line / Remark */}
             {(item.useLine || item.remark) && (
               <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5">
-                <span>สายการผลิต: <strong className="text-slate-200">{item.useLine || '-'}</strong></span>
+                <span>{isEn ? 'Use Line:' : 'สายผลิต:'} <strong className="text-slate-200">{item.useLine || '-'}</strong></span>
                 {item.agingStatus === 'OVERDUE' && (
                   <span className="text-rose-400 font-bold flex items-center space-x-0.5">
                     <ShieldAlert className="w-3 h-3" />
-                    <span>สต็อกค้างนาน!</span>
+                    <span>{isEn ? 'Overdue Stock!' : 'สต็อกค้างนาน!'}</span>
                   </span>
                 )}
               </div>
@@ -154,10 +157,10 @@ export const SlotMiniStatsOverlay: React.FC<SlotMiniStatsOverlayProps> = ({ data
             <div className="flex items-center justify-between text-[10px] text-slate-400 pb-1 border-b border-slate-800">
               <span className="flex items-center space-x-1">
                 <Layers className="w-3 h-3 text-blue-400" />
-                <span>รายละเอียด 4 ชั้นวาง (Levels 1-4)</span>
+                <span>{isEn ? '4-Level Rack Details (L1-L4)' : 'รายละเอียด 4 ชั้นวาง (L1-L4)'}</span>
               </span>
               <span className="font-mono text-blue-300 font-bold">
-                รวม {items.reduce((acc, it) => acc + (it ? it.quantity : 0), 0).toLocaleString()} ชิ้น
+                {isEn ? 'Total' : 'รวม'} {items.reduce((acc, it) => acc + (it ? it.quantity : 0), 0).toLocaleString()} {isEn ? 'pcs' : 'ชิ้น'}
               </span>
             </div>
 
@@ -187,7 +190,7 @@ export const SlotMiniStatsOverlay: React.FC<SlotMiniStatsOverlayProps> = ({ data
                           </span>
                         </div>
                       ) : (
-                        <span className="italic text-slate-500">ว่าง (Empty)</span>
+                        <span className="italic text-slate-500">{isEn ? 'Empty' : 'ว่าง'}</span>
                       )}
                     </div>
 
@@ -211,9 +214,9 @@ export const SlotMiniStatsOverlay: React.FC<SlotMiniStatsOverlayProps> = ({ data
         {/* Empty Slot Instructions */}
         {!item && items.length <= 1 && (
           <div className="py-2 text-center text-slate-400 space-y-1">
-            <p className="text-[11px]">ช่องว่างพร้อมใช้งาน</p>
+            <p className="text-[11px]">{isEn ? 'Empty slot ready for use' : 'ช่องว่างพร้อมใช้งาน'}</p>
             <p className="text-[10px] text-blue-400 font-semibold">
-              💡 คลิกที่ช่องเพื่อเปิดสแกนรับสินค้าเข้า (IN)
+              💡 {isEn ? 'Click slot to scan item IN' : 'คลิกช่องเพื่อสแกนรับสินค้าเข้า (IN)'}
             </p>
           </div>
         )}

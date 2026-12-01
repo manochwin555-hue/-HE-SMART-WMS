@@ -7,6 +7,7 @@ import { MiniatureRackIcon } from './MiniatureRackIcon';
 import { CY3OutdoorRack3DView } from './zone-3d/CY3OutdoorRack3DView';
 import { ZoneKpiFormalDashboard } from './ZoneKpiFormalDashboard';
 import { useTranslation } from '../i18n/i18nContext';
+import { LanguageToggle } from './common/LanguageToggle';
 import { resolveCanonicalCoordinate } from '../utils/locatorUtils';
 import { 
   Building2, 
@@ -93,13 +94,14 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
   onRelocateItem,
   onNavigateToCampus
 }) => {
-  const { t } = useTranslation();
+  const { language } = useTranslation();
+  const isEn = language === 'en';
   const [viewMode, setViewMode] = useState<'3D_RACK' | 'FRONT'>('3D_RACK');
   const [floorFilter, setFloorFilter] = useState<'ALL' | 1 | 2 | 3 | 4>('ALL');
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'OCCUPIED' | 'EMPTY' | 'AGING'>('ALL');
   const [localSearch, setLocalSearch] = useState<string>(searchQuery);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
-  const [lastSyncTime, setLastSyncTime] = useState<string>('ซิงค์แล้ว');
+  const [lastSyncTime, setLastSyncTime] = useState<string>(isEn ? 'Synced' : 'ซิงค์แล้ว');
   
   // UnifiedSlotModal Data
   const [selectedSlotModal, setSelectedSlotModal] = useState<UnifiedSlotData | null>(null);
@@ -189,7 +191,8 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
     setTimeout(() => {
       setIsSyncing(false);
       const now = new Date();
-      setLastSyncTime(`ซิงค์เมื่อ ${now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`);
+      const timeStr = now.toLocaleTimeString(isEn ? 'en-US' : 'th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      setLastSyncTime(isEn ? `Synced at ${timeStr}` : `ซิงค์เมื่อ ${timeStr}`);
     }, 500);
   };
 
@@ -254,8 +257,10 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
     setHoveredSlot({
       title: `CY3 Tent Row ${rowCode} Bay ${formattedBay}`,
       locatorCode: `${locatorSign}-${formattedBay}`,
-      zoneName: `CY3 แถว ${rowCode} (${locatorSign})`,
-      positionLabel: `ช่องเสาที่ ${bayNum} (แร็ค 4 ชั้น: จัดเก็บ ${bayItems.length}/4 พาเลท)`,
+      zoneName: isEn ? `CY3 Row ${rowCode} (${locatorSign})` : `CY3 แถว ${rowCode} (${locatorSign})`,
+      positionLabel: isEn
+        ? `Bay ${bayNum} (4-Tier Rack: ${bayItems.length}/4 Pallets)`
+        : `ช่องเสาที่ ${bayNum} (แร็ค 4 ชั้น: จัดเก็บ ${bayItems.length}/4 พาเลท)`,
       item: defaultItem,
       items: bayItems,
       x: e.clientX,
@@ -281,19 +286,19 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
             <button
               onClick={onNavigateToCampus}
               className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-bold border border-slate-700/80 transition-all shadow-sm shrink-0 active:scale-95"
-              title="กลับสู่ผังรวมแคมปัส"
+              title={isEn ? 'Back to Master Blueprint' : 'กลับสู่ผังรวมแคมปัส'}
             >
               <ArrowLeft className="w-3.5 h-3.5 text-rose-400" />
-              <span className="hidden sm:inline">โซน CY3 แร็คกลางแจ้ง (DY3T)</span>
-              <span className="sm:hidden">CY3 แร็ค</span>
+              <span className="hidden sm:inline">{isEn ? 'Zone CY3 Outdoor Rack (DY3T)' : 'โซน CY3 แร็คกลางแจ้ง (DY3T)'}</span>
+              <span className="sm:hidden">{isEn ? 'CY3 Rack' : 'CY3 แร็ค'}</span>
               <span className="px-1.5 py-0.2 rounded-full bg-rose-600/30 text-rose-300 font-mono text-[10px] border border-rose-500/30">
                 384P
               </span>
             </button>
           ) : (
             <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800/90 text-slate-200 rounded-xl text-xs font-bold border border-slate-700/80 shadow-sm shrink-0">
-              <span className="hidden sm:inline">โซน CY3 แร็คกลางแจ้ง (DY3T)</span>
-              <span className="sm:hidden">CY3 แร็ค</span>
+              <span className="hidden sm:inline">{isEn ? 'Zone CY3 Outdoor Rack (DY3T)' : 'โซน CY3 แร็คกลางแจ้ง (DY3T)'}</span>
+              <span className="sm:hidden">{isEn ? 'CY3 Rack' : 'CY3 แร็ค'}</span>
               <span className="px-1.5 py-0.2 rounded-full bg-rose-600/30 text-rose-300 font-mono text-[10px] border border-rose-500/30">
                 384P
               </span>
@@ -301,9 +306,9 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
           )}
         </div>
 
-        {/* ตรงกลาง: View Switcher + Status Filter + Floor Level Selector (ลำดับมาตรฐานเดียวกัน) */}
+        {/* ตรงกลาง: View Switcher + Floor Level Selector */}
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-          {/* 1. View Switcher: [3D ผัง 3 มิติ] vs [แปลนบน (Top 2D)] vs [หน้าตรง (L1-L4)] */}
+          {/* 1. View Switcher */}
           <div className="inline-flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800 text-xs font-bold shrink-0">
             <button
               onClick={() => setViewMode('3D_RACK')}
@@ -312,10 +317,10 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
                   ? 'bg-rose-600 text-white shadow-md ring-1 ring-rose-400/50'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
               }`}
-              title="3D Digital Twin แร็ค 4 ชั้นกลางแจ้ง (384P)"
+              title={isEn ? '3D Digital Twin 4-Tier Outdoor Rack (384P)' : '3D Digital Twin แร็ค 4 ชั้นกลางแจ้ง (384P)'}
             >
               <Box className="w-3.5 h-3.5 text-rose-200" />
-              <span>3D ผัง 3 มิติ</span>
+              <span>{isEn ? '3D View' : '3D ผัง 3 มิติ'}</span>
             </button>
 
             <button
@@ -325,14 +330,14 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
                   ? 'bg-rose-600 text-white shadow-md ring-1 ring-rose-400/50'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
               }`}
-              title="มุมมองหน้าตรง แร็ค 4 ชั้น (L1-L4)"
+              title={isEn ? 'Front Elevation View (L1-L4)' : 'มุมมองหน้าตรง แร็ค 4 ชั้น (L1-L4)'}
             >
               <Layers className="w-3.5 h-3.5 text-rose-200" />
-              <span>หน้าตรง (L1-L4)</span>
+              <span>{isEn ? 'Front View (L1-L4)' : 'หน้าตรง (L1-L4)'}</span>
             </button>
           </div>
 
-          {/* 2. Sub-Zone Selector: ชั้น L1 - L4 */}
+          {/* 2. Sub-Zone Selector: L1 - L4 */}
           <div className="inline-flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800 text-xs font-bold shrink-0">
             {(['ALL', 1, 2, 3, 4] as const).map((lvl) => (
               <button
@@ -343,20 +348,22 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
                     ? 'bg-rose-600 text-white font-black shadow-xs'
                     : 'text-slate-300 hover:text-white hover:bg-slate-800'
                 }`}
-                title={lvl === 'ALL' ? 'แสดงทุกชั้น L1-L4' : `กรองเฉพาะชั้น L${lvl}`}
+                title={lvl === 'ALL'
+                  ? (isEn ? 'Show all levels L1-L4' : 'แสดงทุกชั้น L1-L4')
+                  : (isEn ? `Filter level L${lvl}` : `กรองเฉพาะชั้น L${lvl}`)}
               >
-                {lvl === 'ALL' ? 'ทุกชั้น' : `L${lvl}`}
+                {lvl === 'ALL' ? (isEn ? 'All Levels' : 'ทุกชั้น') : `L${lvl}`}
               </button>
             ))}
           </div>
         </div>
-        {/* ด้านขวา: กลุ่มค้นหาด่วนมาตรฐานเดียวกันทุกโซน */}
+        {/* ด้านขวา: กลุ่มค้นหาด่วน + สลับภาษา */}
         <div className="flex items-center gap-1.5 shrink-0">
-          <div className="relative w-40 sm:w-56 h-8">
+          <div className="relative w-36 sm:w-52 h-8">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
-              placeholder="ค้นหา Model, Locator..."
+              placeholder={isEn ? 'Search Model, Locator...' : 'ค้นหา Model, Locator...'}
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
               className="w-full h-8 bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-7 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/50 transition-colors shadow-inner"
@@ -365,12 +372,13 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
               <button
                 onClick={() => setLocalSearch('')}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
-                title="ล้างคำค้นหา"
+                title={isEn ? 'Clear search' : 'ล้างคำค้นหา'}
               >
                 ×
               </button>
             )}
           </div>
+          <LanguageToggle size="xs" />
         </div>
       </header>
 
@@ -508,7 +516,7 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
                                       ? 'bg-blue-900/60 text-blue-200'
                                       : 'bg-[#0B1017] text-[#667085] border-b border-[#273244]'
                                   }`}
-                                  title={`คลิกเพื่อตรวจสอบทั้ง 4 ชั้นของ Bay ${row.rowCode}${bayNum}`}
+                                  title={isEn ? `Click to inspect all 4 levels of Bay ${row.rowCode}${bayNum}` : `คลิกเพื่อตรวจสอบทั้ง 4 ชั้นของ Bay ${row.rowCode}${bayNum}`}
                                 >
                                   {bayNum}
                                 </button>
@@ -541,7 +549,7 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
                                               : 'bg-[#EAF4FF] border-[#60A5FA] text-[#0F172A]'
                                             : 'bg-[#0B1017] hover:bg-[#111823] border-[#273244] text-[#667085]'
                                         }`}
-                                        title={`${row.locatorSign}-${row.rowCode}${bayNum}-L${lvl}: ${hasLvlItem ? `${lvlItem.modelHE} (${lvlItem.quantity} ชิ้น)` : 'ว่าง'}`}
+                                        title={`${row.locatorSign}-${row.rowCode}${bayNum}-L${lvl}: ${hasLvlItem ? `${lvlItem.modelHE} (${lvlItem.quantity} ${isEn ? 'pcs' : 'ชิ้น'})` : (isEn ? 'Empty' : 'ว่าง')}`}
                                       >
                                         <span className="leading-none opacity-90">L{lvl}</span>
                                         <span className="leading-none font-black">
@@ -576,11 +584,13 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
                         <div className="py-1 px-3 bg-slate-950/80 border-y border-dashed border-amber-500/40 rounded flex items-center justify-between text-[9px] sm:text-[10px] font-mono text-amber-400/90 select-none">
                           <div className="flex items-center gap-1.5">
                             <Truck className="w-3.5 h-3.5 text-amber-400" />
-                            <span className="font-bold">⇋ ทางวิ่งรถยก Forklift Aisle (กว้าง 4.0 เมตร) ⇋</span>
+                            <span className="font-bold">
+                              {isEn ? '⇋ Forklift Aisle (Width 4.0m) ⇋' : '⇋ ทางวิ่งรถยก Forklift Aisle (กว้าง 4.0 เมตร) ⇋'}
+                            </span>
                           </div>
                           <div className="hidden sm:flex items-center gap-3 text-slate-400">
-                            <span>ความเร็วสูงสุด &le; 10 km/h</span>
-                            <span className="text-emerald-400">&bull; เชื่อมต่อทางเข้าเต็นท์ CY3</span>
+                            <span>{isEn ? 'Max Speed ≤ 10 km/h' : 'ความเร็วสูงสุด ≤ 10 km/h'}</span>
+                            <span className="text-emerald-400">&bull; {isEn ? 'Connected to CY3 Entrance' : 'เชื่อมต่อทางเข้าเต็นท์ CY3'}</span>
                           </div>
                         </div>
                       )}
@@ -597,30 +607,32 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
                   {/* Empty 4-Tier */}
                   <div className="flex items-center gap-1.5">
                     <MiniatureRackIcon size="sm" levelsOccupied={0} />
-                    <span>ว่างทั้ง 4 ชั้น (Empty 4/4)</span>
+                    <span>{isEn ? 'Empty (4/4)' : 'ว่างทั้ง 4 ชั้น (Empty 4/4)'}</span>
                   </div>
 
                   {/* Partial 2/4 */}
                   <div className="flex items-center gap-1.5">
                     <MiniatureRackIcon size="sm" levelsOccupied={2} />
-                    <span>เก็บบางชั้น (1-3 ชั้น)</span>
+                    <span>{isEn ? 'Partial (1-3 Levels)' : 'เก็บบางชั้น (1-3 ชั้น)'}</span>
                   </div>
 
                   {/* Full 4/4 */}
                   <div className="flex items-center gap-1.5">
                     <MiniatureRackIcon size="sm" levelsOccupied={4} />
-                    <span>เต็มทุกชั้น (Full 4/4)</span>
+                    <span>{isEn ? 'Full (4/4)' : 'เต็มทุกชั้น (Full 4/4)'}</span>
                   </div>
 
                   {/* Aging Alert */}
                   <div className="flex items-center gap-1.5">
                     <MiniatureRackIcon size="sm" levelStates={['OCCUPIED', 'AGING', 'OVERDUE', 'EMPTY']} />
-                    <span className="text-amber-300 font-bold">เตือนค้างนาน FIFO (&gt;14 วัน)</span>
+                    <span className="text-amber-300 font-bold">
+                      {isEn ? 'FIFO Aging Alert (>14d)' : 'เตือนค้างนาน FIFO/เฝ้าระวัง (>14 วัน)'}
+                    </span>
                   </div>
                 </div>
 
                 <div className="font-mono text-slate-400">
-                  DY3T-1.01 ถึง 1.04 &bull; รวม 384 ช่องจัดวางพาเลท (Pallet Slots)
+                  {isEn ? 'DY3T-1.01 to 1.04 • Total 384 Pallet Slots' : 'DY3T-1.01 ถึง 1.04 • รวม 384 ช่องจัดวางพาเลท'}
                 </div>
               </div>
 
