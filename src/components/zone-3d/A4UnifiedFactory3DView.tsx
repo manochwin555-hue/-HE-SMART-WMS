@@ -41,9 +41,9 @@ type CameraPresetKey =
 const PRESET_CONFIGS: Record<CameraPresetKey, { pos: [number, number, number]; target: [number, number, number] }> = {
   // 45-degree isometric perspective: Floor staging X1-X8 on left, Racks B-K on right, perfectly framed inside viewport
   ALL_A4: { pos: [38, 38, 48], target: [-2, 1, 0] },
-  TOP_DOWN: { pos: [-2, 82, 0.1], target: [-2, 0, 0] },
+  TOP_DOWN: { pos: [0, 85, 0.01], target: [0, 0, 0] },
   // Perspective: Front eye-level bird's-eye view into aisles B to K
-  RACKS: { pos: [-4.8, 30, 24], target: [-4.8, 2, -18] },
+  RACKS: { pos: [6, 26, 22], target: [2, 2, -18] },
   RACKS_B_F: { pos: [-16, 24, 18], target: [-16, 2, -22] },
   RACKS_G_K: { pos: [6, 24, 18], target: [6, 2, -22] },
   // Horizontal perspective: Looking across all X1-X8 zones

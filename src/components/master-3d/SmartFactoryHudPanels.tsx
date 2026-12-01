@@ -415,53 +415,52 @@ export const BottomFactoryHudPanel: React.FC<BottomHudPanelProps> = ({
                             : ''
                         }`}
                       >
-                        <td className="py-1.5 px-2.5 2xl:px-4">
+                        <td className="py-1 px-2 2xl:px-3">
                           <div className="flex items-center gap-2 2xl:gap-3 min-w-0">
                             <span
-                              className="w-3 h-3 2xl:w-3.5 2xl:h-3.5 rounded-xs shrink-0 shadow-[0_0_8px_rgba(255,255,255,0.2)]"
+                              className="w-2.5 h-2.5 rounded-xs shrink-0"
                               style={{ backgroundColor: accentHex }}
                             />
-                            <div className="flex flex-col leading-tight">
-                              <span className="text-sm 2xl:text-lg font-extrabold text-white whitespace-nowrap">
+                            <div className="flex flex-col leading-tight min-w-0">
+                              <span className="text-xs 2xl:text-sm font-extrabold text-white truncate">
                                 {z.shortLabel}
                               </span>
-                              <span className="text-[10px] 2xl:text-[11px] font-mono font-semibold text-sky-200/75 whitespace-nowrap">
+                              <span className="text-[10px] font-mono font-semibold text-sky-200/75 truncate">
                                 {z.code}
                               </span>
                             </div>
                           </div>
                         </td>
-                        <td className="py-1.5 px-2 2xl:px-3 text-right font-mono tabular-nums whitespace-nowrap">
-                          <strong className="text-white text-base 2xl:text-xl font-black">{z.occupied}</strong>
-                          <span className="text-slate-300 text-xs 2xl:text-base font-semibold"> / {z.capacity} P</span>
+                        <td className="py-1 px-2 text-right font-mono tabular-nums whitespace-nowrap text-xs 2xl:text-sm font-bold text-white">
+                          {z.occupied} / {z.capacity} P
                         </td>
-                        <td className="py-1.5 px-2.5 2xl:px-4">
-                          <div className="flex items-center gap-2 2xl:gap-3">
-                            <div className="flex-1 h-5 2xl:h-6 bg-[#040811]/90 border border-white/15 rounded-full overflow-hidden p-[3px] shadow-inner min-w-[64px]">
+                        <td className="py-1 px-2 2xl:px-3">
+                          <div className="flex items-center gap-2">
+                            <div className="flex-1 h-3.5 2xl:h-4 bg-[#040811]/90 border border-white/15 rounded-full overflow-hidden p-[2px] min-w-[50px]">
                               <div
                                 className={`h-full rounded-full transition-all duration-300 ${
                                   z.status === 'ALERT'
-                                    ? 'bg-gradient-to-r from-amber-500 to-orange-300 shadow-[0_0_12px_rgba(251,146,60,0.45)]'
-                                    : 'bg-gradient-to-r from-sky-500 to-cyan-300 shadow-[0_0_12px_rgba(56,189,248,0.45)]'
+                                    ? 'bg-gradient-to-r from-amber-500 to-orange-300'
+                                    : 'bg-gradient-to-r from-sky-500 to-cyan-300'
                                 }`}
                                 style={{ width: `${Math.max(z.occupied > 0 ? 4 : 0, z.occupancyPct)}%` }}
                               />
                             </div>
-                            <span className="font-mono tabular-nums font-black text-sky-300 w-[56px] 2xl:w-[74px] text-right shrink-0 text-sm 2xl:text-lg">
+                            <span className="font-mono tabular-nums font-bold text-sky-300 w-[48px] text-right shrink-0 text-xs 2xl:text-sm">
                               {z.occupancyPct.toFixed(2)}%
                             </span>
                           </div>
                         </td>
-                        <td className="py-1.5 px-2 2xl:px-3 text-right font-mono tabular-nums text-white font-extrabold text-sm 2xl:text-lg whitespace-nowrap">
+                        <td className="py-1 px-2 text-right font-mono tabular-nums text-white font-bold text-xs 2xl:text-sm whitespace-nowrap">
                           {z.totalUnits.toLocaleString()}
                         </td>
-                        <td className="py-1.5 px-2.5 2xl:px-4 text-center whitespace-nowrap">
+                        <td className="py-1 px-2 text-center whitespace-nowrap">
                           {z.status === 'ALERT' ? (
-                            <span className="text-xs 2xl:text-base font-extrabold text-amber-300">{isEn ? 'Alert' : 'แจ้งเตือน'}</span>
+                            <span className="text-[11px] 2xl:text-xs font-bold text-amber-300">{isEn ? 'Alert' : 'แจ้งเตือน'}</span>
                           ) : z.status === 'ACTIVE' ? (
-                            <span className="text-xs 2xl:text-base font-extrabold text-sky-300">{isEn ? 'Active' : 'ใช้งาน'}</span>
+                            <span className="text-[11px] 2xl:text-xs font-bold text-sky-300">{isEn ? 'Active' : 'ใช้งาน'}</span>
                           ) : (
-                            <span className="text-xs 2xl:text-base font-bold text-slate-300">{isEn ? 'Ready' : 'พร้อมใช้'}</span>
+                            <span className="text-[11px] 2xl:text-xs font-bold text-slate-300">{isEn ? 'Ready' : 'พร้อมใช้'}</span>
                           )}
                         </td>
                       </tr>
@@ -470,42 +469,41 @@ export const BottomFactoryHudPanel: React.FC<BottomHudPanelProps> = ({
                 </tbody>
                 {/* Row 6: Grand Total Summary */}
                 <tfoot>
-                  <tr onClick={onResetView} className="cursor-pointer" title={isEn ? 'Click to reset overview' : 'คลิกเพื่อกลับภาพรวม'}>
-                    <td className="py-2 px-2.5 2xl:px-4">
-                      <div className="flex items-center gap-2 2xl:gap-3 min-w-0">
-                        <span className="w-3 h-3 2xl:w-3.5 2xl:h-3.5 rounded-xs shrink-0 bg-gradient-to-br from-white to-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.45)]" />
-                        <div className="flex flex-col leading-tight">
-                          <span className="text-sm 2xl:text-lg font-black text-sky-200 whitespace-nowrap">
-                            {isEn ? 'Grand Total' : 'ยอดรวมทั้งหมด'}
+                  <tr onClick={onResetView} className="cursor-pointer border-t border-white/10" title={isEn ? 'Click to reset overview' : 'คลิกเพื่อกลับภาพรวม'}>
+                    <td className="py-1 px-2 2xl:px-3">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="w-2.5 h-2.5 rounded-xs shrink-0 bg-white" />
+                        <div className="flex flex-col leading-tight min-w-0">
+                          <span className="text-xs 2xl:text-sm font-black text-sky-200 truncate">
+                            {isEn ? 'Grand Total' : 'ยอดรวม'}
                           </span>
-                          <span className="text-[10px] 2xl:text-[11px] font-mono font-semibold text-slate-300 whitespace-nowrap">
-                            {isEn ? '5 Main Zones' : 'รวม 5 พื้นที่'}
+                          <span className="text-[10px] font-mono font-semibold text-slate-300 truncate">
+                            {isEn ? '5 Zones' : '5 พื้นที่'}
                           </span>
                         </div>
                       </div>
                     </td>
-                    <td className="py-2 px-2 2xl:px-3 text-right font-mono tabular-nums whitespace-nowrap">
-                      <strong className="text-sky-300 text-base 2xl:text-xl font-black">{totalOccupied.toLocaleString()}</strong>
-                      <span className="text-slate-200 text-xs 2xl:text-base font-semibold"> / {totalCapacity.toLocaleString()} P</span>
+                    <td className="py-1 px-2 text-right font-mono tabular-nums whitespace-nowrap text-xs 2xl:text-sm font-bold text-sky-300">
+                      {totalOccupied.toLocaleString()} / {totalCapacity.toLocaleString()} P
                     </td>
-                    <td className="py-2 px-2.5 2xl:px-4">
-                      <div className="flex items-center gap-2 2xl:gap-3">
-                        <div className="flex-1 h-5 2xl:h-6 bg-[#040811]/90 border border-sky-400/35 rounded-full overflow-hidden p-[3px] shadow-inner min-w-[64px]">
+                    <td className="py-1 px-2 2xl:px-3">
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 h-3.5 2xl:h-4 bg-[#040811]/90 border border-sky-400/35 rounded-full overflow-hidden p-[2px] min-w-[50px]">
                           <div
-                            className="h-full rounded-full transition-all duration-300 bg-gradient-to-r from-sky-400 via-cyan-300 to-white shadow-[0_0_14px_rgba(125,211,252,0.55)]"
+                            className="h-full rounded-full transition-all duration-300 bg-gradient-to-r from-sky-400 to-white"
                             style={{ width: `${Math.max(totalOccupied > 0 ? 4 : 0, totalPct)}%` }}
                           />
                         </div>
-                        <span className="font-mono tabular-nums font-black text-white w-[56px] 2xl:w-[74px] text-right shrink-0 text-sm 2xl:text-lg">
+                        <span className="font-mono tabular-nums font-bold text-white w-[48px] text-right shrink-0 text-xs 2xl:text-sm">
                           {totalPct.toFixed(2)}%
                         </span>
                       </div>
                     </td>
-                    <td className="py-2 px-2 2xl:px-3 text-right font-mono tabular-nums text-sky-200 font-black text-sm 2xl:text-lg whitespace-nowrap">
+                    <td className="py-1 px-2 text-right font-mono tabular-nums text-sky-200 font-bold text-xs 2xl:text-sm whitespace-nowrap">
                       {totalUnits.toLocaleString()}
                     </td>
-                    <td className="py-2 px-2.5 2xl:px-4 text-center whitespace-nowrap">
-                      <span className="text-xs 2xl:text-base font-extrabold text-emerald-300 font-mono tabular-nums">
+                    <td className="py-1 px-2 text-center whitespace-nowrap">
+                      <span className="text-[11px] 2xl:text-xs font-bold text-emerald-300 font-mono tabular-nums">
                         {isEn ? `Free ${totalEmpty.toLocaleString()} P` : `ว่าง ${totalEmpty.toLocaleString()} P`}
                       </span>
                     </td>
