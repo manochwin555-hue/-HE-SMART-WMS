@@ -43,6 +43,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { QRScanner } from './QRScanner';
 import { getModelStdCapacity, evaluatePalletCapacity, validateSlotPlacement } from '../utils/inventoryConsistency';
 import { resolveCanonicalCoordinate } from '../utils/locatorUtils';
+import { useTranslation } from '../i18n/i18nContext';
 
 interface QuickScannerModalProps {
   isOpen: boolean;
@@ -137,6 +138,8 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
   targetUseLines = [],
   masterData = [],
 }) => {
+  const { language } = useTranslation();
+  const isEn = language === 'en';
   // 1. Transaction Type: IN (รับเข้า) / OUT (เบิกจ่าย) / TRANSFER (ย้ายพิกัด)
   const [type, setType] = useState<MovementType>(initialMode);
 
@@ -739,9 +742,13 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
   const isRackZone = !String(zone).startsWith('X') && !String(zone).startsWith('R') && !String(zone).startsWith('FR') && !String(zone).startsWith('T');
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-xs animate-fadeIn">
-      {/* POPUP CONTAINER - Visible Frame, Compact Max-Height, No Overflow Spilling */}
-      <div className="bg-slate-900 border-2 border-slate-700 rounded-2xl w-full max-w-lg max-h-[85vh] text-slate-100 shadow-2xl relative flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/85 backdrop-blur-xs animate-fadeIn">
+      {/* POPUP CONTAINER - Visible Frame, Expands Cleanly for Mobile/iPad Camera */}
+      <div
+        className={`bg-slate-900 border-2 border-slate-700 rounded-2xl w-full text-slate-100 shadow-2xl relative flex flex-col overflow-hidden transition-[max-width,max-height] duration-150 ${
+          cameraActive ? 'max-w-xl max-h-[92dvh]' : 'max-w-lg max-h-[85vh]'
+        }`}
+      >
         
         {/* ========================================================================= */}
         {/* 1. HEADER (CLEAN & MODERN)                                                */}
@@ -875,48 +882,49 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                 type="text"
                 value={scanInput}
                 onChange={(e) => handleRawScanInput(e.target.value)}
-                placeholder="ยิงบาร์โค้ด หรือ พิมพ์ KANBAN..."
-                className="w-full h-8 bg-slate-900 border border-slate-700 focus:border-blue-500 rounded-lg pl-8 pr-16 text-xs font-mono text-blue-300 placeholder-slate-500 focus:outline-none"
+                placeholder={isEn ? 'Scan barcode or type KANBAN...' : 'ยิงบาร์โค้ด หรือ พิมพ์ KANBAN...'}
+                className="w-full h-9 bg-slate-900 border border-slate-700 focus:border-blue-500 rounded-lg pl-8 pr-20 text-xs font-mono text-blue-300 placeholder-slate-500 focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => setCameraActive(!cameraActive)}
-                className={`absolute right-1 h-6 px-2 rounded text-[11px] font-bold flex items-center gap-1 ${
+                className={`absolute right-1 h-7 px-2.5 rounded-md text-[11px] font-bold flex items-center gap-1 whitespace-nowrap ${
                   cameraActive 
                     ? 'bg-rose-600 hover:bg-rose-500 text-white' 
                     : 'bg-blue-600 hover:bg-blue-500 text-white'
                 }`}
               >
-                <Camera className="w-3 h-3" />
-                <span>{cameraActive ? 'ปิด' : 'กล้อง'}</span>
+                <Camera className="w-3.5 h-3.5" />
+                <span>{cameraActive ? (isEn ? 'Close' : 'ปิด') : (isEn ? 'Camera' : 'กล้อง')}</span>
               </button>
             </div>
 
             <button
               type="button"
               onClick={() => setShowItemSearchDrawer(!showItemSearchDrawer)}
-              className="h-8 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold border border-slate-700 flex items-center gap-1 shrink-0"
-              title="ค้นหารายการชิ้นงานในคลัง"
+              className="h-9 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold border border-slate-700 flex items-center gap-1 shrink-0 whitespace-nowrap"
+              title={isEn ? 'Search inventory items' : 'ค้นหารายการชิ้นงานในคลัง'}
             >
-              <Search className="w-3 h-3 text-cyan-400" />
-              <span className="hidden sm:inline">ค้นหา</span>
+              <Search className="w-3.5 h-3.5 text-cyan-400" />
+              <span className="hidden sm:inline">{isEn ? 'Search' : 'ค้นหา'}</span>
             </button>
           </div>
 
           {/* Camera Scanner Viewport if active */}
           {cameraActive && (
-            <div className="p-2 bg-slate-950 rounded-xl border border-blue-500 shadow-lg">
-              <div className="flex items-center justify-between pb-1 text-white text-[11px]">
-                <span className="font-bold flex items-center gap-1 text-blue-400">
-                  <Camera className="w-3 h-3 animate-pulse" />
-                  <span>กำลังสแกนผ่านกล้อง...</span>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between px-1 text-xs">
+                <span className="font-bold flex items-center gap-1.5 text-sky-400">
+                  <Camera className="w-3.5 h-3.5" />
+                  <span>{isEn ? 'Camera Scanner (1x Standard)' : 'กำลังสแกนผ่านกล้อง (เลนส์ปกติ 1x)'}</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => setCameraActive(false)}
-                  className="p-0.5 text-slate-400 hover:text-white"
+                  className="min-h-[32px] min-w-[32px] rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                  aria-label={isEn ? 'Close camera' : 'ปิดกล้อง'}
                 >
-                  <X className="w-3 h-3" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
               <QRScanner onScan={handleQRScanDecoded} onClose={() => setCameraActive(false)} />
