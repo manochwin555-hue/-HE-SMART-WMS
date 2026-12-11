@@ -30,8 +30,11 @@ import {
   ShieldAlert,
   Target,
   RotateCcw,
-  X
+  X,
+  Download,
+  Loader2
 } from 'lucide-react';
+import { downloadMasterPartsExcel } from '../utils/excelExport';
 
 interface MasterListPanelProps {
   masterData: MasterDataItem[];
@@ -109,6 +112,17 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
   const [isBulkEditing, setIsBulkEditing] = useState<boolean>(false);
   const [bulkDrafts, setBulkDrafts] = useState<Record<string, MasterDataItem>>({});
   const [masterSuccessMsg, setMasterSuccessMsg] = useState<string | null>(null);
+  const [isExportingMaster, setIsExportingMaster] = useState<boolean>(false);
+
+  const handleExportMasterExcel = async () => {
+    if (isExportingMaster || filteredData.length === 0) return;
+    setIsExportingMaster(true);
+    try {
+      await downloadMasterPartsExcel({ items: filteredData, isEn });
+    } finally {
+      setIsExportingMaster(false);
+    }
+  };
 
   // Helper to extract all assigned production lines for a item
   const getItemLines = (item: MasterDataItem): string[] => {
@@ -1069,6 +1083,32 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                 </>
               ) : (
                 <>
+                  <button
+                    type="button"
+                    onClick={handleExportMasterExcel}
+                    disabled={isExportingMaster || filteredData.length === 0}
+                    className="flex items-center justify-center space-x-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 text-white rounded-xl text-xs font-bold transition-all shrink-0 border border-emerald-400/30 shadow-md active:scale-95 cursor-pointer whitespace-nowrap"
+                    title={
+                      isEn
+                        ? 'Export filtered Master Parts as a text-only Excel (.xlsx) file'
+                        : 'ส่งออกข้อมูล Master Parts ที่กรองเป็นไฟล์ Excel (.xlsx) แบบ Text ล้วน'
+                    }
+                  >
+                    {isExportingMaster ? (
+                      <Loader2 className="w-4 h-4 text-white animate-spin" />
+                    ) : (
+                      <Download className="w-4 h-4 text-white" />
+                    )}
+                    <span>
+                      {isExportingMaster
+                        ? isEn
+                          ? 'Exporting...'
+                          : 'กำลังสร้าง...'
+                        : isEn
+                        ? 'Export Excel (.xlsx)'
+                        : 'ส่งออก Excel (.xlsx)'}
+                    </span>
+                  </button>
                   <button
                     type="button"
                     onClick={handleStartBulkEdit}

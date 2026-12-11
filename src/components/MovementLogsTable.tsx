@@ -14,8 +14,11 @@ import {
   ShieldAlert,
   Boxes,
   X,
-  RefreshCw
+  RefreshCw,
+  Download,
+  Loader2
 } from 'lucide-react';
+import { downloadMovementLogsExcel } from '../utils/excelExport';
 
 interface MovementLogsTableProps {
   logs: MovementLog[];
@@ -37,6 +40,7 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
   const [zoneFilter, setZoneFilter] = useState<string>('ALL');
   const [lineFilter, setLineFilter] = useState<string>('ALL');
   const [gapFilter, setGapFilter] = useState<string>('ALL');
+  const [isExporting, setIsExporting] = useState<boolean>(false);
 
   // Compute status & movement metrics
   const logStats = useMemo(() => {
@@ -178,6 +182,16 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
     return matchesSearch && matchesStatus && matchesType && matchesLine && matchesZone && matchesGap;
   });
 
+  const handleExportExcel = async () => {
+    if (isExporting || filteredLogs.length === 0) return;
+    setIsExporting(true);
+    try {
+      await downloadMovementLogsExcel({ logs: filteredLogs, isEn });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   // Helper to parse zone, bay & level from locator string across all zones
   const parseLocator = (loc: string): { label: string; levelLabel: string; zone: StorageZone; bay: number } | null => {
     const clean = (loc || '').trim().toUpperCase();
@@ -247,6 +261,44 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
 
   return (
     <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5 lg:p-6 shadow-sm text-slate-900 flex-1 min-h-0 flex flex-col overflow-hidden gap-3.5 w-full min-w-0 max-w-full">
+      {/* Top Header Row with Title and Export Button */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between pb-2 border-b border-slate-200 gap-3 shrink-0">
+        <div className="flex items-center space-x-2">
+          <Clock className="w-5 h-5 text-blue-600" />
+          <h2 className="text-lg font-bold text-slate-800">
+            {isEn ? 'Movement History & Scan Logs' : 'ประวัติรับ-เบิกสินค้าและรายการสแกน'}
+          </h2>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportExcel}
+            disabled={isExporting || filteredLogs.length === 0}
+            className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg shadow-sm flex items-center space-x-1.5 transition-all whitespace-nowrap shrink-0"
+            title={
+              isEn
+                ? 'Export filtered movement logs as a text-only Excel (.xlsx) file'
+                : 'ส่งออกประวัติการสแกนที่กรองเป็นไฟล์ Excel (.xlsx) แบบ Text ล้วน'
+            }
+          >
+            {isExporting ? (
+              <Loader2 className="w-4 h-4 text-white animate-spin" />
+            ) : (
+              <Download className="w-4 h-4 text-white" />
+            )}
+            <span>
+              {isExporting
+                ? isEn
+                  ? 'Exporting...'
+                  : 'กำลังสร้าง Excel...'
+                : isEn
+                ? 'Export Excel (.xlsx)'
+                : 'ส่งออก Excel (.xlsx)'}
+            </span>
+          </button>
+        </div>
+      </div>
+
       {/* 📊 UNIFIED COMPACT STATUS TABS BAR (Movement Status & Summary Tabs) */}
       <div className="shrink-0 bg-slate-900 border border-slate-800 rounded-xl p-2 sm:p-2.5 shadow-sm space-y-2">
         <div className="flex items-center justify-between px-1">

@@ -1,5 +1,5 @@
 import ExcelJS from 'exceljs';
-import { AgingThresholdConfig, InventoryItem } from '../types';
+import { AgingThresholdConfig, InventoryItem, MovementLog, MasterDataItem } from '../types';
 import { getWarehouseZoneDisplayLabel, resolveWarehouseZoneKey } from './searchHighlight';
 
 export interface GroupedExcelExportOptions {
@@ -355,6 +355,185 @@ export async function downloadGroupedInventoryExcel(
   const link = document.createElement('a');
   link.href = url;
   link.download = `inventory_part_locator_${new Date().toISOString().slice(0, 10)}.xlsx`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+export interface MovementLogsExcelExportOptions {
+  logs: MovementLog[];
+  isEn?: boolean;
+}
+
+export interface MasterPartsExcelExportOptions {
+  items: MasterDataItem[];
+  isEn?: boolean;
+}
+
+/**
+ * Builds a text-only .xlsx workbook for Movement History (ประวัติรับ-เบิก)
+ * matching the 10 data columns of the app table, with zero formulas and @ text formatting.
+ */
+export async function buildMovementLogsWorkbookBuffer(
+  options: MovementLogsExcelExportOptions
+): Promise<Uint8Array> {
+  const { logs, isEn = false } = options;
+
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'HEX WMS LGETH';
+  workbook.created = new Date();
+
+  const sheetName = isEn ? 'Movement History' : 'ประวัติรับ-เบิก';
+  const sheet = workbook.addWorksheet(sheetName, {
+    views: [{ state: 'frozen', ySplit: 1 }],
+  });
+
+  sheet.columns = [
+    { key: 'type', width: 14 },
+    { key: 'scanInput', width: 32 },
+    { key: 'modelHE', width: 18 },
+    { key: 'locator', width: 25 },
+    { key: 'qtyCheck', width: 14 },
+    { key: 'actualQty', width: 14 },
+    { key: 'gap', width: 12 },
+    { key: 'balanceQty', width: 14 },
+    { key: 'line', width: 12 },
+    { key: 'status', width: 18 },
+  ];
+
+  const headers = isEn
+    ? ['Type', 'Scan Input (QR String)', 'Part No. (Model)', 'Locator (Rack & Level)', 'Qty Check', 'Actual Qty', 'Gap', 'Balance Qty', 'Line', 'Status']
+    : ['ประเภท', 'Scan Input (QR String)', 'Model HE', 'ตำแหน่ง (Rack & ชั้น)', 'Qty Check', 'Actual Qty', 'Gap', 'Balance Qty', 'ไลน์', 'สถานะ'];
+
+  const headerRow = sheet.getRow(1);
+  headerRow.values = headers;
+  headerRow.height = 24;
+  headerRow.eachCell((cell) => {
+    cell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+    cell.alignment = { vertical: 'middle', horizontal: 'left' };
+    cell.numFmt = '@';
+  });
+
+  logs.forEach((log) => {
+    const typeLabel = log.type === 'IN' ? (isEn ? 'IN' : 'รับเข้า IN') : log.type === 'TRANSFER' ? (isEn ? 'TRANSFER' : 'ย้ายพิกัด TRANSFER') : (isEn ? 'OUT' : 'เบิกออก OUT');
+    const statusLabel = log.scanStatus === 'DONE' ? (isEn ? 'DONE' : 'DONE | เสร็จสิ้น') : (isEn ? 'WAIT QR' : 'WAIT QR | รอสแกน');
+    const locatorText = `${log.locatorCode}${log.locatorDetail ? ` | ${log.locatorDetail}` : ''}`;
+
+    const row = sheet.addRow([
+      typeLabel,
+      String(log.scanInput || ''),
+      String(log.modelHE || ''),
+      locatorText,
+      String(log.quantityCheck ?? 0),
+      String(log.actualQty ?? 0),
+      String(log.qtyGap ?? 0),
+      String(log.balanceQty ?? 0),
+      String(log.useLine || ''),
+      statusLabel,
+    ]);
+    row.height = 20;
+    row.eachCell((cell) => {
+      cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF0F172A' } };
+      cell.alignment = { vertical: 'middle', horizontal: 'left' };
+      cell.numFmt = '@';
+    });
+  });
+
+  const arrayBuf = await workbook.xlsx.writeBuffer();
+  return new Uint8Array(arrayBuf as ArrayBuffer);
+}
+
+export async function downloadMovementLogsExcel(options: MovementLogsExcelExportOptions): Promise<void> {
+  const bytes = await buildMovementLogsWorkbookBuffer(options);
+  const blob = new Blob([bytes], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `movement_history_${new Date().toISOString().slice(0, 10)}.xlsx`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+/**
+ * Builds a text-only .xlsx workbook for Master Parts matching the 5 data columns of the app table,
+ * with zero formulas and @ text formatting.
+ */
+export async function buildMasterPartsWorkbookBuffer(
+  options: MasterPartsExcelExportOptions
+): Promise<Uint8Array> {
+  const { items, isEn = false } = options;
+
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'HEX WMS LGETH';
+  workbook.created = new Date();
+
+  const sheetName = isEn ? 'Master Parts' : 'Master Parts';
+  const sheet = workbook.addWorksheet(sheetName, {
+    views: [{ state: 'frozen', ySplit: 1 }],
+  });
+
+  sheet.columns = [
+    { key: 'modelHE', width: 22 },
+    { key: 'line', width: 18 },
+    { key: 'productType', width: 20 },
+    { key: 'toolDetails', width: 32 },
+    { key: 'stdQty', width: 18 },
+  ];
+
+  const headers = isEn
+    ? ['Part NO (Model)', 'Line', 'Type', 'Tools / Details', 'Qty/Pallet (Std Qty)']
+    : ['Part NO (Model)', 'ไลน์ผลิต (Line)', 'ประเภทงาน (Type)', 'Tools / รายละเอียด', 'จำนวน/พาเลท (Std Qty)'];
+
+  const headerRow = sheet.getRow(1);
+  headerRow.values = headers;
+  headerRow.height = 24;
+  headerRow.eachCell((cell) => {
+    cell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+    cell.alignment = { vertical: 'middle', horizontal: 'left' };
+    cell.numFmt = '@';
+  });
+
+  items.forEach((item) => {
+    const linesList = item.useLines && item.useLines.length > 0 ? item.useLines : item.useLine ? item.useLine.split(/,\s*/) : ['HE1'];
+    const lineStr = linesList.join(', ');
+    const toolDetails = `${item.partName || ''}${item.pipeSize ? ` Ø${item.pipeSize}` : ''}`;
+    const stdQtyStr = `${item.stdQtyPerPallet ?? 80} ${isEn ? 'pcs' : 'ชิ้น'}`;
+
+    const row = sheet.addRow([
+      String(item.modelHE || ''),
+      lineStr,
+      String(item.productType || 'Evaporator'),
+      toolDetails,
+      stdQtyStr,
+    ]);
+    row.height = 20;
+    row.eachCell((cell) => {
+      cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF0F172A' } };
+      cell.alignment = { vertical: 'middle', horizontal: 'left' };
+      cell.numFmt = '@';
+    });
+  });
+
+  const arrayBuf = await workbook.xlsx.writeBuffer();
+  return new Uint8Array(arrayBuf as ArrayBuffer);
+}
+
+export async function downloadMasterPartsExcel(options: MasterPartsExcelExportOptions): Promise<void> {
+  const bytes = await buildMasterPartsWorkbookBuffer(options);
+  const blob = new Blob([bytes], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `master_parts_${new Date().toISOString().slice(0, 10)}.xlsx`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
