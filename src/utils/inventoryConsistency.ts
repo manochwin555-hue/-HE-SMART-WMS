@@ -92,6 +92,36 @@ export const evaluatePalletCapacity = (
 };
 
 /**
+ * Checks whether a zone/locator belongs to a multi-pallet rack (A4 Selective B-K or CY3)
+ * where P1 vs P2 must be explicitly distinguished.
+ */
+export const isMultiPalletRackLocation = (zone?: string, locatorCode?: string): boolean => {
+  const z = String(zone || '').trim().toUpperCase();
+  const loc = String(locatorCode || '').trim().toUpperCase();
+  if (['B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'].includes(z)) return true;
+  if (z.startsWith('CY3') || z.startsWith('DY3T')) return true;
+  if (/^DA4D-[23]-/.test(loc) || /^DY3T-/.test(loc)) return true;
+  return false;
+};
+
+/**
+ * Checks whether pallet position (P1/P2) is explicitly specified on multi-pallet racks.
+ */
+export const hasExplicitPalletIdentity = (params: {
+  zone?: string;
+  locatorCode?: string;
+  palletPosition?: string;
+}): boolean => {
+  if (!isMultiPalletRackLocation(params.zone, params.locatorCode)) {
+    return Boolean((params.locatorCode && params.locatorCode.trim()) || (params.zone && String(params.zone).trim()));
+  }
+  const pos = String(params.palletPosition || '').trim().toUpperCase();
+  if (pos === 'P1' || pos === 'P2') return true;
+  const loc = String(params.locatorCode || '').trim().toUpperCase();
+  return /-P[12](?:$|\b)/.test(loc);
+};
+
+/**
  * Canonical coordinate key helper to prevent phantom coordinate collisions.
  */
 export const getPhysicalSlotKey = (item: {
@@ -111,6 +141,62 @@ export const getPhysicalSlotKey = (item: {
   return resolved.canonicalLocator;
 };
 
+export interface SlotConflict {
+  locatorKey: string;
+  items: InventoryItem[];
+  totalQty: number;
+  models: string[];
+  hasSameModelCollision: boolean;
+  hasDifferentModelCollision: boolean;
+  hasHoldItem: boolean;
+}
+
+/**
+ * Detects all physical slots that currently contain more than 1 inventory item (same or different model).
+ * Pure read-only analysis — never modifies items or generates synthetic IDs/lot numbers.
+ */
+export const detectSlotConflicts = (items: InventoryItem[]): SlotConflict[] => {
+  if (!items || items.length === 0) return [];
+  const slotMap = new Map<string, InventoryItem[]>();
+
+  for (const item of items) {
+    if (!item || typeof item.quantity !== 'number' || !Number.isFinite(item.quantity) || item.quantity <= 0) {
+      continue;
+    }
+    if (!item.modelHE || !item.modelHE.trim()) {
+      continue;
+    }
+    if ((!item.locatorCode || !item.locatorCode.trim()) && (!item.zone || !String(item.zone).trim())) {
+      continue;
+    }
+    const key = getPhysicalSlotKey(item);
+    const group = slotMap.get(key) || [];
+    group.push(item);
+    slotMap.set(key, group);
+  }
+
+  const conflicts: SlotConflict[] = [];
+  slotMap.forEach((groupItems, locatorKey) => {
+    if (groupItems.length <= 1) return;
+    const uniqueModels = Array.from(new Set(groupItems.map(it => it.modelHE.trim().toUpperCase())));
+    const hasDifferentModelCollision = uniqueModels.length > 1;
+    const hasSameModelCollision = uniqueModels.length === 1 && groupItems.length > 1;
+    const hasHoldItem = groupItems.some(it => Boolean(it.holdStatus) || it.agingStatus === 'EXPIRED' || it.agingStatus === 'CONDITION_NG');
+    const totalQty = groupItems.reduce((sum, it) => sum + it.quantity, 0);
+    conflicts.push({
+      locatorKey,
+      items: groupItems,
+      totalQty,
+      models: uniqueModels,
+      hasSameModelCollision,
+      hasDifferentModelCollision,
+      hasHoldItem
+    });
+  });
+
+  return conflicts;
+};
+
 export interface SlotValidationResult {
   allowed: boolean;
   reason?: string;
@@ -123,8 +209,8 @@ export interface SlotValidationResult {
 /**
  * Validates whether an incoming or transferred item can be placed into a slot.
  * Enforces rule:
- * - Reject mixing different models on the same pallet position.
- * - Allow merging same model into existing pallet.
+ * - Reject unidentifiable/ambiguous multi-pallet rack coordinates (missing P1/P2).
+ * - Reject placement if slot already contains one or more items (Strict Single-Item Occupancy Guard).
  */
 export const validateSlotPlacement = (
   targetLocator: string | undefined,
@@ -133,14 +219,34 @@ export const validateSlotPlacement = (
   existingItems: InventoryItem[],
   incomingQty: number = 0,
   masterData: MasterDataItem[] = [],
-  language: 'th' | 'en' = 'th'
+  language: 'th' | 'en' = 'th',
+  targetZone?: string
 ): SlotValidationResult => {
-  if (!incomingModel || !targetLocator) {
+  const isEn = language === 'en';
+  if (!targetLocator || !targetLocator.trim()) {
+    return {
+      allowed: false,
+      canMerge: false,
+      reason: isEn
+        ? '⛔ Cannot determine target storage locator clearly — operation rejected.'
+        : '⛔ ไม่สามารถระบุพิกัดจัดเก็บปลายทางได้แน่ชัด — ปฏิเสธการทำรายการ'
+    };
+  }
+
+  if (isMultiPalletRackLocation(targetZone, targetLocator) && !hasExplicitPalletIdentity({ zone: targetZone, locatorCode: targetLocator, palletPosition: targetPalletPos })) {
+    return {
+      allowed: false,
+      canMerge: false,
+      reason: isEn
+        ? `⛔ Ambiguous pallet position on rack ${targetLocator}: please specify P1 or P2 explicitly.`
+        : `⛔ พิกัดบนแร็ค ${targetLocator} ระบุตำแหน่งพาเลทไม่ชัดเจน (กรุณาระบุ P1 หรือ P2)`
+    };
+  }
+
+  if (!incomingModel) {
     return { allowed: true, canMerge: false };
   }
 
-  const isEn = language === 'en';
-  const cleanIncomingModel = incomingModel.trim().toUpperCase();
   const cleanTargetLoc = targetLocator.trim().toUpperCase();
   const cleanPos = (targetPalletPos || (cleanTargetLoc.includes('-P2') ? 'P2' : 'P1')).toUpperCase();
 
@@ -149,10 +255,9 @@ export const validateSlotPlacement = (
     palletPosition: cleanPos
   }).canonicalLocator.toUpperCase();
 
-  const existing = existingItems.find(it => {
+  const matchingItems = existingItems.filter(it => {
     if (!it || typeof it.quantity !== 'number' || it.quantity <= 0) return false;
 
-    // Resolve current item to its canonical coordinate
     const itCanonical = resolveCanonicalCoordinate({
       locatorCode: it.locatorCode,
       zone: it.zone,
@@ -161,16 +266,12 @@ export const validateSlotPlacement = (
       palletPosition: it.palletPosition
     }).canonicalLocator.toUpperCase();
 
-    // Check for exact physical collision (Same Zone, Bay, Level, AND Pallet Position)
     if (itCanonical === targetCanonical) return true;
-    
-    // Fallback check for exact string match if canonical failed or was slightly different
     if (it.locatorCode && it.locatorCode.trim().toUpperCase() === targetCanonical) return true;
-    
     return false;
   });
 
-  if (!existing) {
+  if (matchingItems.length === 0) {
     return {
       allowed: true,
       canMerge: false,
@@ -179,24 +280,28 @@ export const validateSlotPlacement = (
     };
   }
 
-  // Strict Single-Item Occupancy Guard: Block Infeed if slot already contains an item
+  const existing = matchingItems[0];
   const dateStr = existing.storageInDate ? new Date(existing.storageInDate).toLocaleDateString(isEn ? 'en-US' : 'th-TH') : '';
+  const conflictNote = matchingItems.length > 1
+    ? (isEn ? ` [CONFLICT: ${matchingItems.length} records in this slot]` : ` [CONFLICT: พบ ${matchingItems.length} รายการชนกันในช่องนี้]`)
+    : '';
+
   return {
     allowed: false,
     reason: isEn
-      ? `⛔ Locator ${cleanTargetLoc} is already occupied (Model: ${existing.modelHE}, Qty: ${existing.quantity.toLocaleString()} pcs${dateStr ? `, Inbound Date: ${dateStr}` : ''}) — cannot receive stock here`
-      : `⛔ พิกัด ${cleanTargetLoc} มีสินค้าจัดเก็บอยู่แล้ว (Model: ${existing.modelHE}, จำนวน: ${existing.quantity.toLocaleString()} ชิ้น${dateStr ? `, วันที่รับเข้า: ${dateStr}` : ''}) — ไม่สามารถรับสินค้าเข้าในตำแหน่งนี้ได้`,
+      ? `⛔ Locator ${cleanTargetLoc} is already occupied (Model: ${existing.modelHE}, Qty: ${existing.quantity.toLocaleString()} pcs${dateStr ? `, Inbound Date: ${dateStr}` : ''})${conflictNote} — cannot place stock here`
+      : `⛔ พิกัด ${cleanTargetLoc} มีสินค้าจัดเก็บอยู่แล้ว (Model: ${existing.modelHE}, จำนวน: ${existing.quantity.toLocaleString()} ชิ้น${dateStr ? `, วันที่รับเข้า: ${dateStr}` : ''})${conflictNote} — ไม่สามารถวางสินค้าทับในตำแหน่งนี้ได้`,
     existingItem: existing,
     canMerge: false
   };
 };
 
 /**
- * Recalculates inventory consistency across all items in WMS.
- * 1. Eliminates phantom entries (zero/negative quantity, empty locator/model).
- * 2. Resolves overlapping coordinates (merges same model, isolates duplicates).
- * 3. Enforces model-specific pallet capacity standards (stdQtyPerPallet).
- * 4. Updates fullPallets, looseQty, isOvercapacity, capacityRatio.
+ * Recalculates inventory consistency across all items in WMS WITHOUT losing or merging colliding items.
+ * 1. Rejects items with non-positive/invalid quantity, empty model, or completely missing location identity.
+ * 2. Preserves ALL colliding records (both same-model and different-model) with exact quantity & HOLD status.
+ * 3. Never auto-merges or generates synthetic lot numbers.
+ * 4. Updates computed capacity metrics (stdQtyPerPallet, fullPallets, looseQty, isOvercapacity, capacityRatio).
  */
 export const recalculateInventoryConsistency = (
   items: InventoryItem[],
@@ -204,103 +309,35 @@ export const recalculateInventoryConsistency = (
 ): InventoryItem[] => {
   if (!items || items.length === 0) return [];
 
-  // Group items by physical slot key
-  const slotMap = new Map<string, InventoryItem[]>();
-
-  items.forEach(rawItem => {
-    // Basic sanity checks: quantity must be positive and model must not be empty
-    if (!rawItem || typeof rawItem.quantity !== 'number' || rawItem.quantity <= 0) {
-      return; // Discard phantom / zero / negative items
-    }
-    if (!rawItem.modelHE || !rawItem.modelHE.trim()) {
-      return; // Discard invalid model entries
-    }
-
-    const key = getPhysicalSlotKey(rawItem);
-    const existingGroup = slotMap.get(key) || [];
-    existingGroup.push({ ...rawItem });
-    slotMap.set(key, existingGroup);
-  });
-
   const sanitizedList: InventoryItem[] = [];
 
-  slotMap.forEach((groupItems) => {
-    if (groupItems.length === 1) {
-      // Single item in slot: calculate standard capacity metrics
-      const item = groupItems[0];
-      const stdCap = item.stdQtyPerPallet || getModelStdCapacity(item.modelHE, masterData);
-      const capEval = evaluatePalletCapacity(item.quantity, stdCap);
-
-      sanitizedList.push({
-        ...item,
-        stdQtyPerPallet: stdCap,
-        fullPallets: Math.floor(item.quantity / stdCap),
-        looseQty: item.quantity % stdCap,
-        isOvercapacity: capEval.isOvercapacity,
-        capacityRatio: capEval.capacityRatio
-      });
-      return;
+  for (const rawItem of items) {
+    if (!rawItem || typeof rawItem.quantity !== 'number' || !Number.isFinite(rawItem.quantity) || rawItem.quantity <= 0) {
+      continue;
+    }
+    if (!rawItem.modelHE || !rawItem.modelHE.trim()) {
+      continue;
+    }
+    const hasLoc = Boolean(rawItem.locatorCode && rawItem.locatorCode.trim());
+    const hasZoneCoords = Boolean(rawItem.zone && String(rawItem.zone).trim() && Number.isFinite(Number(rawItem.bayNumber)) && Number(rawItem.bayNumber) >= 1);
+    if (!hasLoc && !hasZoneCoords) {
+      continue;
     }
 
-    // Multiple items claimed the same physical slot coordinate:
-    // Check if they are of the same model (can be merged)
-    const primaryModel = groupItems[0].modelHE.trim().toUpperCase();
-    const allSameModel = groupItems.every(
-      it => it.modelHE.trim().toUpperCase() === primaryModel
-    );
+    const stdCap = rawItem.stdQtyPerPallet && rawItem.stdQtyPerPallet > 0
+      ? rawItem.stdQtyPerPallet
+      : getModelStdCapacity(rawItem.modelHE, masterData);
+    const capEval = evaluatePalletCapacity(rawItem.quantity, stdCap);
 
-    if (allSameModel) {
-      // Merge same-model duplicates into 1 canonical item record
-      const totalQty = groupItems.reduce((sum, it) => sum + it.quantity, 0);
-      const oldestDate = groupItems.reduce((oldest, it) => {
-        if (!oldest) return it.storageInDate;
-        return new Date(it.storageInDate).getTime() < new Date(oldest).getTime()
-          ? it.storageInDate
-          : oldest;
-      }, groupItems[0].storageInDate);
-
-      const maxAgingDays = Math.max(...groupItems.map(it => it.agingDays || 0));
-      const stdCap = groupItems[0].stdQtyPerPallet || getModelStdCapacity(primaryModel, masterData);
-      const capEval = evaluatePalletCapacity(totalQty, stdCap);
-
-      const mergedItem: InventoryItem = {
-        ...groupItems[0],
-        quantity: totalQty,
-        stdQtyPerPallet: stdCap,
-        fullPallets: Math.floor(totalQty / stdCap),
-        looseQty: totalQty % stdCap,
-        storageInDate: oldestDate,
-        agingDays: maxAgingDays,
-        isOvercapacity: capEval.isOvercapacity,
-        capacityRatio: capEval.capacityRatio,
-        remark: groupItems
-          .map(it => it.remark)
-          .filter(Boolean)
-          .join('; ') || undefined
-      };
-      sanitizedList.push(mergedItem);
-    } else {
-      // Conflicting different models in the exact same slot:
-      // Keep the most recent valid item and flag the conflict
-      const latestItem = groupItems.reduce((latest, it) => {
-        return new Date(it.storageInDate || 0).getTime() > new Date(latest.storageInDate || 0).getTime()
-          ? it
-          : latest;
-      }, groupItems[0]);
-
-      const stdCap = latestItem.stdQtyPerPallet || getModelStdCapacity(latestItem.modelHE, masterData);
-      const capEval = evaluatePalletCapacity(latestItem.quantity, stdCap);
-
-      sanitizedList.push({
-        ...latestItem,
-        stdQtyPerPallet: stdCap,
-        fullPallets: Math.floor(latestItem.quantity / stdCap),
-        looseQty: latestItem.quantity % stdCap,
-        isOvercapacity: capEval.isOvercapacity,
-        capacityRatio: capEval.capacityRatio
-      });
-    }
-  });
+    sanitizedList.push({
+      ...rawItem,
+      stdQtyPerPallet: stdCap,
+      fullPallets: Math.floor(rawItem.quantity / stdCap),
+      looseQty: rawItem.quantity % stdCap,
+      isOvercapacity: capEval.isOvercapacity,
+      capacityRatio: capEval.capacityRatio
+    });
+  }
 
   return sanitizedList;
 };

@@ -8,6 +8,8 @@ import { UnifiedSlotModal, UnifiedSlotData } from './UnifiedSlotModal';
 import { useTranslation } from '../i18n/i18nContext';
 import { LanguageToggle } from './common/LanguageToggle';
 import { resolveCanonicalCoordinate } from '../utils/locatorUtils';
+import { matchesInventorySearch, summarizeSearchMatches } from '../utils/searchHighlight';
+import { SearchMatchCountBadge, SlotSearchPinBadge } from './common/SearchHighlightBadge';
 import { 
   Box, 
   Search, 
@@ -37,6 +39,7 @@ interface DA4D1FloorStagingMapProps {
   items: InventoryItem[];
   logs?: MovementLog[];
   searchQuery?: string;
+  onUpdateSearchQuery?: (query: string) => void;
   onOpenScanner?: (zone: StorageZone, bay: number, level: ShelfLevel, mode: MovementType, locatorCode?: string, palletPosition?: string, item?: InventoryItem) => void;
   onRelocateItem?: (item: InventoryItem) => void;
   onNavigateToRack?: () => void;
@@ -144,6 +147,7 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
   items,
   logs,
   searchQuery = '',
+  onUpdateSearchQuery,
   onOpenScanner,
   onRelocateItem,
   onNavigateToRack,
@@ -157,7 +161,16 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
   const [selectedGroupFilter, setSelectedGroupFilter] = useState<'ALL' | 'TOP' | 'BOTTOM' | string>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'OCCUPIED' | 'EMPTY' | 'AGING'>('ALL');
   const [isGroupDropdownOpen, setIsGroupDropdownOpen] = useState<boolean>(false);
-  const [localSearch, setLocalSearch] = useState<string>('');
+  const [localSearch, setLocalSearch] = useState<string>(searchQuery);
+
+  React.useEffect(() => {
+    setLocalSearch(searchQuery || '');
+  }, [searchQuery]);
+
+  const handleSearchChange = (val: string) => {
+    setLocalSearch(val);
+    onUpdateSearchQuery?.(val);
+  };
   
 
 
@@ -182,7 +195,7 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
     y: number;
   } | null>(null);
 
-  const activeSearch = searchQuery || localSearch;
+  const activeSearch = localSearch;
 
   // Helper to find item at a specific row and column in DA4D-1
   const getItemAtSlot = (groupId: string, rowNum: number, colNum: number): InventoryItem | undefined => {
@@ -236,17 +249,26 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
   const isMatchSearch = (item: InventoryItem | undefined, locator: string, groupId: string, rowNum: number) => {
     if (!activeSearch.trim()) return true;
     const q = activeSearch.toLowerCase().trim();
+    if (matchesInventorySearch(item, activeSearch)) return true;
     if (locator.toLowerCase().includes(q)) return true;
     if (groupId.toLowerCase().includes(q)) return true;
     if (`r${rowNum}`.includes(q)) return true;
     if (!item) return false;
-    return (
-      item.modelHE.toLowerCase().includes(q) ||
-      item.partName.toLowerCase().includes(q) ||
-      item.useLine.toLowerCase().includes(q) ||
-      (item.remark && item.remark.toLowerCase().includes(q))
-    );
+    return Boolean(item.remark && item.remark.toLowerCase().includes(q));
   };
+
+  const floorMatchItems = useMemo(() => {
+    return items.filter(it => {
+      if (!it || typeof it.quantity !== 'number' || it.quantity <= 0) return false;
+      const loc = (it.locatorCode || '').toUpperCase();
+      return it.facilityId === 'FAC-A4-FLOOR' || loc.startsWith('DA4D-1') || /^X[1-8]$/.test(String(it.zone || '').toUpperCase());
+    });
+  }, [items]);
+
+  const floorMatchSummary = useMemo(
+    () => summarizeSearchMatches(floorMatchItems, activeSearch),
+    [floorMatchItems, activeSearch]
+  );
 
   // Calculate statistics for DA4D-1 (432 Pallet total capacity)
   const stats = useMemo(() => {
@@ -394,12 +416,12 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
               type="text"
               placeholder={isEn ? 'Search Model, Locator...' : 'ค้นหา Model, Locator...'}
               value={localSearch}
-              onChange={(e) => setLocalSearch(e.target.value)}
+              onChange={(e) => handleSearchChange(e.target.value)}
               className="w-full h-8 bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-7 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/50 transition-colors shadow-inner"
             />
             {localSearch && (
               <button
-                onClick={() => setLocalSearch('')}
+                onClick={() => handleSearchChange('')}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
                 title={isEn ? 'Clear search' : 'ล้างคำค้นหา'}
               >
@@ -509,12 +531,17 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
           <div className="w-full h-full min-h-0 overflow-y-auto bg-[#080B10] border border-slate-800 rounded-xl p-2.5 sm:p-3 shadow-xs space-y-3">
         
         {/* Top 12 Columns Indicator Header */}
-        <div className="flex items-center justify-between px-1 pb-1.5 border-b border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1 pb-1.5 border-b border-slate-800">
           <div className="flex items-center space-x-2">
             <span className="w-2 h-2 rounded-full bg-blue-500" />
             <span className="text-[11px] font-black text-slate-200">
               DA4D-1 Staging Grid
             </span>
+            <SearchMatchCountBadge
+              query={activeSearch}
+              slotCount={floorMatchSummary.slotCount}
+              totalQty={floorMatchSummary.totalQty}
+            />
           </div>
           <div className="flex items-center space-x-3 text-[10px] font-bold">
             <span className="flex items-center space-x-1 text-slate-400">
@@ -617,6 +644,8 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
                             (statusFilter === 'AGING' && item && (item.agingDays > 30 || item.agingStatus === 'WARNING' || item.agingStatus === 'OVERDUE'));
                           const isSlotActive = isMatch && isStatusMatch;
 
+                          const isExactItemMatch = Boolean(activeSearch.trim() && item && matchesInventorySearch(item, activeSearch));
+
                           // Highlight exact sample or critical/expired slots with pulse animation
                           const isDiagramRedSample = (rowNum === 8 && colNum === 6) || (item && (item.agingStatus === 'OVERDUE' || item.agingStatus === 'EXPIRED' || item.agingDays > 30 || item.remark?.includes('Red Sample')));
 
@@ -663,9 +692,11 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
                               }}
                               onMouseLeave={() => setHoveredSlot(null)}
                               title={`Locator: ${locatorCode}${item ? `\nModel: ${item.modelHE}\nQty: ${item.quantity} U\nLine: ${item.useLine}` : (isEn ? ' (Empty - Click to receive)' : ' (ว่าง - คลิกเพื่อรับเข้า)')}`}
-                              className={`aspect-square min-h-[48px] sm:min-h-[58px] max-h-[76px] rounded-lg p-1 sm:p-1.5 flex flex-col justify-between text-left transition-all cursor-pointer relative overflow-hidden border select-none ${
+                              className={`aspect-square min-h-[48px] sm:min-h-[58px] max-h-[76px] rounded-lg p-1 sm:p-1.5 flex flex-col justify-between text-left transition-all cursor-pointer relative overflow-visible border select-none ${
                                 !isSlotActive
                                   ? 'opacity-20 grayscale'
+                                  : isExactItemMatch
+                                  ? 'bg-[#065F46] text-[#ECFDF5] border-[#34D399] ring-2 ring-[#6EE7B7] shadow-[0_0_12px_rgba(52,211,153,0.85)] z-20 scale-[1.03]'
                                   : item
                                   ? isDiagramRedSample
                                     ? 'bg-[#D9043E] text-white border-[#FF1744] shadow-xs ring-1 ring-[#FF1744]/50'
@@ -675,17 +706,22 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
                                   : 'bg-[#0B1017] border-dashed border-[#273244] text-[#667085] hover:border-[#60A5FA] hover:bg-[#111823]'
                               }`}
                             >
+                              {isExactItemMatch && <SlotSearchPinBadge compact />}
                               {item ? (
                                 <>
                                   {/* Slot top info */}
                                   <div className="flex items-center justify-between leading-none">
                                     <span className={`text-[8px] sm:text-[9px] font-mono font-black ${
-                                      isDiagramRedSample ? 'text-rose-100' : 'text-slate-800'
+                                      isExactItemMatch ? 'text-emerald-100' : isDiagramRedSample ? 'text-rose-100' : 'text-slate-800'
                                     }`}>
                                       {formattedCol}
                                     </span>
                                     <span className={`text-[6.5px] sm:text-[7.5px] font-mono font-black px-1 py-0.2 rounded leading-none ${
-                                      isDiagramRedSample ? 'bg-rose-950 text-rose-100' : 'bg-blue-200 text-blue-950 border border-blue-300'
+                                      isExactItemMatch
+                                        ? 'bg-emerald-950 text-emerald-200 border border-emerald-400/50'
+                                        : isDiagramRedSample
+                                        ? 'bg-rose-950 text-rose-100'
+                                        : 'bg-blue-200 text-blue-950 border border-blue-300'
                                     }`}>
                                       {item.useLine}
                                     </span>
@@ -694,15 +730,17 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
                                   {/* Model HE - Square Center */}
                                   <div className="w-full text-center my-auto px-0.2 overflow-hidden">
                                     <span className={`text-[7.5px] sm:text-[8.5px] font-mono font-black tracking-tight break-all line-clamp-2 block leading-tight ${
-                                      isDiagramRedSample ? 'text-white drop-shadow-2xs' : 'text-blue-950'
+                                      isExactItemMatch ? 'text-white drop-shadow-2xs' : isDiagramRedSample ? 'text-white drop-shadow-2xs' : 'text-blue-950'
                                     }`}>
                                       {item.modelHE}
                                     </span>
                                   </div>
 
                                   {/* Qty & Aging */}
-                                  <div className="flex items-center justify-between pt-0.5 border-t border-black/10 text-[7px] sm:text-[8px] font-mono font-black leading-none">
-                                    <span className={isDiagramRedSample ? 'text-rose-100' : 'text-slate-900'}>
+                                  <div className={`flex items-center justify-between pt-0.5 border-t text-[7px] sm:text-[8px] font-mono font-black leading-none ${
+                                    isExactItemMatch ? 'border-emerald-400/40' : 'border-black/10'
+                                  }`}>
+                                    <span className={isExactItemMatch ? 'text-emerald-100' : isDiagramRedSample ? 'text-rose-100' : 'text-slate-900'}>
                                       {item.quantity}U
                                     </span>
                                     {item.agingDays > 30 ? (
@@ -712,7 +750,7 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
                                         {item.agingDays}d
                                       </span>
                                     ) : (
-                                      <span className="text-[6.5px] text-blue-600 font-bold">PL</span>
+                                      <span className={`text-[6.5px] font-bold ${isExactItemMatch ? 'text-emerald-300' : 'text-blue-600'}`}>PL</span>
                                     )}
                                   </div>
                                 </>

@@ -14,6 +14,7 @@ import {
   Maximize2,
   Minimize2,
   RotateCcw,
+  Search,
   Square,
 } from 'lucide-react';
 import {
@@ -44,6 +45,15 @@ import { createRealisticForklift } from './zone-3d/forkliftModel';
 import { CY3_ROW_SPECS } from '../utils/cy3SlotHelper';
 import { useTranslation } from '../i18n/i18nContext';
 import { LanguageToggle } from './common/LanguageToggle';
+import { matchesInventorySearch, summarizeSearchMatches } from '../utils/searchHighlight';
+import { SearchMatchCountBadge } from './common/SearchHighlightBadge';
+import {
+  SearchHighlight3DResources,
+  addSearchMatchMarkerToGroup,
+  animateSearchHighlightGroup,
+  clearSearchHighlightGroup,
+  createSearchHighlight3DResources,
+} from './zone-3d/searchHighlight3D';
 
 interface CampusMasterOverviewProps {
   items: InventoryItem[];
@@ -52,6 +62,8 @@ interface CampusMasterOverviewProps {
   lowStockCount?: number;
   logs?: MovementLog[];
   agingConfig?: AgingThresholdConfig;
+  searchQuery?: string;
+  onUpdateSearchQuery?: (q: string) => void;
   onNavigateToZone: (
     target:
       | 'A4_MACRO'
@@ -978,12 +990,26 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
   logs = [],
   stats,
   agingConfig,
+  searchQuery = '',
+  onUpdateSearchQuery,
   onNavigateToZone,
   onOpenScanner,
 }) => {
   const { language } = useTranslation();
   const isEn = language === 'en';
   const mountRef = useRef<HTMLDivElement>(null);
+
+  // Synced Search State (works standalone or coupled to globalSearchQuery)
+  const [localSearch, setLocalSearch] = useState<string>(searchQuery);
+  useEffect(() => {
+    setLocalSearch(searchQuery || '');
+  }, [searchQuery]);
+  const handleSearchInput = (val: string) => {
+    setLocalSearch(val);
+    onUpdateSearchQuery?.(val);
+  };
+  const activeSearch = localSearch.trim();
+  const searchSummary = useMemo(() => summarizeSearchMatches(items, activeSearch), [items, activeSearch]);
 
   // Interactive UI state
   const [selectedBuilding, setSelectedBuilding] = useState<BuildingKey | null>(null);
@@ -1060,6 +1086,8 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
   const buildingMeshesRef = useRef<Map<BuildingKey, THREE.Group>>(new Map());
   const xrayShellsGroupRef = useRef<Map<BuildingKey, THREE.Group>>(new Map());
   const dynamicPalletsGroupRef = useRef<THREE.Group | null>(null);
+  const searchHighlightGroupRef = useRef<THREE.Group | null>(null);
+  const searchHighlightResRef = useRef<SearchHighlight3DResources | null>(null);
   const boundingBoxesRef = useRef<Map<BuildingKey, THREE.Mesh>>(new Map());
   const cy3SlotHitMeshesRef = useRef<THREE.Mesh[]>([]);
   const cy3HoverHighlightRef = useRef<THREE.LineSegments | null>(null);
@@ -2461,6 +2489,13 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
     dynamicPalletsGroupRef.current = dynamicPalletsGroup;
     scene.add(dynamicPalletsGroup);
 
+    // Search Highlight Layer (glowing borders + halo rings + floating beacons)
+    const searchHighlightResources = createSearchHighlight3DResources();
+    searchHighlightResRef.current = searchHighlightResources;
+    const searchHighlightGroup = new THREE.Group();
+    searchHighlightGroupRef.current = searchHighlightGroup;
+    scene.add(searchHighlightGroup);
+
     // CY3 Slot Hover Neon Highlight Wireframe (shown when zoomed into CY3)
     const cy3HoverHighlight = new THREE.LineSegments(
       new THREE.EdgesGeometry(new THREE.BoxGeometry(1.02, 0.98, 1.16)),
@@ -2702,6 +2737,10 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
         }
       });
 
+      if (searchHighlightGroupRef.current) {
+        animateSearchHighlightGroup(searchHighlightGroupRef.current, time);
+      }
+
       renderer.render(scene, camera);
     };
 
@@ -2716,6 +2755,14 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
       domElem.removeEventListener('pointermove', handlePointerMove);
       domElem.removeEventListener('click', handleClick);
       domElem.removeEventListener('dblclick', handleDoubleClick);
+      if (searchHighlightGroupRef.current) {
+        clearSearchHighlightGroup(searchHighlightGroupRef.current);
+        searchHighlightGroupRef.current = null;
+      }
+      if (searchHighlightResRef.current) {
+        searchHighlightResRef.current.dispose();
+        searchHighlightResRef.current = null;
+      }
       controls.dispose();
       roomEnvTexture.dispose();
       renderer.dispose();
@@ -2731,22 +2778,32 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
   useEffect(() => {
     const grp = dynamicPalletsGroupRef.current;
     const assets = sharedPalletAssetsRef.current;
+    const shGroup = searchHighlightGroupRef.current;
+    const shRes = searchHighlightResRef.current;
     if (!grp || !assets) return;
 
     disposeObject3DSubtree(grp, assets.geos, assets.mats);
     grp.clear();
+    if (shGroup) {
+      clearSearchHighlightGroup(shGroup);
+    }
 
     const getCargoMat = (item: InventoryItem) => {
+      const isMatch = Boolean(activeSearch && matchesInventorySearch(item, activeSearch));
+      if (isMatch && shRes) {
+        return { mat: shRes.boxMat, wire: shRes.edgeMat, isMatch: true };
+      }
       const tier = resolveItemAgingTier(item, effectiveAgingConfig);
       if (activeAgingFilter && tier !== activeAgingFilter) {
-        return { mat: assets.dimmedMat, wire: null };
+        return { mat: assets.dimmedMat, wire: null, isMatch: false };
       }
       if (colorMode === 'URGENT' && tier !== 'OVERDUE' && tier !== 'URGENT') {
-        return { mat: assets.dimmedMat, wire: null };
+        return { mat: assets.dimmedMat, wire: null, isMatch: false };
       }
       return {
         mat: assets.tierMats[tier],
         wire: tier === 'OVERDUE' ? assets.urgentWireMat : assets.edgeWireMat,
+        isMatch: false,
       };
     };
 
@@ -2769,7 +2826,7 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
       base.position.y = 0.03;
       pGrp.add(base);
 
-      const { mat, wire } = getCargoMat(item);
+      const { mat, wire, isMatch } = getCargoMat(item);
       const box = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), mat);
       box.position.y = 0.06 + bh / 2;
       box.castShadow = true;
@@ -2779,6 +2836,20 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
         const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(bw + 0.02, bh + 0.02, bd + 0.02)), wire);
         edge.position.y = 0.06 + bh / 2;
         pGrp.add(edge);
+      }
+
+      if (isMatch && shGroup && shRes) {
+        addSearchMatchMarkerToGroup(shGroup, shRes, {
+          x: wx,
+          boxCenterY: wy + 0.06 + bh / 2,
+          z: wz,
+          w: bw,
+          h: bh,
+          d: bd,
+          rotZ,
+          beaconScale: 2.1,
+          beaconLift: 1.5,
+        });
       }
 
       parent.add(pGrp);
@@ -2939,7 +3010,7 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
                 pGrp.add(runner);
               });
 
-              const { mat, wire } = getCargoMat(item);
+              const { mat, wire, isMatch } = getCargoMat(item);
               const box = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.8, rackFrameDepth - 0.15), mat);
               box.position.y = 0.51;
               box.castShadow = true;
@@ -2952,6 +3023,19 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
                 );
                 edge.position.y = 0.51;
                 pGrp.add(edge);
+              }
+
+              if (isMatch && shGroup && shRes) {
+                addSearchMatchMarkerToGroup(shGroup, shRes, {
+                  x: wx,
+                  boxCenterY: yLvl + 0.51,
+                  z: wz,
+                  w: 0.9,
+                  h: 0.8,
+                  d: rackFrameDepth - 0.15,
+                  beaconScale: 2.1,
+                  beaconLift: 1.5,
+                });
               }
 
               grp.add(pGrp);
@@ -2999,7 +3083,7 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
         }
       });
     }
-  }, [slotMaps, effectiveAgingConfig, colorMode, activeAgingFilter]);
+  }, [slotMaps, effectiveAgingConfig, colorMode, activeAgingFilter, activeSearch]);
 
   // Sync Billboard Label, Heatmap & Zone Decal Textures on Metrics or Language Change
   useEffect(() => {
@@ -3109,6 +3193,35 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
             <span className="text-white/25">|</span>
             <span className="text-amber-300 font-bold">{telemetry.occupancyPct.toFixed(2)}%</span>
           </div>
+
+          {/* Quick Part No. Search Input Synced with Global Search */}
+          <div className="relative w-40 sm:w-56">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={localSearch}
+              onChange={(e) => handleSearchInput(e.target.value)}
+              placeholder={isEn ? 'Search Part No. (e.g. 904)...' : 'ค้นหา Part No. (เช่น 904)...'}
+              className="w-full h-8 bg-slate-950/90 border border-slate-700/80 focus:border-emerald-400 rounded-xl pl-8 pr-6 text-xs text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-400/50"
+            />
+            {localSearch && (
+              <button
+                type="button"
+                onClick={() => handleSearchInput('')}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs"
+                title={isEn ? 'Clear search' : 'ล้างคำค้นหา'}
+              >
+                ×
+              </button>
+            )}
+          </div>
+          {activeSearch && (
+            <SearchMatchCountBadge
+              query={activeSearch}
+              slotCount={searchSummary.slotCount}
+              totalQty={searchSummary.totalQty}
+            />
+          )}
         </div>
 
         {/* Right: 3D View Controls, X-Ray & HUD Toggles */}

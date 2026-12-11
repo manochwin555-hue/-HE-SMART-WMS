@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { InventoryItem, ProtectionMethod, WrappingCondition, AuditLog } from '../types';
 import { X, Save, AlertTriangle, ShieldCheck, Box } from 'lucide-react';
 import { getBangkokDateString } from '../utils/vinylWrappingRule';
@@ -13,11 +13,19 @@ interface Props {
 
 export const VinylWrappingActionModal: React.FC<Props> = ({ isOpen, item, onClose, onSave }) => {
   const { t } = useTranslation();
-  if (!isOpen || !item) return null;
-
-  const [condition, setCondition] = useState<WrappingCondition>(item.wrappingCondition || 'OK');
-  const [remark, setRemark] = useState<string>(item.remark || '');
+  const [condition, setCondition] = useState<WrappingCondition>(item?.wrappingCondition || 'OK');
+  const [remark, setRemark] = useState<string>(item?.remark || '');
   const [isReWrapping, setIsReWrapping] = useState(false);
+
+  useEffect(() => {
+    if (isOpen && item) {
+      setCondition(item.wrappingCondition || 'OK');
+      setRemark(item.remark || '');
+      setIsReWrapping(false);
+    }
+  }, [isOpen, item]);
+
+  if (!isOpen || !item) return null;
 
   const handleSave = () => {
     const updated = { ...item };

@@ -7,6 +7,15 @@ import { isA2InventoryItem } from '../../utils/zoneKpiHelper';
 import { CameraControlOverlay } from './CameraControlOverlay';
 import { ZoneSlotHoverCard, ZoneSlotHoverData } from './ZoneSlotHoverCard';
 import { useTranslation } from '../../i18n/i18nContext';
+import { matchesInventorySearch, summarizeSearchMatches } from '../../utils/searchHighlight';
+import { SearchMatchCountBadge } from '../common/SearchHighlightBadge';
+import {
+  addSearchMatchMarkerToGroup,
+  animateSearchHighlightGroup,
+  clearSearchHighlightGroup,
+  createSearchHighlight3DResources,
+  SearchHighlight3DResources,
+} from './searchHighlight3D';
 
 interface A2FlowRail3DViewProps {
   items: InventoryItem[];
@@ -50,6 +59,8 @@ export const A2FlowRail3DView: React.FC<A2FlowRail3DViewProps> = ({
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
 
   const palletNodesRef = useRef<Map<string, PalletNode>>(new Map());
+  const searchHighlightGroupRef = useRef<THREE.Group | null>(null);
+  const searchHighlightResRef = useRef<SearchHighlight3DResources | null>(null);
   const onSelectSlotRef = useRef(onSelectSlot);
   onSelectSlotRef.current = onSelectSlot;
   const onDoubleClickSlotRef = useRef(onDoubleClickSlot);
@@ -210,6 +221,13 @@ export const A2FlowRail3DView: React.FC<A2FlowRail3DViewProps> = ({
     // Neon Edge Rail Bay Highlight
     const rackBayNeon = createRackBayNeonHighlight();
     scene.add(rackBayNeon.group);
+
+    // Search Highlight Overlay Group & Resources
+    const searchHighlightRes = createSearchHighlight3DResources();
+    searchHighlightResRef.current = searchHighlightRes;
+    const searchHighlightGroup = new THREE.Group();
+    scene.add(searchHighlightGroup);
+    searchHighlightGroupRef.current = searchHighlightGroup;
 
     // Hover Hologram Ghost
     const hoverGhostGroup = new THREE.Group();
@@ -730,6 +748,9 @@ export const A2FlowRail3DView: React.FC<A2FlowRail3DViewProps> = ({
       }
 
       rackBayNeon.update(elapsedTime);
+      if (searchHighlightGroupRef.current) {
+        animateSearchHighlightGroup(searchHighlightGroupRef.current, elapsedTime);
+      }
       controls.update();
       renderer.render(scene, camera);
     };
@@ -761,6 +782,14 @@ export const A2FlowRail3DView: React.FC<A2FlowRail3DViewProps> = ({
         renderer.domElement.removeEventListener('mousemove', handleCanvasMouseMove);
       }
       rackBayNeon.dispose();
+      if (searchHighlightGroupRef.current) {
+        clearSearchHighlightGroup(searchHighlightGroupRef.current);
+        searchHighlightGroupRef.current = null;
+      }
+      if (searchHighlightResRef.current) {
+        searchHighlightResRef.current.dispose();
+        searchHighlightResRef.current = null;
+      }
       renderer.dispose();
       palletNodesRef.current.clear();
       container.innerHTML = '';
@@ -787,7 +816,12 @@ export const A2FlowRail3DView: React.FC<A2FlowRail3DViewProps> = ({
     const boxNormalBlue = new THREE.MeshStandardMaterial({ color: '#2563eb', roughness: 0.45, metalness: 0.2 });
     const boxAgingAmber = new THREE.MeshStandardMaterial({ color: '#d97706', roughness: 0.4, metalness: 0.25 });
     const boxOverdueRed = new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.4, metalness: 0.3 });
-    const boxSearchMatch = new THREE.MeshStandardMaterial({ color: '#06b6d4', roughness: 0.3, metalness: 0.5, emissive: '#0891b2', emissiveIntensity: 0.4 });
+
+    const searchGroup = searchHighlightGroupRef.current;
+    const searchRes = searchHighlightResRef.current;
+    if (searchGroup) {
+      clearSearchHighlightGroup(searchGroup);
+    }
 
     palletNodesRef.current.forEach((node, key) => {
       const item = slotItemMap.get(key);
@@ -797,19 +831,29 @@ export const A2FlowRail3DView: React.FC<A2FlowRail3DViewProps> = ({
         node.palletGrp.visible = true;
         node.emptyMesh.visible = false;
 
-        const isSearchMatch = Boolean(
-          searchQuery && (
-            item.modelHE?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            item.partName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            item.palletId?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            item.partNumber?.toLowerCase().includes(searchQuery.toLowerCase())
-          )
-        );
+        const isSearchMatch = matchesInventorySearch(item, searchQuery);
 
         let currentBoxMat = boxNormalBlue;
-        if (isSearchMatch) currentBoxMat = boxSearchMatch;
-        else if (item.agingDays > 45 || item.agingStatus === 'OVERDUE') currentBoxMat = boxOverdueRed;
-        else if (item.agingDays > 28 || item.agingStatus === 'WARNING') currentBoxMat = boxAgingAmber;
+        if (isSearchMatch && searchRes) {
+          currentBoxMat = searchRes.boxMat;
+          if (searchGroup) {
+            addSearchMatchMarkerToGroup(searchGroup, searchRes, {
+              x: node.x,
+              boxCenterY: node.y + 0.65,
+              z: node.z,
+              w: 1.5,
+              h: 0.95,
+              d: 1.35,
+              rotZ: Math.atan2(7 * 0.07, 19.6),
+              beaconScale: 1.15,
+              beaconLift: 0.85,
+            });
+          }
+        } else if (item.agingDays > 45 || item.agingStatus === 'OVERDUE') {
+          currentBoxMat = boxOverdueRed;
+        } else if (item.agingDays > 28 || item.agingStatus === 'WARNING') {
+          currentBoxMat = boxAgingAmber;
+        }
 
         node.cargoBox.material = currentBoxMat;
       } else {
@@ -818,6 +862,11 @@ export const A2FlowRail3DView: React.FC<A2FlowRail3DViewProps> = ({
       }
     });
   }, [slotItemMap, searchQuery]);
+
+  const matchSummary = useMemo(
+    () => summarizeSearchMatches(Array.from(slotItemMap.values()), searchQuery),
+    [slotItemMap, searchQuery]
+  );
 
   const handlePan = (dx: number, dz: number) => {
     if (!controlsRef.current || !cameraRef.current) return;
@@ -859,6 +908,14 @@ export const A2FlowRail3DView: React.FC<A2FlowRail3DViewProps> = ({
     <div ref={containerRef} className="relative w-full h-full min-h-0 rounded-2xl overflow-hidden border shadow-2xl transition-colors duration-300 border-slate-300 bg-[#f8fafc] flex flex-col">
       {/* 3D Canvas Mount */}
       <div ref={mountRef} className="w-full flex-1 h-full min-h-[300px]" />
+
+      {/* Search Match Count Badge */}
+      <SearchMatchCountBadge
+        query={searchQuery}
+        slotCount={matchSummary.slotCount}
+        totalQty={matchSummary.totalQty}
+        className="absolute top-3 left-3 z-20"
+      />
 
       {/* Unified Camera Navigation Control Overlay (D-Pad + Presets) */}
       <CameraControlOverlay

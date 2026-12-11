@@ -18,6 +18,8 @@ import {
   Info
 } from 'lucide-react';
 import { useTranslation } from '../i18n/i18nContext';
+import { matchesInventorySearch, summarizeSearchMatches } from '../utils/searchHighlight';
+import { SearchMatchCountBadge, SlotSearchPinBadge } from './common/SearchHighlightBadge';
 
 interface A4FrontElevationViewProps {
   items: InventoryItem[];
@@ -114,7 +116,12 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
     return A4_ELEVATION_ROWS.find(r => r.rowCode === activeRow) || A4_ELEVATION_ROWS[0];
   }, [activeRow]);
 
-  const activeSearch = searchQuery.trim().toLowerCase();
+  const activeSearch = searchQuery.trim();
+
+  const rackMatchSummary = useMemo(() => {
+    const uniqueRackItems = Array.from(new Set<InventoryItem>(slotMap.values()));
+    return summarizeSearchMatches(uniqueRackItems, activeSearch);
+  }, [slotMap, activeSearch]);
 
   // Levels from top to bottom (L4 at top, L1 at bottom)
   const levels: ShelfLevel[] = [4, 3, 2, 1];
@@ -139,20 +146,26 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
 
           {A4_ELEVATION_ROWS.map((r) => {
             const isSel = activeRow === r.rowCode;
-            // Count items in this row
-            const count = Array.from(slotMap.entries()).filter(([k]) => k.startsWith(`${r.rowCode}-`)).length;
+            const rowEntries = Array.from(slotMap.entries()).filter(([k]) => k.startsWith(`${r.rowCode}-`));
+            const count = rowEntries.length;
             const cap = r.totalBays * 4;
+            const rowHasMatch = Boolean(activeSearch && rowEntries.some(([, it]) => matchesInventorySearch(it, activeSearch)));
 
             return (
               <button
                 key={r.rowCode}
                 onClick={() => handleRowSelect(r.rowCode)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 ${
-                  isSel
+                className={`relative px-2.5 py-1 rounded-lg text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 ${
+                  rowHasMatch
+                    ? isSel
+                      ? 'bg-emerald-600 text-white ring-2 ring-emerald-300 shadow-[0_0_12px_rgba(52,211,153,0.6)]'
+                      : 'bg-emerald-950/80 text-emerald-200 border border-emerald-400/80 ring-1 ring-emerald-400/60'
+                    : isSel
                     ? 'bg-blue-600 text-white shadow-md'
                     : 'bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700'
                 }`}
               >
+                {rowHasMatch && <span className="w-2 h-2 rounded-full bg-emerald-300 animate-ping shrink-0" />}
                 <span>{isEn ? `Row ${r.rowCode}` : `แถว ${r.rowCode}`}</span>
                 <span className="text-[10px] font-mono opacity-80">
                   ({count}/{cap}P)
@@ -195,8 +208,15 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
             </div>
           </div>
 
-          <div className="text-[11px] text-slate-400 hidden md:block">
-            {isEn ? 'Click any slot to inspect / IN / OUT / print label' : 'คลิกที่ช่องเพื่อดูประวัติ / รับเข้า / เบิกจ่าย / พิมพ์ป้าย'}
+          <div className="flex items-center gap-2 shrink-0">
+            <SearchMatchCountBadge
+              query={activeSearch}
+              slotCount={rackMatchSummary.slotCount}
+              totalQty={rackMatchSummary.totalQty}
+            />
+            <div className="text-[11px] text-slate-400 hidden md:block">
+              {isEn ? 'Click any slot to inspect / IN / OUT / print label' : 'คลิกที่ช่องเพื่อดูประวัติ / รับเข้า / เบิกจ่าย / พิมพ์ป้าย'}
+            </div>
           </div>
         </div>
 
@@ -228,10 +248,8 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
 
                     const isMatch = Boolean(
                       activeSearch && (
-                        (item?.modelHE && item.modelHE.toLowerCase().includes(activeSearch)) ||
-                        (item?.partNumber && item.partNumber.toLowerCase().includes(activeSearch)) ||
-                        (item?.palletId && item.palletId.toLowerCase().includes(activeSearch)) ||
-                        locatorCode.toLowerCase().includes(activeSearch)
+                        matchesInventorySearch(item, activeSearch) ||
+                        locatorCode.toLowerCase().includes(activeSearch.toLowerCase())
                       )
                     );
 
@@ -268,12 +286,9 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
                               const palletLocator = `${locatorCode}-${pPos}`;
                               const palletItem = slotMap.get(`${currentRowConfig.rowCode}-${bayNum}-${level}-${pPos}`) || 
                                                  (posNum === 1 ? slotMap.get(`${currentRowConfig.rowCode}-${bayNum}-${level}`) : undefined);
-                              const isPalletMatch = activeSearch && palletItem && (
-                                palletItem.modelHE?.toLowerCase().includes(activeSearch) ||
-                                palletItem.partNumber?.toLowerCase().includes(activeSearch) ||
-                                palletItem.locatorCode?.toLowerCase().includes(activeSearch)
-                              );
-                              const palletStatus = evaluateSlotStatus(palletItem, false, 14, 28, language);
+                              const isPalletMatch = Boolean(activeSearch && matchesInventorySearch(palletItem, activeSearch));
+                              const isLocatorMatch = Boolean(!palletItem && activeSearch && palletLocator.toLowerCase().includes(activeSearch.toLowerCase()));
+                              const palletStatus = evaluateSlotStatus(palletItem, isPalletMatch, 14, 28, language);
 
                               return (
                                 <div
@@ -289,21 +304,25 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
                                   onMouseLeave={onSlotLeave}
                                   style={{
                                     backgroundColor: palletStatus.bgHex,
-                                    borderColor: isPalletMatch ? '#10B981' : palletStatus.borderHex,
-                                    boxShadow: isPalletMatch ? '0 0 8px rgba(16, 185, 129, 0.5)' : undefined,
+                                    borderColor: isPalletMatch ? '#34D399' : isLocatorMatch ? '#34D399' : palletStatus.borderHex,
+                                    boxShadow: isPalletMatch ? '0 0 14px rgba(52, 211, 153, 0.85)' : undefined,
                                   }}
-                                  className="flex-1 rounded-sm border p-1 transition-all cursor-pointer select-none min-h-[72px] flex flex-col justify-between hover:scale-[1.03] hover:z-30 hover:shadow-lg"
+                                  className={`relative overflow-visible flex-1 rounded-sm border p-1 transition-all cursor-pointer select-none min-h-[72px] flex flex-col justify-between hover:scale-[1.03] hover:z-30 hover:shadow-lg ${
+                                    isPalletMatch ? 'ring-2 ring-[#6EE7B7] z-20 scale-[1.03]' : activeSearch && palletItem ? 'opacity-45' : ''
+                                  }`}
                                   title={`${palletLocator}: ${palletItem ? `${palletItem.modelHE} (${palletItem.quantity} EA)` : (isEn ? 'Empty — Ready' : 'ว่าง พร้อมจัดเก็บ')}`}
                                 >
+                                  {isPalletMatch && <SlotSearchPinBadge compact />}
+
                                   {/* Top: Bay Number + Pallet Position Indicator */}
                                   <div className="flex items-center justify-between text-[9px] leading-none">
                                     <span
                                       className="font-mono font-black"
-                                      style={{ color: palletStatus.textColorHex }}
+                                      style={{ color: isPalletMatch ? '#ECFDF5' : palletStatus.textColorHex }}
                                     >
                                       B{String(bayNum).padStart(2, '0')}
                                     </span>
-                                    <span className="font-mono text-[8px] text-slate-400 font-bold">
+                                    <span className={`font-mono text-[8px] font-bold ${isPalletMatch ? 'text-emerald-200' : 'text-slate-400'}`}>
                                       {pPos}
                                     </span>
                                   </div>
@@ -312,10 +331,16 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
                                   <div className="my-0.5 text-center">
                                     {palletItem ? (
                                       <div className="space-y-0.5">
-                                        <span className="font-mono font-black text-[10px] text-white block truncate leading-tight">
+                                        <span
+                                          className="font-mono font-black text-[10px] block truncate leading-tight"
+                                          style={{ color: isPalletMatch ? '#FFFFFF' : palletStatus.textColorHex }}
+                                        >
                                           {palletItem.modelHE}
                                         </span>
-                                        <span className="font-mono font-bold text-[9px] text-slate-300 block leading-none">
+                                        <span
+                                          className="font-mono font-bold text-[9px] block leading-none"
+                                          style={{ color: isPalletMatch ? '#A7F3D0' : palletStatus.textColorHex }}
+                                        >
                                           {palletItem.quantity} EA
                                         </span>
                                       </div>
@@ -331,11 +356,11 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
                                     {palletItem ? (
                                       <>
                                         <span className={`px-1 py-0.2 rounded font-bold ${
-                                          palletItem.agingDays > 28 ? 'bg-rose-950 text-rose-300 border border-rose-800' : 'bg-slate-800 text-slate-300'
+                                          palletItem.agingDays > 28 ? 'bg-rose-950 text-rose-300 border border-rose-800' : isPalletMatch ? 'bg-emerald-950 text-emerald-200 border border-emerald-500/40' : 'bg-slate-800 text-slate-300'
                                         }`}>
                                           {palletItem.agingDays}d
                                         </span>
-                                        <span className="text-slate-400 truncate max-w-[32px]">
+                                        <span className={`truncate max-w-[32px] ${isPalletMatch ? 'text-emerald-100' : 'text-slate-400'}`}>
                                           {palletItem.partName || 'Part'}
                                         </span>
                                       </>

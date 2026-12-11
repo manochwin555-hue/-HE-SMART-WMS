@@ -9,6 +9,28 @@ import { CameraControlOverlay } from './CameraControlOverlay';
 import { ZoneSlotHoverCard, ZoneSlotHoverData } from './ZoneSlotHoverCard';
 import { CY3_ROW_SPECS, buildCy3SlotMap } from '../../utils/cy3SlotHelper';
 import { useTranslation } from '../../i18n/i18nContext';
+import { matchesInventorySearch, summarizeSearchMatches } from '../../utils/searchHighlight';
+import { SearchMatchCountBadge } from '../common/SearchHighlightBadge';
+import {
+  addSearchMatchMarkerToGroup,
+  animateSearchHighlightGroup,
+  clearSearchHighlightGroup,
+  createSearchHighlight3DResources,
+  SearchHighlight3DResources,
+} from './searchHighlight3D';
+
+interface OccupiedBoxNode {
+  item: InventoryItem;
+  boxMesh: THREE.Mesh;
+  defaultMat: THREE.Material;
+  markerParent: THREE.Group;
+  x: number;
+  boxCenterY: number;
+  z: number;
+  w: number;
+  h: number;
+  d: number;
+}
 
 interface CY3OutdoorRack3DViewProps {
   items: InventoryItem[];
@@ -37,13 +59,20 @@ export const CY3OutdoorRack3DView: React.FC<CY3OutdoorRack3DViewProps> = ({
 
   const [activePreset, setActivePreset] = useState<'ALL' | 'TOP_DOWN' | 'ROW_A' | 'ROW_B' | 'ROW_C' | 'ROW_D'>('ALL');
   const rowGroupsRef = useRef<Record<'A' | 'B' | 'C' | 'D', THREE.Group>>({} as any);
+  const occupiedBoxNodesRef = useRef<OccupiedBoxNode[]>([]);
+  const searchHighlightResRef = useRef<SearchHighlight3DResources | null>(null);
+  const searchMarkerGroupsRef = useRef<THREE.Group[]>([]);
   const [hoveredSlot, setHoveredSlot] = useState<ZoneSlotHoverData | null>(null);
 
   // Map CY3 items using shared cy3SlotHelper (A/D 25 bays, B/C 23 bays x 4 levels x P1/P2)
   const cy3ItemMap = useMemo(() => buildCy3SlotMap(items), [items]);
+  const cy3UniqueItems = useMemo(() => Array.from(new Set(cy3ItemMap.values())), [cy3ItemMap]);
+  const matchSummary = useMemo(() => summarizeSearchMatches(cy3UniqueItems, searchQuery), [cy3UniqueItems, searchQuery]);
 
   useEffect(() => {
     decalUpdatersRef.current = [];
+    occupiedBoxNodesRef.current = [];
+    searchMarkerGroupsRef.current = [];
     if (!mountRef.current) return;
     const container = mountRef.current;
     const width = container.clientWidth;
@@ -150,6 +179,8 @@ export const CY3OutdoorRack3DView: React.FC<CY3OutdoorRack3DViewProps> = ({
     const normalBoxMat = new THREE.MeshStandardMaterial({ color: '#2563eb', roughness: 0.6 });
     const agingBoxMat = new THREE.MeshStandardMaterial({ color: '#d97706', roughness: 0.5 });
     const overdueBoxMat = new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.5 });
+    const searchHighlightRes = createSearchHighlight3DResources();
+    searchHighlightResRef.current = searchHighlightRes;
 
     // Helper: Create Large Rack Head Decal Texture (A, B, C, D)
     const createRackHeadDecalTexture = (rowName: string, signCode: string, color: string, bayCount: number, en: boolean) => {
@@ -394,6 +425,19 @@ export const CY3OutdoorRack3DView: React.FC<CY3OutdoorRack3DViewProps> = ({
               palletGrp.add(box);
 
               rowGroup.add(palletGrp);
+
+              occupiedBoxNodesRef.current.push({
+                item: palletItem,
+                boxMesh: box,
+                defaultMat: boxMat,
+                markerParent: rowGroup,
+                x: xPos + xOff,
+                boxCenterY: yPos + (l === 1 ? 0.0 : 0.05) + 0.51,
+                z: rConfig.z,
+                w: 0.9,
+                h: 0.8,
+                d: RACK_DEPTH - 0.15,
+              });
               clickableMeshes.push({ 
                 mesh: palletGrp, 
                 row: rConfig.code, 
@@ -552,6 +596,7 @@ export const CY3OutdoorRack3DView: React.FC<CY3OutdoorRack3DViewProps> = ({
       controls.update();
       hologramGhost.updateAnimation(elapsedTime);
       rackBayNeon.update(elapsedTime);
+      searchMarkerGroupsRef.current.forEach((grp) => animateSearchHighlightGroup(grp, elapsedTime));
       renderer.render(scene, camera);
     };
     animate();
@@ -586,11 +631,52 @@ export const CY3OutdoorRack3DView: React.FC<CY3OutdoorRack3DViewProps> = ({
       renderer.domElement.removeEventListener('click', onClick);
       if (currentEmissiveRestore) currentEmissiveRestore();
       decalUpdatersRef.current = [];
+      searchMarkerGroupsRef.current.forEach((grp) => {
+        clearSearchHighlightGroup(grp);
+        grp.parent?.remove(grp);
+      });
+      searchMarkerGroupsRef.current = [];
+      occupiedBoxNodesRef.current = [];
+      if (searchHighlightResRef.current) {
+        searchHighlightResRef.current.dispose();
+        searchHighlightResRef.current = null;
+      }
       rackBayNeon.dispose();
       renderer.dispose();
       container.innerHTML = '';
     };
   }, [cy3ItemMap]);
+
+  useEffect(() => {
+    const res = searchHighlightResRef.current;
+    if (!res) return;
+
+    searchMarkerGroupsRef.current.forEach((grp) => {
+      clearSearchHighlightGroup(grp);
+      grp.parent?.remove(grp);
+    });
+    searchMarkerGroupsRef.current = [];
+
+    occupiedBoxNodesRef.current.forEach((node) => {
+      const isMatch = matchesInventorySearch(node.item, searchQuery);
+      node.boxMesh.material = isMatch ? res.boxMat : node.defaultMat;
+      if (isMatch) {
+        const markerGrp = new THREE.Group();
+        addSearchMatchMarkerToGroup(markerGrp, res, {
+          x: node.x,
+          boxCenterY: node.boxCenterY,
+          z: node.z,
+          w: node.w,
+          h: node.h,
+          d: node.d,
+          beaconScale: 1.0,
+          beaconLift: 0.72,
+        });
+        node.markerParent.add(markerGrp);
+        searchMarkerGroupsRef.current.push(markerGrp);
+      }
+    });
+  }, [searchQuery, cy3ItemMap]);
 
   useEffect(() => {
     decalUpdatersRef.current.forEach(fn => fn(isEn));
@@ -716,6 +802,14 @@ export const CY3OutdoorRack3DView: React.FC<CY3OutdoorRack3DViewProps> = ({
   return (
     <div ref={containerRef} className="relative w-full h-full min-h-0 rounded-2xl overflow-hidden border border-slate-300 bg-[#f8fafc] shadow-2xl flex flex-col">
       <div ref={mountRef} className="w-full flex-1 h-full min-h-[300px]" />
+
+      {/* Search Match Count Badge */}
+      <SearchMatchCountBadge
+        query={searchQuery}
+        slotCount={matchSummary.slotCount}
+        totalQty={matchSummary.totalQty}
+        className="absolute top-3 left-3 z-20"
+      />
 
       {/* Unified Camera Navigation Control Overlay (D-Pad + Presets) */}
       <CameraControlOverlay

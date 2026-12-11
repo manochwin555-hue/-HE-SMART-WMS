@@ -30,6 +30,7 @@ import { CampusMasterOverview } from './components/CampusMasterOverview';
 import { GlobalSearchZoneLookup } from './components/GlobalSearchZoneLookup';
 import { calculateVinylWrappingStatus, getBangkokDateString } from './utils/vinylWrappingRule';
 import { recalculateInventoryConsistency, validateSlotPlacement, getModelStdCapacity } from './utils/inventoryConsistency';
+import { executeMovementTransaction, executeRelocateTransaction, MovementInput } from './utils/movementTransaction';
 import { resolveCanonicalCoordinate } from './utils/locatorUtils';
 import { LanguageToggle } from './components/common/LanguageToggle';
 import { Search, X } from 'lucide-react';
@@ -391,7 +392,7 @@ export default function App() {
      
      if (updatedItem.protectionMethod === 'VINYL_WRAPPING' && updatedItem.wrappingDate) {
         const todayStr = getBangkokDateString(new Date());
-        const vinylRes = calculateVinylWrappingStatus(updatedItem.wrappingDate, todayStr, updatedItem.wrappingCondition, language);
+        const vinylRes = calculateVinylWrappingStatus(updatedItem.wrappingDate, todayStr, updatedItem.wrappingCondition, new Date(), language as 'th' | 'en');
         finalAgingStatus = vinylRes.agingStatus;
         finalHoldStatus = vinylRes.holdStatus;
         finalHoldReason = vinylRes.holdReason;
@@ -458,417 +459,72 @@ export default function App() {
     }
   };
 
-  // Handle Save from Scanner Modal
-  const handleSaveMovement = (data: {
-    type: MovementType;
-    scanInput: string;
-    modelHE: string;
-    zone: StorageZone;
-    bayNumber: number;
-    level: ShelfLevel;
-    quantityCheck: number;
-    actualQty: number;
-    useLine: string;
-    remark: string;
-    stdQtyPerPallet?: number;
-    fullPallets?: number;
-    looseQty?: number;
-    protectionMethod?: ProtectionMethod;
-    productType?: ProductType;
-    productStorageType?: ProductStorageType;
-    targetZone?: StorageZone;
-    targetBayNumber?: number;
-    targetLevel?: ShelfLevel;
-    palletPosition?: string;
-    locatorCode?: string;
-    targetItemId?: string;
-    targetLocatorCode?: string;
-  }) => {
-    const {
-      type,
-      scanInput,
-      modelHE,
-      zone,
-      bayNumber,
-      level,
-      quantityCheck,
-      actualQty,
-      useLine,
-      remark,
-      stdQtyPerPallet = 80,
-      fullPallets,
-      looseQty,
-      protectionMethod = 'NOT_APPLICABLE',
-      productType,
-      productStorageType,
-      targetZone,
-      targetBayNumber,
-      targetLevel,
-      palletPosition,
-      locatorCode: incomingLocatorCode,
-      targetItemId,
-      targetLocatorCode: incomingTargetLocatorCode
-    } = data;
-
-    // Determine canonical locatorCode, storageType, facilityId using resolveCanonicalCoordinate
-    const resolved = resolveCanonicalCoordinate({
-      zone,
-      bayNumber,
-      level,
-      palletPosition,
-      locatorCode: incomingLocatorCode
+  // Handle Save from Scanner Modal (AUD-06 & AUD-08 atomic handler)
+  const handleSaveMovement = (data: MovementInput): { ok: boolean; error?: string } => {
+    const result = executeMovementTransaction({
+      data,
+      items,
+      logs,
+      stats,
+      masterData,
+      language: language as 'th' | 'en'
     });
 
-    const locatorCode = resolved.canonicalLocator;
-    const cleanZone = resolved.zone;
-    const cleanPalletPos = resolved.palletPosition || 'P1';
-
-    let storageType: 'RACK' | 'FLOW_RAIL' | 'FLOOR_STAGING' = 'RACK';
-    let facilityId = 'FAC-A4-RACK';
-
-    const zStr = String(cleanZone);
-    if (zStr.startsWith('CY3') || zStr.startsWith('DY3T')) {
-      storageType = 'RACK';
-      facilityId = 'FAC-CY3-TENT';
-    } else if (zStr.startsWith('T') || zStr.startsWith('DA5T')) {
-      storageType = 'FLOOR_STAGING';
-      facilityId = 'FAC-A5-TENT';
-    } else if (zStr.startsWith('X') || zStr.startsWith('DA4D-1')) {
-      storageType = 'FLOOR_STAGING';
-      facilityId = 'FAC-A4-FLOOR';
-    } else if (zStr.startsWith('R') || zStr.startsWith('FR')) {
-      storageType = 'FLOW_RAIL';
-      facilityId = 'FAC-A2-RAIL';
-    } else {
-      storageType = 'RACK';
-      facilityId = 'FAC-A4-RACK';
+    if (!result.ok) {
+      return { ok: false, error: result.error };
     }
 
-    const qtyGap = actualQty - quantityCheck;
-
-    // 1. Locate Target Inventory Item
-    let updatedItems = [...items];
-    let existingIndex = -1;
-
-    // Highest priority: exact ID
-    if (targetItemId) {
-      existingIndex = updatedItems.findIndex(it => it.id === targetItemId);
-    }
-    // Second priority: exact canonical locator code match
-    if (existingIndex < 0 && locatorCode) {
-      existingIndex = updatedItems.findIndex(it => {
-        if (it.locatorCode === locatorCode) return true;
-        const resIt = resolveCanonicalCoordinate({
-          zone: it.zone,
-          bayNumber: it.bayNumber,
-          level: it.level,
-          palletPosition: it.palletPosition,
-          locatorCode: it.locatorCode
-        });
-        return resIt.canonicalLocator === locatorCode;
-      });
-    }
-    // Third priority: zone, bay, level, and palletPosition
-    if (existingIndex < 0) {
-      existingIndex = updatedItems.findIndex(it => {
-        const resIt = resolveCanonicalCoordinate({
-          zone: it.zone,
-          bayNumber: it.bayNumber,
-          level: it.level,
-          palletPosition: it.palletPosition,
-          locatorCode: it.locatorCode
-        });
-        return (
-          resIt.zone === cleanZone &&
-          resIt.bayNumber === bayNumber &&
-          resIt.level === level &&
-          (cleanPalletPos ? (resIt.palletPosition === cleanPalletPos || (!it.palletPosition && cleanPalletPos === 'P1')) : true)
-        );
-      });
-    }
-
-    let newBalance = stats.totalBalanceUnits;
-
-    // Validate slot placement to strictly reject mixing different models on the same pallet position
-    if (type === 'IN') {
-      const placementVal = validateSlotPlacement(locatorCode, cleanPalletPos, modelHE, updatedItems, actualQty, masterData, language);
-      if (!placementVal.allowed) {
-        alert(placementVal.reason || (isEn ? 'Mixed Part No. is not allowed on the same pallet' : 'ไม่อนุญาตให้จัดเก็บปน Part No. ในพาเลทเดียวกัน'));
-        return;
-      }
-    }
-
-    // Evaluate Vinyl Wrapping Status for IN
-    let agingStatusVal: any = 'SAFE';
-    let holdStatusVal = false;
-    let holdReasonVal = undefined;
-    let agingStartDateStr = undefined;
-    let dueDateStr = undefined;
-    
-    if (type === 'IN' && protectionMethod === 'VINYL_WRAPPING') {
-       const todayStr = getBangkokDateString(new Date());
-       const vinylRes = calculateVinylWrappingStatus(todayStr, todayStr, 'OK', language);
-       agingStatusVal = vinylRes.agingStatus;
-       holdStatusVal = vinylRes.holdStatus;
-       holdReasonVal = vinylRes.holdReason;
-       agingStartDateStr = vinylRes.agingStartDate;
-       dueDateStr = vinylRes.dueDate;
-    }
-
-    const effectiveStdCapacity = stdQtyPerPallet || getModelStdCapacity(modelHE, masterData);
-
-    if (type === 'IN') {
-      if (existingIndex >= 0) {
-        // Merge into existing pallet of the same model
-        const item = updatedItems[existingIndex];
-        item.quantity += actualQty;
-        item.stdQtyPerPallet = effectiveStdCapacity;
-        item.fullPallets = fullPallets ?? Math.floor(item.quantity / effectiveStdCapacity);
-        item.looseQty = looseQty ?? (item.quantity % effectiveStdCapacity);
-        if (modelHE) item.modelHE = modelHE;
-        if (useLine) item.useLine = useLine;
-      } else {
-        const newItem: InventoryItem = {
-          id: `item-${cleanZone}${bayNumber}-${level}-${cleanPalletPos}-${Date.now()}`,
-          modelHE,
-          partName: `Part ${modelHE}`,
-          quantity: actualQty,
-          stdQtyPerPallet: effectiveStdCapacity,
-          fullPallets: fullPallets ?? Math.floor(actualQty / effectiveStdCapacity),
-          looseQty: looseQty ?? (actualQty % effectiveStdCapacity),
-          qrCode: scanInput,
-          locatorCode,
-          zone: cleanZone,
-          bayNumber,
-          level,
-          palletPosition: cleanPalletPos as 'P1' | 'P2',
-          storageType,
-          facilityId,
-          useLine,
-          storageInDate: new Date().toISOString(),
-          agingDays: 0,
-          agingStatus: agingStatusVal,
-          priorityUse: false,
-          remark,
-          protectionMethod,
-          productType,
-          productStorageType,
-          wrappingCondition: protectionMethod === 'VINYL_WRAPPING' ? 'OK' : 'NOT_INSPECTED',
-          holdStatus: holdStatusVal,
-          holdReason: holdReasonVal,
-          agingStartDate: agingStartDateStr,
-          dueDate: dueDateStr,
-          productionDate: agingStartDateStr,
-          wrappingDate: agingStartDateStr
-        };
-        updatedItems.push(newItem);
-      }
-    } else if (type === 'TRANSFER' && targetZone && targetBayNumber && targetLevel) {
-      // 🔄 TRANSFER: Move goods from source locator to target locator
-      let sourceItem = existingIndex >= 0 ? updatedItems[existingIndex] : null;
-
-      // Calculate target locator code
-      let targetLocatorCode = incomingTargetLocatorCode;
-      let targetStorageType = storageType;
-      let targetFacilityId = facilityId;
-      const tZStr = String(targetZone);
-
-      if (tZStr.startsWith('CY3') || tZStr.startsWith('DY3T')) {
-        const rowCode = tZStr.replace('CY3-', '').charAt(0) || 'A';
-        const rowNum = rowCode === 'A' ? '1.01' : rowCode === 'B' ? '1.02' : rowCode === 'C' ? '1.03' : '1.04';
-        targetLocatorCode = targetLocatorCode || `DY3T-${rowNum}-${rowCode}${String(targetBayNumber).padStart(2, '0')}-L${targetLevel}-P1`;
-        targetStorageType = 'RACK';
-        targetFacilityId = 'FAC-CY3-TENT';
-      } else if (tZStr.startsWith('X') || tZStr.startsWith('DA4D-1')) {
-        targetLocatorCode = targetLocatorCode || `DA4D-1.01-${tZStr}-R${targetBayNumber}-C${String(targetLevel).padStart(2, '0')}`;
-        targetStorageType = 'FLOOR_STAGING';
-        targetFacilityId = 'FAC-A4-FLOOR';
-      } else if (tZStr.startsWith('T') || tZStr.startsWith('DA5T')) {
-        const tentNum = tZStr.replace(/\D/g, '') || '1';
-        targetLocatorCode = targetLocatorCode || `DA5T-${tentNum}-01-R${targetLevel}-C${String(targetBayNumber).padStart(2, '0')}`;
-        targetStorageType = 'FLOOR_STAGING';
-        targetFacilityId = 'FAC-A5-TENT';
-      } else if (tZStr.startsWith('R') || tZStr.startsWith('FR')) {
-        const railNum = tZStr.replace(/\D/g, '') || '1';
-        targetLocatorCode = targetLocatorCode || `DA2D-1-R${String(railNum).padStart(2, '0')}-${String(targetBayNumber).padStart(2, '0')}`;
-        targetStorageType = 'FLOW_RAIL';
-        targetFacilityId = 'FAC-A2-RAIL';
-      } else {
-        const prefix = ['G', 'H', 'I', 'J', 'K'].includes(tZStr) ? 'DA4D-3' : 'DA4D-2';
-        targetLocatorCode = targetLocatorCode || `${prefix}-${tZStr}${String(targetBayNumber).padStart(2, '0')}-L${targetLevel}-P1`;
-        targetStorageType = 'RACK';
-        targetFacilityId = 'FAC-A4-RACK';
-      }
-
-      // Validate target slot against mixed models
-      const transferPlacementVal = validateSlotPlacement(targetLocatorCode, 'P1', modelHE, updatedItems, actualQty, masterData, language);
-      if (!transferPlacementVal.allowed) {
-        alert(transferPlacementVal.reason || (isEn ? 'Mixed Part No. is not allowed at target Locator' : 'ไม่อนุญาตให้ย้ายไปปน Part No. ที่ Locator ปลายทาง'));
-        return;
-      }
-
-      if (existingIndex >= 0) {
-        const currentQty = updatedItems[existingIndex].quantity;
-        const remaining = currentQty - actualQty;
-        if (remaining <= 0) {
-          updatedItems.splice(existingIndex, 1);
-        } else {
-          updatedItems[existingIndex].quantity = remaining;
-        }
-      }
-
-      // Add or merge into target slot
-      const targetIndex = updatedItems.findIndex(
-        it => it.locatorCode === targetLocatorCode || (it.zone === targetZone && it.bayNumber === targetBayNumber && it.level === targetLevel)
-      );
-      if (targetIndex >= 0) {
-        updatedItems[targetIndex].quantity += actualQty;
-      } else {
-        const transferStdCap = getModelStdCapacity(modelHE, masterData) || sourceItem?.stdQtyPerPallet || effectiveStdCapacity;
-        const transferredItem: InventoryItem = {
-          id: `item-${targetZone}${targetBayNumber}-${targetLevel}-${Date.now()}`,
-          modelHE,
-          partName: sourceItem?.partName || `Part ${modelHE}`,
-          quantity: actualQty,
-          stdQtyPerPallet: transferStdCap,
-          fullPallets: Math.floor(actualQty / transferStdCap),
-          looseQty: actualQty % transferStdCap,
-          qrCode: sourceItem?.qrCode || scanInput,
-          locatorCode: targetLocatorCode,
-          zone: targetZone,
-          bayNumber: targetBayNumber,
-          level: targetLevel,
-          palletPosition: 'P1',
-          storageType: targetStorageType,
-          facilityId: targetFacilityId,
-          useLine: sourceItem?.useLine || useLine,
-          storageInDate: sourceItem?.storageInDate || new Date().toISOString(),
-          agingDays: sourceItem?.agingDays || 0,
-          agingStatus: sourceItem?.agingStatus || 'SAFE',
-          priorityUse: false,
-          remark: isEn ? `Moved ${locatorCode} -> ${targetLocatorCode}` : `ย้ายจาก ${locatorCode} -> ${targetLocatorCode}`,
-          protectionMethod: 'NOT_APPLICABLE'
-        };
-        updatedItems.push(transferredItem);
-      }
-    } else {
-      // OUT (เบิกจ่าย): ลบหรือลดเฉพาะพาเลทที่เลือก
-      if (existingIndex >= 0) {
-        const currentQty = updatedItems[existingIndex].quantity;
-        const remaining = currentQty - actualQty;
-        if (remaining <= 0) {
-          updatedItems.splice(existingIndex, 1); // ลบเฉพาะพาเลทเป้าหมายเท่านั้น ไม่กระทบพาเลทอื่นบนคานเดียวกัน
-        } else {
-          updatedItems[existingIndex].quantity = remaining;
-          const stdCap = updatedItems[existingIndex].stdQtyPerPallet || effectiveStdCapacity;
-          updatedItems[existingIndex].fullPallets = Math.floor(remaining / stdCap);
-          updatedItems[existingIndex].looseQty = remaining % stdCap;
-        }
-      }
-    }
-
-    // 2. Perform Sanity Check & Inventory Consistency
-    const sanitizedItems = recalculateInventoryConsistency(updatedItems, masterData);
-    setItems(sanitizedItems);
-
-    const calculatedTotalBalance = sanitizedItems.reduce((acc, it) => acc + it.quantity, 0);
-
-    // 3. Add Transaction Log
-    const targetLocText = (type === 'TRANSFER' && targetZone)
-      ? `DA4D-1.05-${targetZone}${targetBayNumber}-L${targetLevel}`
-      : locatorCode;
-
-    const newLog: MovementLog = {
-      id: `log-${Date.now()}`,
-      scanInput,
-      type,
-      modelHE,
-      locatorCode: targetLocText,
-      locatorGroup: 'DA4D-1',
-      locatorDetail: type === 'TRANSFER' 
-        ? (isEn ? `Moved from ${locatorCode} to ${targetLocText}` : `ย้ายพิกัดจาก ${locatorCode} ไปยัง ${targetLocText}`)
-        : (isEn ? `Floor/Rack Level ${level}` : `วางพื้น/Rack ชั้น ${level}`),
-      quantityCheck,
-      actualQty,
-      qtyGap,
-      balanceQty: calculatedTotalBalance,
-      useLine,
-      scanStatus: 'DONE',
-      issueDate: new Date().toISOString().slice(0, 10),
-      createdOn: new Date().toISOString().replace('T', ' ').slice(0, 19),
-      remark: type === 'TRANSFER' ? `${isEn ? 'Transfer' : 'ย้ายตำแหน่ง'} [${locatorCode}] -> [${targetLocText}]` : remark,
-    };
-
-    setLogs([newLog, ...logs]);
-
-    // 4. Update Stats
-    setStats((prev) => ({
-      ...prev,
-      totalBalanceUnits: calculatedTotalBalance,
-      todayInScanCount: type === 'IN' ? prev.todayInScanCount + 1 : prev.todayInScanCount,
-      todayOutScanCount: type === 'OUT' ? prev.todayOutScanCount + 1 : prev.todayOutScanCount,
-      occupiedRacksCount: sanitizedItems.length,
-    }));
+    setItems(result.items);
+    setLogs(result.logs);
+    setStats(result.stats);
+    return { ok: true };
   };
 
-  // Quick pick aging item
+  // Quick pick aging item (AUD-08: always pass exact locatorCode, palletPosition, and item so P2 never falls back to P1)
   const handleQuickPickAgingItem = (item: InventoryItem) => {
-    handleOpenScanner(item.zone, item.bayNumber, item.level, 'OUT');
+    handleOpenScanner(
+      item.zone,
+      item.bayNumber,
+      item.level,
+      'OUT',
+      item.locatorCode,
+      item.palletPosition,
+      item
+    );
   };
 
-  // Stock Relocation Handler
+  // Stock Relocation Handler (AUD-02: preserve all metadata, use canonical target locator, log TRANSFER)
   const handleRelocateItem = (
     itemId: string,
     newZone: string,
     newBay: number,
     newLevel: number,
-    newStorageType: any
+    _newStorageType?: any,
+    newPalletPosition?: string,
+    newLocatorCode?: string
   ) => {
-    const targetItem = items.find(i => i.id === itemId);
-    if (!targetItem) return;
-
-    const oldLocator = targetItem.locatorCode;
-    const newLocatorCode = `DA4D-1.05-${newZone}${newBay}-L${newLevel}`;
-
-    const updatedItems = items.map(it => {
-      if (it.id === itemId) {
-        return {
-          ...it,
-          zone: newZone as StorageZone,
-          bayNumber: newBay,
-          level: newLevel as ShelfLevel,
-          storageType: newStorageType,
-          locatorCode: newLocatorCode,
-          remark: isEn ? `Moved ${oldLocator} -> ${newLocatorCode}` : `ย้ายจาก ${oldLocator} -> ${newLocatorCode}`
-        };
-      }
-      return it;
+    const result = executeRelocateTransaction({
+      itemId,
+      newZone,
+      newBay,
+      newLevel,
+      newPalletPosition,
+      newLocatorCode,
+      items,
+      logs,
+      stats,
+      masterData,
+      language: language as 'th' | 'en'
     });
 
-    const sanitizedItems = recalculateInventoryConsistency(updatedItems, masterData);
-    setItems(sanitizedItems);
+    if (!result.ok) {
+      return { ok: false, error: result.error };
+    }
 
-    // Add Transfer Movement Log
-    const newLog: MovementLog = {
-      id: `log-reloc-${Date.now()}`,
-      scanInput: `${targetItem.modelHE}_RELOC_${newLocatorCode}`,
-      type: 'OUT',
-      modelHE: targetItem.modelHE,
-      locatorCode: newLocatorCode,
-      locatorGroup: 'DA4D-1',
-      locatorDetail: isEn ? `Relocated ${oldLocator} -> ${newLocatorCode}` : `ย้ายตำแหน่งจาก ${oldLocator} ไป ${newLocatorCode}`,
-      quantityCheck: targetItem.quantity,
-      actualQty: targetItem.quantity,
-      qtyGap: 0,
-      balanceQty: stats.totalBalanceUnits,
-      useLine: targetItem.useLine,
-      scanStatus: 'DONE',
-      issueDate: new Date().toISOString().slice(0, 10),
-      createdOn: new Date().toISOString().replace('T', ' ').slice(0, 19),
-      remark: `${isEn ? 'Relocated' : 'ย้ายพิกัด'} [${oldLocator}] -> [${newLocatorCode}]`
-    };
-
-    setLogs([newLog, ...logs]);
+    setItems(result.items);
+    setLogs(result.logs);
+    setStats(result.stats);
+    return { ok: true };
   };
 
   const appContainerRef = React.useRef<HTMLDivElement>(null);
@@ -980,6 +636,8 @@ export default function App() {
                 lowStockCount={lowStockCount}
                 logs={logs}
                 agingConfig={agingConfig}
+                searchQuery={globalSearchQuery}
+                onUpdateSearchQuery={setGlobalSearchQuery}
                 onNavigateToZone={handleCampusZoneNavigation}
                 onOpenScanner={(z, b, l, m, loc, pos, item) => handleOpenScanner(z as any, b, l as any, m || 'IN', loc, pos, item)}
                 onOpen3D={(z, b) => handleOpen3DForBay(z as any, b)}
@@ -995,6 +653,7 @@ export default function App() {
                 items={displayedItems}
                 logs={logs}
                 searchQuery={globalSearchQuery}
+                onUpdateSearchQuery={setGlobalSearchQuery}
                 onOpenScanner={(z, b, l, m, loc, pos, item) => handleOpenScanner(z, b, l, m, loc, pos, item)}
                 onRelocateItem={(item) => {
                   handleOpenScanner(item.zone, item.bayNumber, item.level, 'TRANSFER', item.locatorCode, item.palletPosition, item);
@@ -1014,6 +673,7 @@ export default function App() {
                 items={displayedItems}
                 logs={logs}
                 searchQuery={globalSearchQuery}
+                onUpdateSearchQuery={setGlobalSearchQuery}
                 initialSectionTab={a4InitialTab}
                 onSelectBay={(z, b) => handleOpen3DForBay(z, b)}
                 onOpen3D={(z, b) => handleOpen3DForBay(z, b)}
@@ -1034,6 +694,7 @@ export default function App() {
                 items={displayedItems}
                 logs={logs}
                 searchQuery={globalSearchQuery}
+                onUpdateSearchQuery={setGlobalSearchQuery}
                 onSelectSlot={(st, z, b, l) => {
                   setScannerZone(z as StorageZone);
                   setScannerBay(b);
@@ -1054,6 +715,7 @@ export default function App() {
                 items={displayedItems}
                 logs={logs}
                 searchQuery={globalSearchQuery}
+                onUpdateSearchQuery={setGlobalSearchQuery}
                 initialTentNumber={a5InitialTent}
                 onSelectSlot={(tentId, groupNumber, rowCode, columnNumber) => {
                   // Pre-set scanner target with appropriate zone/bay if scanned
@@ -1076,6 +738,7 @@ export default function App() {
                 items={displayedItems}
                 logs={logs}
                 searchQuery={globalSearchQuery}
+                onUpdateSearchQuery={setGlobalSearchQuery}
                 onOpenScanner={(z, b, l, m, loc, pos, item) => handleOpenScanner(z, b, l, m, loc, pos, item)}
                 onRelocateItem={(item) => {
                   handleOpenScanner(item.zone, item.bayNumber, item.level, 'TRANSFER', item.locatorCode, item.palletPosition, item);

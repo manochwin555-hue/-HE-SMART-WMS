@@ -16,6 +16,8 @@ import {
   Search
 } from 'lucide-react';
 import { useTranslation } from '../i18n/i18nContext';
+import { matchesInventorySearch, summarizeSearchMatches } from '../utils/searchHighlight';
+import { SearchMatchCountBadge, SlotSearchPinBadge } from './common/SearchHighlightBadge';
 
 interface CY3FrontElevationViewProps {
   items: InventoryItem[];
@@ -133,7 +135,12 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
     return map;
   }, [items]);
 
-  const activeSearch = searchQuery.trim().toLowerCase();
+  const activeSearch = searchQuery.trim();
+
+  const cy3MatchSummary = useMemo(() => {
+    const uniqueItems = Array.from(new Set<InventoryItem>(slotMap.values()));
+    return summarizeSearchMatches(uniqueItems, activeSearch);
+  }, [slotMap, activeSearch]);
 
   const rowsToRender = useMemo(() => {
     if (activeRow === 'ALL') return ELEVATION_ROWS;
@@ -156,21 +163,38 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
               </span>
             </h3>
           </div>
+          <SearchMatchCountBadge
+            query={activeSearch}
+            slotCount={cy3MatchSummary.slotCount}
+            totalQty={cy3MatchSummary.totalQty}
+          />
         </div>
 
         {/* Row Switcher Tabs */}
         <div className="flex items-center bg-slate-900 p-0.5 rounded-lg border border-slate-800 gap-1">
           {(['A', 'B', 'C', 'D', 'ALL'] as const).map((r) => {
+            const rowHasMatch = Boolean(
+              activeSearch &&
+              r !== 'ALL' &&
+              Array.from(slotMap.entries()).some(
+                ([k, it]) => k.startsWith(`${r}-`) && matchesInventorySearch(it, activeSearch)
+              )
+            );
             return (
               <button
                 key={r}
                 onClick={() => setActiveRow(r)}
                 className={`px-2 py-1 rounded text-xs font-bold transition-all flex items-center gap-1 ${
-                  activeRow === r
+                  rowHasMatch
+                    ? activeRow === r
+                      ? 'bg-emerald-600 text-white ring-2 ring-emerald-300 shadow-[0_0_12px_rgba(52,211,153,0.6)]'
+                      : 'bg-emerald-950/80 text-emerald-200 border border-emerald-400/80 ring-1 ring-emerald-400/60'
+                    : activeRow === r
                     ? 'bg-blue-600 text-white shadow-md'
                     : 'text-slate-400 hover:text-white hover:bg-slate-800'
                 }`}
               >
+                {rowHasMatch && <span className="w-2 h-2 rounded-full bg-emerald-300 animate-ping shrink-0" />}
                 {r === 'ALL' ? (
                   <span>{isEn ? 'All 4 Rows' : 'ดูครบ 4 แถว'}</span>
                 ) : (
@@ -300,18 +324,15 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
                                   const item = slotMap.get(`${row.rowCode}-${bayNum}-${lvl}-${pPos}`);
                                   const hasItem = !!item;
 
-                                  const isSearchMatch = activeSearch && (
-                                    (item && (
-                                      item.modelHE.toLowerCase().includes(activeSearch) ||
-                                      item.partName.toLowerCase().includes(activeSearch) ||
-                                      item.locatorCode.toLowerCase().includes(activeSearch) ||
-                                      item.useLine.toLowerCase().includes(activeSearch)
-                                    )) ||
-                                    `${row.rowCode}${bayNum}`.toLowerCase().includes(activeSearch) ||
-                                    row.locatorSign.toLowerCase().includes(activeSearch)
+                                  const isItemMatch = Boolean(activeSearch && matchesInventorySearch(item, activeSearch));
+                                  const isLocatorMatch = Boolean(
+                                    !item && activeSearch && (
+                                      `${row.rowCode}${bayNum}`.toLowerCase().includes(activeSearch.toLowerCase()) ||
+                                      palletLocator.toLowerCase().includes(activeSearch.toLowerCase())
+                                    )
                                   );
 
-                                  const statusInfo = evaluateSlotStatus(item, isSearchMatch, 14, 28, language);
+                                  const statusInfo = evaluateSlotStatus(item, isItemMatch, 14, 28, language);
 
                                   return (
                                     <button
@@ -329,18 +350,22 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
                                       onMouseLeave={onSlotLeave}
                                       style={{
                                         backgroundColor: statusInfo.bgHex,
-                                        borderColor: statusInfo.ringHex || statusInfo.borderHex,
+                                        borderColor: statusInfo.ringHex || (isLocatorMatch ? '#34D399' : statusInfo.borderHex),
                                         color: statusInfo.textColorHex,
+                                        boxShadow: isItemMatch ? '0 0 14px rgba(52, 211, 153, 0.85)' : undefined,
                                       }}
-                                      className={`relative h-14 flex-1 rounded-sm border flex flex-col justify-between p-0.5 transition-all active:scale-95 group focus:outline-none ${
-                                        statusInfo.ringHex
-                                          ? 'ring-2 ring-[#10B981] z-10 scale-105'
-                                          : 'shadow-sm hover:ring-2 hover:ring-cyan-400 hover:border-cyan-400 hover:z-20 hover:scale-[1.02]'
+                                      className={`relative overflow-visible h-14 flex-1 rounded-sm border flex flex-col justify-between p-0.5 transition-all active:scale-95 group focus:outline-none ${
+                                        isItemMatch
+                                          ? 'ring-2 ring-[#6EE7B7] z-20 scale-[1.05]'
+                                          : isLocatorMatch
+                                          ? 'ring-2 ring-emerald-400 z-10'
+                                          : `shadow-sm hover:ring-2 hover:ring-cyan-400 hover:border-cyan-400 hover:z-20 hover:scale-[1.02] ${activeSearch && hasItem ? 'opacity-45' : ''}`
                                       }`}
                                       title={`${palletLocator}: ${
                                         hasItem ? `${item.modelHE} - ${item.partName} (${item.quantity} ${isEn ? 'pcs' : 'ชิ้น'})` : (isEn ? 'Empty' : 'ว่าง')
                                       }`}
                                     >
+                                      {isItemMatch && <SlotSearchPinBadge compact />}
                                       {hasItem ? (
                                         <>
                                           <div className="flex items-center justify-between w-full leading-none">

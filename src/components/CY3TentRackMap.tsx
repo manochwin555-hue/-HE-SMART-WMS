@@ -9,6 +9,8 @@ import { ZoneKpiFormalDashboard } from './ZoneKpiFormalDashboard';
 import { useTranslation } from '../i18n/i18nContext';
 import { LanguageToggle } from './common/LanguageToggle';
 import { resolveCanonicalCoordinate } from '../utils/locatorUtils';
+import { matchesInventorySearch } from '../utils/searchHighlight';
+import { SlotSearchPinBadge } from './common/SearchHighlightBadge';
 import { 
   Building2, 
   Search, 
@@ -31,6 +33,7 @@ interface CY3TentRackMapProps {
   items: InventoryItem[];
   logs?: MovementLog[];
   searchQuery?: string;
+  onUpdateSearchQuery?: (query: string) => void;
   onOpenScanner: (zone: StorageZone, bay: number, level: ShelfLevel, mode: MovementType) => void;
   onRelocateItem?: (item: InventoryItem) => void;
   onNavigateToCampus?: () => void;
@@ -90,6 +93,7 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
   items,
   logs,
   searchQuery = '',
+  onUpdateSearchQuery,
   onOpenScanner,
   onRelocateItem,
   onNavigateToCampus
@@ -100,6 +104,15 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
   const [floorFilter, setFloorFilter] = useState<'ALL' | 1 | 2 | 3 | 4>('ALL');
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'OCCUPIED' | 'EMPTY' | 'AGING'>('ALL');
   const [localSearch, setLocalSearch] = useState<string>(searchQuery);
+
+  React.useEffect(() => {
+    setLocalSearch(searchQuery || '');
+  }, [searchQuery]);
+
+  const handleSearchChange = (val: string) => {
+    setLocalSearch(val);
+    onUpdateSearchQuery?.(val);
+  };
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [lastSyncTime, setLastSyncTime] = useState<string>(isEn ? 'Synced' : 'ซิงค์แล้ว');
   
@@ -110,7 +123,7 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
   // Hover Tooltip Overlay Data
   const [hoveredSlot, setHoveredSlot] = useState<MiniStatsSlotData | null>(null);
 
-  const activeSearch = (localSearch || searchQuery).trim().toLowerCase();
+  const activeSearch = localSearch.trim().toLowerCase();
 
   // Filter items that belong to CY3 facility or have DY3T locators
   const cy3Items = useMemo(() => {
@@ -365,12 +378,12 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
               type="text"
               placeholder={isEn ? 'Search Model, Locator...' : 'ค้นหา Model, Locator...'}
               value={localSearch}
-              onChange={(e) => setLocalSearch(e.target.value)}
+              onChange={(e) => handleSearchChange(e.target.value)}
               className="w-full h-8 bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-7 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/50 transition-colors shadow-inner"
             />
             {localSearch && (
               <button
-                onClick={() => setLocalSearch('')}
+                onClick={() => handleSearchChange('')}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
                 title={isEn ? 'Clear search' : 'ล้างคำค้นหา'}
               >
@@ -478,15 +491,12 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
                             const hasOverdue = bayItems.some(it => it.agingDays > 30);
 
                             // Search match check
-                            const isSearchMatch = activeSearch && (
-                              bayItems.some(it => 
-                                it.modelHE.toLowerCase().includes(activeSearch) ||
-                                it.partName.toLowerCase().includes(activeSearch) ||
-                                it.locatorCode.toLowerCase().includes(activeSearch) ||
-                                it.useLine.toLowerCase().includes(activeSearch)
-                              ) ||
-                              `${row.rowCode}${bayNum}`.toLowerCase().includes(activeSearch) ||
-                              row.locatorSign.toLowerCase().includes(activeSearch)
+                            const isSearchMatch = Boolean(
+                              activeSearch && (
+                                bayItems.some(it => matchesInventorySearch(it, localSearch)) ||
+                                `${row.rowCode}${bayNum}`.toLowerCase().includes(activeSearch) ||
+                                row.locatorSign.toLowerCase().includes(activeSearch)
+                              )
                             );
 
                             // Filter status logic
@@ -499,12 +509,13 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
                                 key={bayNum}
                                 onMouseEnter={(e) => handleSlotMouseEnter(e, row.rowCode, bayNum, row.locatorSign)}
                                 onMouseLeave={handleSlotMouseLeave}
-                                className={`relative h-20 sm:h-22 rounded-md border flex flex-col justify-between p-0.5 transition-all bg-slate-950/80 ${
+                                className={`relative overflow-visible h-20 sm:h-22 rounded-md border flex flex-col justify-between p-0.5 transition-all bg-slate-950/80 ${
                                   isSearchMatch
-                                    ? 'ring-2 ring-amber-400 bg-amber-400/20 border-amber-300 scale-105 z-10'
+                                    ? 'ring-2 ring-[#6EE7B7] bg-[#065F46]/60 border-[#34D399] shadow-[0_0_12px_rgba(52,211,153,0.8)] scale-105 z-10'
                                     : 'border-slate-700/80 hover:border-blue-400'
                                 }`}
                               >
+                                {isSearchMatch && <SlotSearchPinBadge compact />}
                                 {/* Bay Header Bar (Number 1 to 25) */}
                                 <button
                                   type="button"

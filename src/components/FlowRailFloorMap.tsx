@@ -8,6 +8,8 @@ import { UnifiedSlotModal } from './UnifiedSlotModal';
 import { isA2InventoryItem } from '../utils/zoneKpiHelper';
 import { useTranslation } from '../i18n/i18nContext';
 import { LanguageToggle } from './common/LanguageToggle';
+import { matchesInventorySearch, summarizeSearchMatches } from '../utils/searchHighlight';
+import { SearchMatchCountBadge, SlotSearchPinBadge } from './common/SearchHighlightBadge';
 import { 
   GitCommit, 
   Layers, 
@@ -43,6 +45,7 @@ interface FlowRailFloorMapProps {
   items: InventoryItem[];
   logs?: MovementLog[];
   searchQuery?: string;
+  onUpdateSearchQuery?: (query: string) => void;
   onSelectSlot?: (stationId: string, zone: string, bayNumber: number, level: number) => void;
   onOpenScanner: (zone: StorageZone, bay: number, level: ShelfLevel, mode: MovementType, locatorCode?: string, palletPosition?: string, item?: InventoryItem | null) => void;
   onRelocateItem?: (item: InventoryItem) => void;
@@ -56,6 +59,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
   items,
   logs,
   searchQuery = '',
+  onUpdateSearchQuery,
   onSelectSlot,
   onOpenScanner,
   onRelocateItem,
@@ -66,7 +70,16 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
   const [viewMode, setViewMode] = useState<'3D' | '2D'>('3D');
   const [selectedRailFilter, setSelectedRailFilter] = useState<'ALL' | 'TOP' | 'BOTTOM'>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'OCCUPIED' | 'EMPTY' | 'AGING'>('ALL');
-  const [localSearch, setLocalSearch] = useState<string>('');
+  const [localSearch, setLocalSearch] = useState<string>(searchQuery);
+
+  React.useEffect(() => {
+    setLocalSearch(searchQuery || '');
+  }, [searchQuery]);
+
+  const handleSearchChange = (val: string) => {
+    setLocalSearch(val);
+    onUpdateSearchQuery?.(val);
+  };
   
   // Selected slot detail modal
   const [selectedSlot, setSelectedSlot] = useState<{
@@ -86,7 +99,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
     y: number;
   } | null>(null);
 
-  const activeSearch = searchQuery || localSearch;
+  const activeSearch = localSearch;
 
   // Find item for a specific rail & position (1 Box = 1 Pallet)
   const getItemAtSlot = (railNum: number, posNum: number): InventoryItem | undefined => {
@@ -115,15 +128,21 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
   const isMatchSearch = (item: InventoryItem | undefined, locator: string) => {
     if (!activeSearch.trim()) return true;
     const q = activeSearch.toLowerCase().trim();
+    if (matchesInventorySearch(item, activeSearch)) return true;
     if (locator.toLowerCase().includes(q)) return true;
     if (!item) return false;
-    return (
-      item.modelHE.toLowerCase().includes(q) ||
-      item.partName.toLowerCase().includes(q) ||
-      item.useLine.toLowerCase().includes(q) ||
-      (item.remark && item.remark.toLowerCase().includes(q))
-    );
+    return Boolean(item.remark && item.remark.toLowerCase().includes(q));
   };
+
+  const a2Items = useMemo(
+    () => items.filter((it) => it && typeof it.quantity === 'number' && it.quantity > 0 && isA2InventoryItem(it)),
+    [items]
+  );
+
+  const a2MatchSummary = useMemo(
+    () => summarizeSearchMatches(a2Items, activeSearch),
+    [a2Items, activeSearch]
+  );
 
   // Filtered displayed rails
   const displayedRails = useMemo(() => {
@@ -233,12 +252,12 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
               type="text"
               placeholder={isEn ? 'Search Model, Locator...' : 'ค้นหา Model, Locator...'}
               value={localSearch}
-              onChange={(e) => setLocalSearch(e.target.value)}
+              onChange={(e) => handleSearchChange(e.target.value)}
               className="w-full h-8 bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-7 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/50 transition-colors shadow-inner"
             />
             {localSearch && (
               <button
-                onClick={() => setLocalSearch('')}
+                onClick={() => handleSearchChange('')}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
                 title={isEn ? 'Clear search' : 'ล้างคำค้นหา'}
               >
@@ -286,7 +305,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
             <div className="w-full bg-[#080B10] rounded-xl border border-slate-800 shadow-xs p-3 sm:p-4 space-y-3">
             
             {/* Detail Section Header */}
-            <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800">
               <div className="flex items-center space-x-2">
                 <span className="w-2 h-2 rounded-full bg-blue-500" />
                 <span className="text-xs font-black text-slate-200">
@@ -295,6 +314,11 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                 <span className="text-[10px] text-slate-400 font-mono font-semibold hidden sm:inline">
                   (Single Continuous Flow Grid • FIFO Gravity Rollers)
                 </span>
+                <SearchMatchCountBadge
+                  query={activeSearch}
+                  slotCount={a2MatchSummary.slotCount}
+                  totalQty={a2MatchSummary.totalQty}
+                />
               </div>
 
               {/* Compact Infeed/Outfeed Direction Indicators */}
@@ -434,6 +458,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                                 const locatorCode = `DA2D-1-R${String(railNum).padStart(2, '0')}-${formattedPos}`;
                                 const item = getItemAtSlot(railNum, posNum);
                                 const isMatch = isMatchSearch(item, locatorCode);
+                                const isExactItemMatch = Boolean(activeSearch.trim() && item && matchesInventorySearch(item, activeSearch));
 
                                 // Check special solid red indicator like in the user's diagram for R3-02
                                 const isDiagramRedSample = (railNum === 3 && posNum === 2) || (item && (item.agingStatus === 'OVERDUE' || item.remark?.includes('Red Mark')));
@@ -471,9 +496,11 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                                     }}
                                     onMouseLeave={() => setHoveredSlot(null)}
                                     title={`Locator: ${locatorCode}${item ? `\nModel: ${item.modelHE}\nQty: ${item.quantity} U\nLine: ${item.useLine}` : (isEn ? ' (Empty - Click to receive)' : ' (ว่าง - คลิกเพื่อรับเข้า)')}`}
-                                    className={`h-7.5 sm:h-8 rounded p-0.5 flex flex-col justify-between text-left transition-all cursor-pointer relative overflow-hidden border select-none ${
+                                    className={`h-7.5 sm:h-8 rounded p-0.5 flex flex-col justify-between text-left transition-all cursor-pointer relative overflow-visible border select-none ${
                                       !isSlotActive
                                         ? 'opacity-20 grayscale'
+                                        : isExactItemMatch
+                                        ? 'bg-[#065F46] text-[#ECFDF5] border-[#34D399] ring-2 ring-[#6EE7B7] shadow-[0_0_12px_rgba(52,211,153,0.85)] z-20 scale-[1.03]'
                                         : item
                                         ? isDiagramRedSample
                                           ? 'bg-[#D9043E] text-white border-[#FF1744] shadow-xs'
@@ -483,17 +510,20 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                                         : 'bg-[#0B1017] border-dashed border-[#273244] text-[#667085] hover:border-[#60A5FA] hover:bg-[#111823]'
                                     }`}
                                   >
+                                    {isExactItemMatch && <SlotSearchPinBadge compact />}
                                     {item ? (
                                       <>
                                         {/* Top bar in box: Slot Position and Line */}
                                         <div className="flex items-center justify-between leading-none">
                                           <span className={`text-[7.5px] font-mono font-black truncate ${
-                                            isDiagramRedSample ? 'text-rose-100' : 'text-slate-800'
+                                            isExactItemMatch ? 'text-emerald-100' : isDiagramRedSample ? 'text-rose-100' : 'text-slate-800'
                                           }`}>
                                             {formattedPos}
                                           </span>
                                           <span className={`text-[6.5px] font-mono font-black px-0.5 rounded leading-none ${
-                                            isDiagramRedSample 
+                                            isExactItemMatch
+                                              ? 'bg-emerald-950 text-emerald-200 border border-emerald-400/50'
+                                              : isDiagramRedSample 
                                               ? 'bg-rose-950 text-rose-100 border border-rose-400/40' 
                                               : 'bg-blue-200 text-blue-950'
                                           }`}>
@@ -504,15 +534,17 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                                         {/* Middle info: Model HE - Bold & Compact */}
                                         <div className="w-full leading-tight truncate my-auto">
                                           <span className={`text-[7.5px] sm:text-[8px] font-mono font-black tracking-tight truncate block ${
-                                            isDiagramRedSample ? 'text-white drop-shadow-2xs' : 'text-blue-950'
+                                            isExactItemMatch ? 'text-white drop-shadow-2xs' : isDiagramRedSample ? 'text-white drop-shadow-2xs' : 'text-blue-950'
                                           }`}>
                                             {item.modelHE}
                                           </span>
                                         </div>
 
                                         {/* Bottom info: Quantity & Locator */}
-                                        <div className="flex items-center justify-between pt-0.2 border-t border-black/10 text-[7px] font-mono font-black leading-none">
-                                          <span className={isDiagramRedSample ? 'text-rose-100' : 'text-slate-900'}>
+                                        <div className={`flex items-center justify-between pt-0.2 border-t text-[7px] font-mono font-black leading-none ${
+                                          isExactItemMatch ? 'border-emerald-400/40' : 'border-black/10'
+                                        }`}>
+                                          <span className={isExactItemMatch ? 'text-emerald-100' : isDiagramRedSample ? 'text-rose-100' : 'text-slate-900'}>
                                             {item.quantity}U
                                           </span>
                                           {item.agingDays > 30 && (

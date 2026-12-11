@@ -42,7 +42,9 @@ import {
 import { QRCodeSVG } from 'qrcode.react';
 import { QRScanner } from './QRScanner';
 import { getModelStdCapacity, evaluatePalletCapacity, validateSlotPlacement } from '../utils/inventoryConsistency';
+import { checkOutboundQuarantineBlock } from '../utils/movementTransaction';
 import { resolveCanonicalCoordinate } from '../utils/locatorUtils';
+import { getBangkokDateString } from '../utils/vinylWrappingRule';
 import { useTranslation } from '../i18n/i18nContext';
 
 interface QuickScannerModalProps {
@@ -68,11 +70,15 @@ interface QuickScannerModalProps {
     targetZone?: StorageZone;
     targetBayNumber?: number;
     targetLevel?: ShelfLevel;
+    targetPalletPosition?: string;
     palletPosition?: string;
     locatorCode?: string;
     targetItemId?: string;
     targetLocatorCode?: string;
-  }) => void;
+    inboundDate?: string;
+    productionDate?: string;
+    wrappingDate?: string;
+  }) => { ok: boolean; error?: string } | void;
   initialZone?: StorageZone;
   initialBayNumber?: number;
   initialLevel?: ShelfLevel;
@@ -171,14 +177,15 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
   const [targetZone, setTargetZone] = useState<StorageZone>('F');
   const [targetBayNumber, setTargetBayNumber] = useState<number>(1);
   const [targetLevel, setTargetLevel] = useState<ShelfLevel>(1);
+  const [targetPalletPosition, setTargetPalletPosition] = useState<'P1' | 'P2'>('P1');
 
   const [useLine, setUseLine] = useState<string>('HE2');
   
-  // Date & Time
-  const [manualDate, setManualDate] = useState<string>(() => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  });
+  // Date & Time (AUD-03: Separate Inbound Date, Production Date, Wrapping Date, and QR Date)
+  const [manualDate, setManualDate] = useState<string>(() => getBangkokDateString(new Date()));
+  const [qrLabelDate, setQrLabelDate] = useState<string>(() => getBangkokDateString(new Date()));
+  const [productionDate, setProductionDate] = useState<string>('');
+  const [wrappingDate, setWrappingDate] = useState<string>('');
   const [manualTime, setManualTime] = useState<string>(() => {
     const d = new Date();
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -193,6 +200,8 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
   const [validationError, setValidationError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [copiedQR, setCopiedQR] = useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const submittingRef = useRef<boolean>(false);
 
   // Optional Remarks (Pallet details completely removed per user request)
   const [showAdvancedSettings, setShowAdvancedSettings] = useState<boolean>(false);
@@ -289,20 +298,59 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
     return !availableModels.some(m => m.modelHE.toUpperCase() === clean);
   }, [availableModels, modelHE]);
 
-  // Current item in the clicked slot
+  // Current item in the clicked slot (AUD-08: strictly match targetItemObj or exact P1/P2 without falling back P2 -> P1)
   const currentSlotItem = useMemo(() => {
-    return existingItems.find(it => 
-      it.zone === zone && 
-      it.bayNumber === bayNumber && 
-      it.level === level && 
-      (palletPosition ? (it.palletPosition === palletPosition || (!it.palletPosition && palletPosition === 'P1')) : true)
-    );
-  }, [existingItems, zone, bayNumber, level, palletPosition]);
+    if (targetItemObj) {
+      const exactById = existingItems.find(it => it.id === targetItemObj.id);
+      if (exactById) return exactById;
+    }
+    const targetLoc = activeCustomLocator
+      ? resolveCanonicalCoordinate({ locatorCode: activeCustomLocator, palletPosition }).canonicalLocator.toUpperCase()
+      : formatLocatorCode(zone, bayNumber, level, palletPosition).toUpperCase();
+
+    return existingItems.find(it => {
+      const itCanonical = resolveCanonicalCoordinate({
+        locatorCode: it.locatorCode,
+        zone: it.zone,
+        bayNumber: it.bayNumber,
+        level: it.level,
+        palletPosition: it.palletPosition
+      }).canonicalLocator.toUpperCase();
+
+      if (palletPosition && it.palletPosition && it.palletPosition.toUpperCase() !== palletPosition.toUpperCase()) {
+        return false;
+      }
+      if (palletPosition === 'P2' && !it.palletPosition && !String(it.locatorCode || '').toUpperCase().includes('-P2')) {
+        return false;
+      }
+      return itCanonical === targetLoc;
+    });
+  }, [existingItems, targetItemObj, activeCustomLocator, zone, bayNumber, level, palletPosition]);
+
+  const isMultiPalletTarget = useMemo(() => {
+    const z = String(targetZone);
+    return ['B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'].includes(z) || z.startsWith('CY3');
+  }, [targetZone]);
+
+  // Target locator for transfer
+  const effectiveTargetLocator = useMemo(() => {
+    return formatLocatorCode(targetZone, targetBayNumber, targetLevel, isMultiPalletTarget ? targetPalletPosition : undefined);
+  }, [targetZone, targetBayNumber, targetLevel, isMultiPalletTarget, targetPalletPosition]);
 
   // Target item in the target slot (for transfer)
   const targetSlotItem = useMemo(() => {
-    return existingItems.find(it => it.zone === targetZone && it.bayNumber === targetBayNumber && it.level === targetLevel);
-  }, [existingItems, targetZone, targetBayNumber, targetLevel]);
+    const targetUpper = effectiveTargetLocator.toUpperCase();
+    return existingItems.find(it => {
+      const itLoc = resolveCanonicalCoordinate({
+        locatorCode: it.locatorCode,
+        zone: it.zone,
+        bayNumber: it.bayNumber,
+        level: it.level,
+        palletPosition: it.palletPosition
+      }).canonicalLocator.toUpperCase();
+      return itLoc === targetUpper;
+    });
+  }, [existingItems, effectiveTargetLocator]);
 
   // Current items in this bay across all levels (for IN mode level selection)
   const currentBayItems = useMemo(() => {
@@ -319,21 +367,31 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
     return activeCustomLocator || formatLocatorCode(zone, bayNumber, level, palletPosition);
   }, [activeCustomLocator, zone, bayNumber, level, palletPosition]);
 
-  // Target locator for transfer
-  const effectiveTargetLocator = useMemo(() => {
-    return formatLocatorCode(targetZone, targetBayNumber, targetLevel);
-  }, [targetZone, targetBayNumber, targetLevel]);
-
   // Real-time slot placement & model mixing validation
   const placementValidation = useMemo(() => {
     if (type === 'IN') {
-      return validateSlotPlacement(effectiveCurrentLocator, palletPosition, modelHE, existingItems, actualQty, masterData);
+      return validateSlotPlacement(effectiveCurrentLocator, palletPosition, modelHE, existingItems, actualQty, masterData, language as 'th' | 'en', String(zone));
     }
     if (type === 'TRANSFER') {
-      return validateSlotPlacement(effectiveTargetLocator, 'P1', modelHE, existingItems, actualQty, masterData);
+      return validateSlotPlacement(
+        effectiveTargetLocator,
+        isMultiPalletTarget ? targetPalletPosition : undefined,
+        modelHE,
+        existingItems,
+        actualQty,
+        masterData,
+        language as 'th' | 'en',
+        String(targetZone)
+      );
     }
     return { allowed: true, canMerge: false };
-  }, [type, effectiveCurrentLocator, palletPosition, effectiveTargetLocator, modelHE, existingItems, actualQty, masterData]);
+  }, [type, effectiveCurrentLocator, palletPosition, effectiveTargetLocator, isMultiPalletTarget, targetPalletPosition, modelHE, existingItems, actualQty, masterData, language, zone, targetZone]);
+
+  // AUD-01 Quarantine OUT Guard check for current slot item
+  const outboundQuarantineCheck = useMemo(() => {
+    if (type !== 'OUT' || !currentSlotItem) return { blocked: false };
+    return checkOutboundQuarantineBlock(currentSlotItem, language as 'th' | 'en');
+  }, [type, currentSlotItem, language]);
 
   // Active standard capacity for current model
   const activeStdCapacity = stdQtyPerPallet > 0 ? stdQtyPerPallet : currentModelStdCapacity;
@@ -351,12 +409,12 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
   // Exact standard QR Code string formatted: [PartNo]_[Date]_[Time]_[Line]_[Qty]
   const composedQRString = useMemo(() => {
     const pModel = modelHE.trim().toUpperCase() || 'MODEL';
-    const pDate = manualDate.trim() || '2026-09-29';
+    const pDate = (qrLabelDate || manualDate).trim() || '2026-09-29';
     const pTime = manualTime.trim() || '09:00';
     const pLine = useLine.trim() || 'HE2';
     const pQty = actualQty || 0;
     return `${pModel}_${pDate}_${pTime}_${pLine}_${pQty}`;
-  }, [modelHE, manualDate, manualTime, useLine, actualQty]);
+  }, [modelHE, qrLabelDate, manualDate, manualTime, useLine, actualQty]);
 
   // Auto-sync scanInput when in MANUAL mode
   useEffect(() => {
@@ -379,37 +437,47 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
   // Sync initial props when modal opens (DIRECTLY CONNECTED FROM LAYOUT CLICK)
   useEffect(() => {
     if (isOpen) {
-      const canonical = initialLocatorCode ? resolveCanonicalCoordinate({ locatorCode: initialLocatorCode }) : null;
+      const canonical = initialLocatorCode ? resolveCanonicalCoordinate({ locatorCode: initialLocatorCode, palletPosition: initialPalletPosition }) : null;
       const effZone = canonical ? canonical.zone : initialZone;
       const effBay = canonical ? canonical.bayNumber : initialBayNumber;
       const effLevel = canonical ? canonical.level : initialLevel;
+      const resolvedPos = initialItem?.palletPosition || initialPalletPosition || (initialLocatorCode?.toUpperCase().includes('-P2') ? 'P2' : initialLocatorCode?.toUpperCase().includes('-P1') ? 'P1' : canonical?.palletPosition);
 
       setZone(effZone);
       setBayNumber(effBay);
       setLevel(effLevel);
       setType(initialMode);
-      setPalletPosition(initialPalletPosition);
+      setPalletPosition(resolvedPos);
       setActiveCustomLocator(initialLocatorCode);
       setTargetItemObj(initialItem || null);
       setSuccessMessage(null);
       setValidationError(null);
+      setIsSubmitting(false);
+      submittingRef.current = false;
       setCameraActive(false);
       setShowItemSearchDrawer(false);
       setIsModelDropdownOpen(false);
       setModelSearchQuery('');
 
-      // Determine item in clicked slot
+      // Determine item in clicked slot strictly (never fall back P2 -> P1)
       let found = initialItem || null;
       if (!found && initialLocatorCode) {
+        const targetCanon = resolveCanonicalCoordinate({ locatorCode: initialLocatorCode, palletPosition: resolvedPos }).canonicalLocator.toUpperCase();
         found = existingItems.find(it => {
-          const res = resolveCanonicalCoordinate({ locatorCode: it.locatorCode, zone: it.zone, bayNumber: it.bayNumber, level: it.level });
-          return res.canonicalLocator.toUpperCase() === initialLocatorCode.toUpperCase();
+          if (resolvedPos && it.palletPosition && it.palletPosition.toUpperCase() !== resolvedPos.toUpperCase()) return false;
+          if (resolvedPos === 'P2' && !it.palletPosition && !String(it.locatorCode || '').toUpperCase().includes('-P2')) return false;
+          const res = resolveCanonicalCoordinate({ locatorCode: it.locatorCode, zone: it.zone, bayNumber: it.bayNumber, level: it.level, palletPosition: it.palletPosition });
+          return res.canonicalLocator.toUpperCase() === targetCanon;
         }) || null;
       }
       if (!found) {
-        found = existingItems.find(
-          (it) => it.zone === effZone && it.bayNumber === effBay && it.level === effLevel && (initialPalletPosition ? it.palletPosition === initialPalletPosition : true)
-        ) || null;
+        found = existingItems.find((it) => {
+          if (it.zone !== effZone || it.bayNumber !== effBay || it.level !== effLevel) return false;
+          if (resolvedPos) {
+            return it.palletPosition ? it.palletPosition.toUpperCase() === resolvedPos.toUpperCase() : resolvedPos === 'P1';
+          }
+          return true;
+        }) || null;
       }
 
       if (found) {
@@ -441,10 +509,18 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
         setScanInput('');
       }
 
+      // Reset dates on open (Asia/Bangkok today for inboundDate; blank optional prod/wrap dates)
+      const todayBkk = getBangkokDateString(new Date());
+      setManualDate(todayBkk);
+      setQrLabelDate(todayBkk);
+      setProductionDate('');
+      setWrappingDate('');
+
       // Set target zone for transfer (default to next zone)
       setTargetZone(effZone === 'E' ? 'F' : 'E');
       setTargetBayNumber(1);
       setTargetLevel(1);
+      setTargetPalletPosition('P1');
     }
   }, [isOpen, initialZone, initialBayNumber, initialLevel, initialMode, initialLocatorCode, initialPalletPosition, initialItem, existingItems]);
 
@@ -467,8 +543,7 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
 
   // Quick Date & Time Shortcuts
   const setDateToToday = () => {
-    const d = new Date();
-    setManualDate(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+    setManualDate(getBangkokDateString(new Date()));
   };
 
   const setTimeToNow = () => {
@@ -587,7 +662,8 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
       setModelSearchQuery(parsedModel);
     }
     if (parts.length >= 2 && /^\d{4}-\d{2}-\d{2}$/.test(parts[1])) {
-      setManualDate(parts[1]);
+      // AUD-03: Never overwrite inboundDate/productionDate/wrappingDate by guessing QR date meaning
+      setQrLabelDate(parts[1]);
     }
     if (parts.length >= 3 && /^\d{1,2}:\d{2}$/.test(parts[2])) {
       setManualTime(parts[2]);
@@ -620,9 +696,10 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
     setTimeout(() => setCopiedQR(false), 2000);
   };
 
-  // Form Submit Handler
+  // Form Submit Handler (AUD-06: atomic validation & synchronous submit lock)
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current || isSubmitting) return;
     setValidationError(null);
 
     const cleanModel = modelHE.trim().toUpperCase();
@@ -630,8 +707,8 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
     // Mandatory validation check
     if (type === 'IN') {
       const isMissingModel = !cleanModel;
-      const isMissingQty = !actualQty || actualQty <= 0;
-      const isMissingCap = !stdQtyPerPallet || stdQtyPerPallet <= 0;
+      const isMissingQty = !Number.isFinite(actualQty) || actualQty <= 0;
+      const isMissingCap = !Number.isFinite(stdQtyPerPallet) || stdQtyPerPallet <= 0;
 
       if (isMissingModel || isMissingQty || isMissingCap) {
         const missing: string[] = [];
@@ -648,8 +725,13 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
         return;
       }
 
-      if (!actualQty || actualQty <= 0) {
-        setValidationError('⚠️ กรุณาระบุจำนวนสินค้าให้มากกว่า 0');
+      if (!Number.isFinite(actualQty) || actualQty <= 0) {
+        setValidationError('⚠️ กรุณาระบุจำนวนสินค้าที่ถูกต้องและมากกว่า 0');
+        return;
+      }
+
+      if (!currentSlotItem) {
+        setValidationError('⚠️ ไม่พบสต็อกพาเลทต้นทางในพิกัดที่ระบุ ไม่สามารถทำรายการได้');
         return;
       }
     }
@@ -660,15 +742,21 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
       return;
     }
 
+    // AUD-01 Quarantine OUT validation: Block EXPIRED, CONDITION_NG, non-DUE_TODAY HOLD
+    if (type === 'OUT' && outboundQuarantineCheck.blocked) {
+      setValidationError(outboundQuarantineCheck.reason || '⛔ สินค้าติดสถานะกักกัน (HOLD) ห้ามเบิกออก');
+      return;
+    }
+
     // Stock OUT validation: Check against slot quantity
     if (type === 'OUT' && currentSlotItem && actualQty > currentSlotItem.quantity) {
       setValidationError(`⚠️ จำนวนที่ต้องการเบิก (${actualQty.toLocaleString()}) เกินกว่ายอดคงเหลือในช่อง (${currentSlotItem.quantity.toLocaleString()} ชิ้น)`);
       return;
     }
 
-    // TRANSFER validation: Cannot transfer to same slot
+    // TRANSFER validation: Cannot transfer to identical canonical slot
     if (type === 'TRANSFER') {
-      if (zone === targetZone && bayNumber === targetBayNumber && level === targetLevel) {
+      if (effectiveCurrentLocator.toUpperCase() === effectiveTargetLocator.toUpperCase()) {
         setValidationError('⚠️ พิกัดปลายทางต้องไม่ซ้ำกับพิกัดต้นทาง');
         return;
       }
@@ -678,10 +766,9 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
       }
     }
 
-    // Automatically learn new Parts No if not already in system
-    if (!availableModels.some(m => m.modelHE.toUpperCase() === cleanModel)) {
-      handleLearnNewPart(cleanModel, 'Custom Added Part', actualQty);
-    }
+    // Lock immediately to prevent duplicate submit clicks/taps on PC or iPad
+    submittingRef.current = true;
+    setIsSubmitting(true);
 
     const finalScanInput = inputMode === 'MANUAL'
       ? composedQRString
@@ -689,7 +776,7 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
 
     const effectiveLocator = activeCustomLocator || formatLocatorCode(zone, bayNumber, level, palletPosition);
 
-    onSaveMovement({
+    const result = onSaveMovement({
       type,
       scanInput: finalScanInput,
       modelHE: cleanModel,
@@ -705,20 +792,41 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
       targetZone: type === 'TRANSFER' ? targetZone : undefined,
       targetBayNumber: type === 'TRANSFER' ? targetBayNumber : undefined,
       targetLevel: type === 'TRANSFER' ? targetLevel : undefined,
-      palletPosition,
+      targetPalletPosition: type === 'TRANSFER' && isMultiPalletTarget ? targetPalletPosition : undefined,
+      palletPosition: palletPosition || currentSlotItem?.palletPosition,
       locatorCode: effectiveLocator,
+      targetLocatorCode: type === 'TRANSFER' ? effectiveTargetLocator : undefined,
       targetItemId: targetItemObj?.id || (type === 'OUT' || type === 'TRANSFER' ? currentSlotItem?.id : undefined),
+      inboundDate: type === 'IN' ? manualDate : undefined,
+      productionDate: type === 'IN' && productionDate ? productionDate : undefined,
+      wrappingDate: type === 'IN' && wrappingDate ? wrappingDate : undefined,
     });
+
+    if (result && result.ok === false) {
+      submittingRef.current = false;
+      setIsSubmitting(false);
+      setValidationError(result.error || '⚠️ ไม่สามารถบันทึกข้อมูลได้ กรุณาตรวจสอบพิกัดและจำนวนสินค้า');
+      return;
+    }
+
+    // Automatically learn new Parts No only after transaction succeeds
+    if (!availableModels.some(m => m.modelHE.toUpperCase() === cleanModel)) {
+      handleLearnNewPart(cleanModel, 'Custom Added Part', actualQty);
+    }
 
     const actionText = type === 'IN' ? 'รับเข้า' : type === 'OUT' ? 'เบิกจ่าย' : 'ย้ายพิกัด';
     const locText = effectiveLocator;
-    const targetLocText = type === 'TRANSFER' ? ` -> ${formatLocatorCode(targetZone, targetBayNumber, targetLevel)}` : '';
+    const targetLocText = type === 'TRANSFER' ? ` -> ${effectiveTargetLocator}` : '';
     setSuccessMessage(`✅ บันทึก${actionText} ${cleanModel} ที่ ${locText}${targetLocText} (${actualQty.toLocaleString()} ชิ้น) สำเร็จ!`);
 
     if (batchMode) {
       setScanInput('');
       setRemark('');
-      setTimeout(() => setSuccessMessage(null), 2500);
+      setTimeout(() => {
+        setSuccessMessage(null);
+        submittingRef.current = false;
+        setIsSubmitting(false);
+      }, 1500);
     } else {
       setTimeout(() => onClose(), 1000);
     }
@@ -1144,9 +1252,9 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                 </div>
               )}
 
-              {/* Level Selector Buttons */}
+              {/* Level Selector Buttons + P1/P2 Pallet Selector */}
               {isRackZone && (
-                <div className="pt-1">
+                <div className="pt-1 space-y-1.5">
                   <div className="grid grid-cols-4 gap-1">
                     {([4, 3, 2, 1] as ShelfLevel[]).map((lvl) => {
                       const item = currentBayItems.find((it) => it.level === lvl);
@@ -1155,7 +1263,10 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                         <button
                           key={lvl}
                           type="button"
-                          onClick={() => setLevel(lvl)}
+                          onClick={() => {
+                            setLevel(lvl);
+                            setActiveCustomLocator(undefined);
+                          }}
                           className={`py-1 rounded-md text-center transition-all text-xs font-bold border ${
                             isSelected
                               ? 'bg-emerald-600 text-white border-emerald-400 shadow-xs'
@@ -1169,28 +1280,62 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                       );
                     })}
                   </div>
+                  <div className="flex items-center justify-between gap-2 text-[10.5px]">
+                    <span className="text-slate-400 font-bold">ตำแหน่งพาเลท (Pallet Pos):</span>
+                    <div className="grid grid-cols-2 gap-1 w-32">
+                      {(['P1', 'P2'] as const).map((pos) => (
+                        <button
+                          key={pos}
+                          type="button"
+                          onClick={() => {
+                            setPalletPosition(pos);
+                            setActiveCustomLocator(undefined);
+                          }}
+                          className={`py-0.5 rounded font-mono font-black border transition-all ${
+                            palletPosition === pos
+                              ? 'bg-amber-500 text-slate-950 border-amber-300'
+                              : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500'
+                          }`}
+                        >
+                          {pos}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
           )}
 
           {type === 'OUT' && (
-            <div className="bg-slate-950/70 p-2.5 rounded-xl border border-blue-500/40 flex items-center justify-between text-xs">
-              <div>
-                <span className="text-[10px] text-slate-400 block">พิกัดเบิกออก (ต้นทาง):</span>
-                <span className="font-mono font-black text-amber-300 text-sm">
-                  {formatLocatorCode(zone, bayNumber, level)}
-                </span>
-                <span className="text-[10.5px] text-slate-400 ml-1.5">
-                  (Zone {zone} &bull; Bay {bayNumber} &bull; ชั้น {level})
-                </span>
+            <div className="space-y-2">
+              <div className="bg-slate-950/70 p-2.5 rounded-xl border border-blue-500/40 flex items-center justify-between text-xs">
+                <div>
+                  <span className="text-[10px] text-slate-400 block">พิกัดเบิกออก (ต้นทาง):</span>
+                  <span className="font-mono font-black text-amber-300 text-sm">
+                    {activeCustomLocator || formatLocatorCode(zone, bayNumber, level, palletPosition)}
+                  </span>
+                  <span className="text-[10.5px] text-slate-400 ml-1.5">
+                    (Zone {zone} &bull; Bay {bayNumber} &bull; ชั้น {level}{palletPosition ? ` • ${palletPosition}` : ''})
+                  </span>
+                </div>
+                <div className="text-right">
+                  <span className="text-[10px] text-slate-400 block">สต็อกในช่อง:</span>
+                  <span className="font-mono font-black text-emerald-400 text-sm">
+                    {currentSlotItem ? `${currentSlotItem.quantity.toLocaleString()} ชิ้น` : 'ว่าง (0)'}
+                  </span>
+                </div>
               </div>
-              <div className="text-right">
-                <span className="text-[10px] text-slate-400 block">สต็อกในช่อง:</span>
-                <span className="font-mono font-black text-emerald-400 text-sm">
-                  {currentSlotItem ? `${currentSlotItem.quantity.toLocaleString()} ชิ้น` : 'ว่าง (0)'}
-                </span>
-              </div>
+
+              {outboundQuarantineCheck.blocked && (
+                <div className="bg-rose-950/90 border-2 border-rose-500 p-2.5 rounded-xl text-xs text-rose-200 space-y-1">
+                  <div className="flex items-center gap-1.5 font-black text-rose-300">
+                    <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                    <span>{isEn ? 'Quarantine HOLD — OUT Disabled' : 'สินค้าติดสถานะกักกัน / หมดอายุ (HOLD) ห้ามเบิกออก'}</span>
+                  </div>
+                  <p className="text-[11px] text-rose-100">{outboundQuarantineCheck.reason}</p>
+                </div>
+              )}
             </div>
           )}
 
@@ -1200,7 +1345,7 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                 <div>
                   <span className="text-[10px] text-slate-400 block">พิกัดต้นทาง (Origin):</span>
                   <span className="font-mono font-bold text-amber-300">
-                    {formatLocatorCode(zone, bayNumber, level)}
+                    {activeCustomLocator || formatLocatorCode(zone, bayNumber, level, palletPosition)}
                   </span>
                   <span className="text-[10px] text-slate-400 ml-1">
                     ({currentSlotItem?.quantity || 0} ชิ้น)
@@ -1212,7 +1357,7 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                 <div className="text-right">
                   <span className="text-[10px] text-purple-300 block font-bold">พิกัดปลายทางใหม่ (Destination):</span>
                   <span className="font-mono font-black text-emerald-300 text-sm">
-                    {formatLocatorCode(targetZone, targetBayNumber, targetLevel)}
+                    {effectiveTargetLocator}
                   </span>
                 </div>
               </div>
@@ -1333,6 +1478,28 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                   )}
                 </div>
               </div>
+
+              {isMultiPalletTarget && (
+                <div className="flex items-center justify-between gap-2 pt-1 border-t border-purple-900/30">
+                  <span className="text-[10px] font-bold text-slate-300">4. ตำแหน่งพาเลทปลายทาง (Target Pallet Pos):</span>
+                  <div className="grid grid-cols-2 gap-1 w-32">
+                    {(['P1', 'P2'] as const).map((pos) => (
+                      <button
+                        key={pos}
+                        type="button"
+                        onClick={() => setTargetPalletPosition(pos)}
+                        className={`py-1 rounded-lg text-xs font-mono font-black border transition-all ${
+                          targetPalletPosition === pos
+                            ? 'bg-purple-600 text-white border-purple-400 shadow-sm'
+                            : 'bg-slate-900 text-slate-300 border-slate-700 hover:bg-slate-800'
+                        }`}
+                      >
+                        {pos}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -1550,7 +1717,7 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                 <div>
                   <div className="flex items-center justify-between text-[10px] text-slate-400 mb-0.5">
                     <span className="font-bold">
-                      {type === 'IN' ? 'วันที่รับเข้า (Inbound Date):' : 'วันที่เบิกออก (OUT Date):'}
+                      {type === 'IN' ? 'วันที่รับเข้าจริง (Inbound Date):' : 'วันที่เบิกออก (OUT Date):'}
                     </span>
                     <button
                       type="button"
@@ -1567,13 +1734,45 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                     className="w-full h-7 bg-slate-900 border border-slate-700 focus:border-amber-400 rounded px-2 font-mono text-xs text-white focus:outline-none"
                     required
                   />
-                  {type === 'OUT' && currentSlotItem?.date && (
+                  {type === 'IN' && qrLabelDate && qrLabelDate !== manualDate && (
+                    <span className="text-[9.5px] text-cyan-400 font-mono block mt-0.5">
+                      🏷️ วันที่บน QR: {qrLabelDate} (ไม่ทับวันรับเข้า)
+                    </span>
+                  )}
+                  {type === 'OUT' && currentSlotItem?.storageInDate && (
                     <span className="text-[9.5px] text-slate-500 font-mono block mt-0.5">
-                      📥 รับเข้าเดิม: {currentSlotItem.date}
+                      📥 รับเข้าเดิม: {currentSlotItem.storageInDate.slice(0, 10)}
                     </span>
                   )}
                 </div>
               </div>
+
+              {type === 'IN' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-slate-800/80">
+                  <div>
+                    <label className="block text-[10px] text-slate-400 font-bold mb-0.5">
+                      วันผลิต (Production Date — แยกจากวันรับเข้า):
+                    </label>
+                    <input
+                      type="date"
+                      value={productionDate}
+                      onChange={(e) => setProductionDate(e.target.value)}
+                      className="w-full h-7 bg-slate-900 border border-slate-700 focus:border-emerald-400 rounded px-2 font-mono text-xs text-white focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-slate-400 font-bold mb-0.5">
+                      วันห่อ Vinyl (Wrapping Date — แยกจากวันรับเข้า):
+                    </label>
+                    <input
+                      type="date"
+                      value={wrappingDate}
+                      onChange={(e) => setWrappingDate(e.target.value)}
+                      className="w-full h-7 bg-slate-900 border border-slate-700 focus:border-amber-400 rounded px-2 font-mono text-xs text-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             /* TRANSFER Mode: Date Only, No Lines */
@@ -1595,9 +1794,9 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                 className="w-full h-7 bg-slate-900 border border-slate-700 focus:border-amber-400 rounded px-2 font-mono text-xs text-white focus:outline-none"
                 required
               />
-              {currentSlotItem?.date && (
+              {currentSlotItem?.storageInDate && (
                 <span className="text-[9.5px] text-slate-500 font-mono block mt-0.5">
-                  📥 รับเข้าเดิม: {currentSlotItem.date}
+                  📥 รับเข้าเดิม: {currentSlotItem.storageInDate.slice(0, 10)}
                 </span>
               )}
             </div>
@@ -1630,9 +1829,9 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
           <button
             type="button"
             onClick={handleSubmit}
-            disabled={(type === 'IN' && (!modelHE.trim() || !actualQty || actualQty <= 0 || !stdQtyPerPallet || stdQtyPerPallet <= 0)) || !placementValidation.allowed}
+            disabled={isSubmitting || (type === 'IN' && (!modelHE.trim() || !actualQty || actualQty <= 0 || !stdQtyPerPallet || stdQtyPerPallet <= 0)) || !placementValidation.allowed || ((type === 'OUT' || type === 'TRANSFER') && !currentSlotItem) || (type === 'OUT' && outboundQuarantineCheck.blocked)}
             className={`flex-1 h-10 rounded-xl font-black text-xs sm:text-sm text-white shadow-md flex items-center justify-center gap-1.5 transition-all active:scale-[0.99] ${
-              (type === 'IN' && (!modelHE.trim() || !actualQty || actualQty <= 0 || !stdQtyPerPallet || stdQtyPerPallet <= 0)) || !placementValidation.allowed
+              isSubmitting || (type === 'IN' && (!modelHE.trim() || !actualQty || actualQty <= 0 || !stdQtyPerPallet || stdQtyPerPallet <= 0)) || !placementValidation.allowed || ((type === 'OUT' || type === 'TRANSFER') && !currentSlotItem) || (type === 'OUT' && outboundQuarantineCheck.blocked)
                 ? 'bg-slate-800 cursor-not-allowed text-slate-500 border border-slate-700'
                 : type === 'IN'
                 ? 'bg-emerald-600 hover:bg-emerald-500 ring-1 ring-emerald-400'
@@ -1643,8 +1842,14 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
           >
             <Zap className="w-3.5 h-3.5" />
             <span>
-              {!placementValidation.allowed
-                ? '⛔ ไม่สามารถบันทึกได้ (ห้ามจัดเก็บปน Model)'
+              {isSubmitting
+                ? 'กำลังบันทึก...'
+                : (type === 'OUT' && outboundQuarantineCheck.blocked)
+                ? '⛔ ติดสถานะกักกัน / หมดอายุ (HOLD) ห้ามเบิกออก'
+                : !placementValidation.allowed
+                ? '⛔ ไม่สามารถบันทึกได้ (ห้ามจัดเก็บปน/พิกัดไม่ชัดเจน)'
+                : (type === 'OUT' || type === 'TRANSFER') && !currentSlotItem
+                ? '⛔ ไม่พบสต็อกพาเลทต้นทาง'
                 : type === 'IN' && (!modelHE.trim() || !actualQty || actualQty <= 0 || !stdQtyPerPallet || stdQtyPerPallet <= 0)
                 ? '⚠️ ต้องกรอก (Parts No, จำนวน, ความจุ) ให้ครบ 3 ช่อง'
                 : actualQty > 0
@@ -1652,7 +1857,7 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                   ? `ยืนยันรับเข้า (${actualQty.toLocaleString()} ชิ้น)`
                   : type === 'OUT'
                   ? `ยืนยันเบิกออก (${actualQty.toLocaleString()} ชิ้น)`
-                  : `ยืนยันย้าย (${actualQty.toLocaleString()} ชิ้น) ➔ ${formatLocatorCode(targetZone, targetBayNumber, targetLevel)}`
+                  : `ยืนยันย้าย (${actualQty.toLocaleString()} ชิ้น) ➔ ${effectiveTargetLocator}`
                 : 'กรุณาระบุจำนวน'}
             </span>
           </button>

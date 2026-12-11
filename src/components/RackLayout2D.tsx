@@ -17,11 +17,14 @@ import {
 } from 'lucide-react';
 import { useTranslation } from '../i18n/i18nContext';
 import { LanguageToggle } from './common/LanguageToggle';
+import { matchesInventorySearch, summarizeSearchMatches } from '../utils/searchHighlight';
+import { SearchMatchCountBadge, SlotSearchPinBadge } from './common/SearchHighlightBadge';
 
 interface RackLayout2DProps {
   items: InventoryItem[];
   logs?: MovementLog[];
   searchQuery?: string;
+  onUpdateSearchQuery?: (query: string) => void;
   initialSectionTab?: 'FLOOR_DA4D1' | 'RACK_ZONES' | 'FULL3D' | 'FRONT_ELEVATION';
   onSelectBay: (zone: StorageZone, bayNumber: number) => void;
   onOpen3D: (zone: StorageZone, bayNumber: number) => void;
@@ -39,6 +42,7 @@ export const RackLayout2D: React.FC<RackLayout2DProps> = ({
   items,
   logs = [],
   searchQuery = '',
+  onUpdateSearchQuery,
   initialSectionTab = 'FULL3D',
   onSelectBay,
   onOpen3D,
@@ -75,6 +79,16 @@ export const RackLayout2D: React.FC<RackLayout2DProps> = ({
   const rackItems = useMemo(() => {
     return items.filter(it => allRackZones.includes(it.zone as StorageZone));
   }, [items]);
+
+  const rackMatchSummary = useMemo(
+    () => summarizeSearchMatches(rackItems, localSearch),
+    [rackItems, localSearch]
+  );
+
+  const handleSearchChange = (val: string) => {
+    setLocalSearch(val);
+    onUpdateSearchQuery?.(val);
+  };
 
   return (
     <div className="flex flex-col h-full w-full bg-[#07090D] text-slate-100 overflow-hidden select-none font-sans">
@@ -161,12 +175,12 @@ export const RackLayout2D: React.FC<RackLayout2DProps> = ({
               type="text"
               placeholder={isEn ? 'Search Model, Locator...' : 'ค้นหา Model, Locator...'}
               value={localSearch}
-              onChange={(e) => setLocalSearch(e.target.value)}
+              onChange={(e) => handleSearchChange(e.target.value)}
               className="w-full h-8 bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-7 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/50 transition-colors shadow-inner"
             />
             {localSearch && (
               <button
-                onClick={() => setLocalSearch('')}
+                onClick={() => handleSearchChange('')}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
                 title={isEn ? 'Clear search' : 'ล้างคำค้นหา'}
               >
@@ -267,13 +281,18 @@ export const RackLayout2D: React.FC<RackLayout2DProps> = ({
         {activeSectionTab === 'RACK_ZONES' && (
           <div className="w-full h-full flex-1 min-h-0 overflow-auto p-4 flex flex-col items-center animate-fadeIn bg-radial from-slate-900 via-[#0a0f18] to-[#07090D]">
             <div className="w-full max-w-6xl space-y-3">
-              <div className="flex items-center justify-between text-xs px-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-1">
                 <h3 className="font-black text-white text-base flex items-center gap-2">
                   <span>{isEn ? 'Top 2D Plan View - Zone A4 Selective Racks' : 'แปลนบน (Top 2D Plan View) - อาคาร A4 Selective Racks'}</span>
                   <span className="text-[10px] px-2 py-0.5 bg-blue-500/20 text-blue-300 rounded border border-blue-500/40">
                     DA4D-2 (B-F) &amp; DA4D-3 (G-K)
                   </span>
                 </h3>
+                <SearchMatchCountBadge
+                  query={localSearch}
+                  slotCount={rackMatchSummary.slotCount}
+                  totalQty={rackMatchSummary.totalQty}
+                />
               </div>
 
               <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-3 shadow-2xl">
@@ -283,6 +302,8 @@ export const RackLayout2D: React.FC<RackLayout2DProps> = ({
                   const currentZoneItems = rackItems.filter(it => it.zone === zone);
                   const occ = currentZoneItems.length;
                   const cap = zoneBays * 4;
+                  const activeTrimmed = localSearch.trim();
+                  const rowHasMatch = Boolean(activeTrimmed && currentZoneItems.some(it => matchesInventorySearch(it, activeTrimmed)));
 
                   return (
                     <div
@@ -292,12 +313,16 @@ export const RackLayout2D: React.FC<RackLayout2DProps> = ({
                         setActiveSectionTab('FRONT_ELEVATION');
                       }}
                       className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center gap-3.5 ${
-                        isSelected
+                        rowHasMatch
+                          ? 'bg-emerald-950/30 border-emerald-500/80 ring-1 ring-emerald-400/50'
+                          : isSelected
                           ? 'bg-blue-950/40 border-blue-500 ring-1 ring-blue-500/40'
                           : 'bg-slate-900/80 border-slate-800 hover:border-slate-700 hover:bg-slate-900'
                       }`}
                     >
-                      <span className="w-9 h-9 rounded-lg bg-blue-600 text-white font-mono font-black flex items-center justify-center text-sm shrink-0 shadow-md">
+                      <span className={`w-9 h-9 rounded-lg text-white font-mono font-black flex items-center justify-center text-sm shrink-0 shadow-md ${
+                        rowHasMatch ? 'bg-emerald-600 ring-2 ring-emerald-300' : 'bg-blue-600'
+                      }`}>
                         {zone}
                       </span>
 
@@ -313,6 +338,7 @@ export const RackLayout2D: React.FC<RackLayout2DProps> = ({
                           const bayNum = idx + 1;
                           const bayItems = currentZoneItems.filter(it => it.bayNumber === bayNum);
                           const hasItems = bayItems.length > 0;
+                          const hasMatch = Boolean(activeTrimmed && bayItems.some(it => matchesInventorySearch(it, activeTrimmed)));
                           return (
                             <div
                               key={idx}
@@ -320,12 +346,15 @@ export const RackLayout2D: React.FC<RackLayout2DProps> = ({
                                 e.stopPropagation();
                                 onSelectBay(zone, bayNum);
                               }}
-                              className={`h-7 rounded flex items-center justify-center font-mono text-[10px] font-bold border transition-colors ${
-                                hasItems 
-                                  ? 'bg-blue-600 border-blue-400 text-white shadow-xs' 
-                                  : 'bg-slate-950/80 border-slate-800 text-slate-500 hover:border-slate-700'
+                              className={`relative h-7 rounded flex items-center justify-center font-mono text-[10px] font-bold border transition-all ${
+                                hasMatch
+                                  ? 'bg-[#065F46] border-[#34D399] text-[#ECFDF5] ring-2 ring-[#6EE7B7] shadow-[0_0_12px_rgba(52,211,153,0.85)] z-10 scale-[1.04]'
+                                  : hasItems 
+                                  ? `bg-blue-600 border-blue-400 text-white shadow-xs ${activeTrimmed ? 'opacity-45' : ''}` 
+                                  : `bg-slate-950/80 border-slate-800 text-slate-500 hover:border-slate-700 ${activeTrimmed ? 'opacity-45' : ''}`
                               }`}
                             >
+                              {hasMatch && <SlotSearchPinBadge compact />}
                               B{bayNum}
                             </div>
                           );

@@ -7,6 +7,8 @@ import { ZoneKpiFormalDashboard } from './ZoneKpiFormalDashboard';
 import { useTranslation } from '../i18n/i18nContext';
 import { LanguageToggle } from './common/LanguageToggle';
 import { parseA5TentLocator } from '../utils/a5TentLocatorParser';
+import { matchesInventorySearch, summarizeSearchMatches } from '../utils/searchHighlight';
+import { SearchMatchCountBadge, SlotSearchPinBadge } from './common/SearchHighlightBadge';
 import { 
   Building2, 
   Search, 
@@ -40,6 +42,7 @@ interface A5TentFloorStagingMapProps {
   items: InventoryItem[];
   logs?: MovementLog[];
   searchQuery?: string;
+  onUpdateSearchQuery?: (query: string) => void;
   onSelectSlot?: (tentId: string, groupNumber: number, rowCode: string, columnNumber: number) => void;
   onOpenScanner: (
     zone: StorageZone, 
@@ -105,6 +108,7 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
   items,
   logs,
   searchQuery = '',
+  onUpdateSearchQuery,
   onSelectSlot,
   onOpenScanner,
   onRelocateItem,
@@ -124,6 +128,15 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
   const [viewMode, setViewMode] = useState<'3D_CANOPY_TENTS' | 'TENT_DETAIL'>('3D_CANOPY_TENTS');
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'OCCUPIED' | 'EMPTY' | 'AGING'>('ALL');
   const [localSearch, setLocalSearch] = useState<string>(searchQuery);
+
+  React.useEffect(() => {
+    setLocalSearch(searchQuery || '');
+  }, [searchQuery]);
+
+  const handleSearchChange = (val: string) => {
+    setLocalSearch(val);
+    onUpdateSearchQuery?.(val);
+  };
   const [selectedSlotData, setSelectedSlotData] = useState<{
     tentNum: number;
     groupNum: number;
@@ -155,7 +168,7 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
   } | null>(null);
 
   // Sync external search query
-  const activeSearch = localSearch || searchQuery;
+  const activeSearch = localSearch;
 
   // Filter items in A5 Tent facility or matching DA5T locator
   const a5Items = useMemo(() => {
@@ -178,6 +191,23 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
 
     return map;
   }, [a5Items]);
+
+  const a5MatchSummary = useMemo(
+    () => summarizeSearchMatches(a5Items, activeSearch),
+    [a5Items, activeSearch]
+  );
+
+  const tentMatchCounts = useMemo(() => {
+    const counts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    if (!activeSearch.trim()) return counts;
+    slotMap.forEach((item, key) => {
+      if (matchesInventorySearch(item, activeSearch)) {
+        const tentNum = parseInt(key.split('-')[0], 10);
+        if (counts[tentNum] !== undefined) counts[tentNum] += 1;
+      }
+    });
+    return counts;
+  }, [slotMap, activeSearch]);
 
   // Calculate statistics
   const stats = useMemo(() => {
@@ -230,10 +260,7 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
     if (activeSearch.trim()) {
       const q = activeSearch.toLowerCase().trim();
       const matchesLoc = locator.toLowerCase().includes(q);
-      const matchesModel = item && item.modelHE.toLowerCase().includes(q);
-      const matchesName = item && item.partName.toLowerCase().includes(q);
-      const matchesQR = item && item.qrCode.toLowerCase().includes(q);
-      isSearchHit = !!(matchesLoc || matchesModel || matchesName || matchesQR);
+      isSearchHit = !!(matchesInventorySearch(item, activeSearch) || matchesLoc);
     }
 
     return { isVisible: true, isSearchHit, item, locator };
@@ -333,22 +360,35 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
 
           {/* 2. Sub-Zone Selector: Tent 1 - 4 */}
           <div className="inline-flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800 text-xs font-bold shrink-0">
-            {TENTS.map((tent) => (
-              <button
-                key={tent.number}
-                onClick={() => {
-                  setSelectedTent(tent.number);
-                  setViewMode('TENT_DETAIL');
-                }}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${
-                  viewMode === 'TENT_DETAIL' && selectedTent === tent.number
-                    ? 'bg-emerald-600 text-white font-black shadow-xs'
-                    : 'text-slate-300 hover:text-white hover:bg-slate-800'
-                }`}
-              >
-                Tent {tent.number}
-              </button>
-            ))}
+            {TENTS.map((tent) => {
+              const hitCount = tentMatchCounts[tent.number] || 0;
+              const isActiveTent = viewMode === 'TENT_DETAIL' && selectedTent === tent.number;
+              return (
+                <button
+                  key={tent.number}
+                  onClick={() => {
+                    setSelectedTent(tent.number);
+                    setViewMode('TENT_DETAIL');
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 ${
+                    hitCount > 0
+                      ? isActiveTent
+                        ? 'bg-emerald-600 text-white font-black ring-2 ring-emerald-300 shadow-xs'
+                        : 'bg-emerald-950/80 text-emerald-200 border border-emerald-500/60'
+                      : isActiveTent
+                      ? 'bg-emerald-600 text-white font-black shadow-xs'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                  }`}
+                >
+                  <span>Tent {tent.number}</span>
+                  {hitCount > 0 && (
+                    <span className="px-1 py-0.2 rounded bg-emerald-400 text-slate-950 font-mono text-[9px] font-black leading-none">
+                      {hitCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -360,12 +400,12 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
               type="text"
               placeholder={isEn ? 'Search Model, Locator...' : 'ค้นหา Model, Locator...'}
               value={localSearch}
-              onChange={(e) => setLocalSearch(e.target.value)}
+              onChange={(e) => handleSearchChange(e.target.value)}
               className="w-full h-8 bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-7 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/50 transition-colors shadow-inner"
             />
             {localSearch && (
               <button
-                onClick={() => setLocalSearch('')}
+                onClick={() => handleSearchChange('')}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
                 title={isEn ? 'Clear search' : 'ล้างคำค้นหา'}
               >
@@ -652,7 +692,19 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
       {/* VIEW 2: DETAILED TENT GRID VIEW (FULL HEIGHT RESPONSIVE 2D BLUEPRINT)      */}
       {/* ========================================================================= */}
       {viewMode === 'TENT_DETAIL' && (
-        <div className="w-full h-full min-h-0 flex flex-col p-2 sm:p-2.5 overflow-hidden">
+        <div className="w-full h-full min-h-0 flex flex-col p-2 sm:p-2.5 overflow-hidden gap-1.5">
+          {activeSearch.trim() && (
+            <div className="flex items-center justify-between px-1 shrink-0">
+              <span className="text-[11px] font-bold text-slate-300">
+                {isEn ? `A5 Tent #${selectedTent} 2D Grid` : `ผัง 2D เต็นท์ A5 #${selectedTent}`}
+              </span>
+              <SearchMatchCountBadge
+                query={activeSearch}
+                slotCount={a5MatchSummary.slotCount}
+                totalQty={a5MatchSummary.totalQty}
+              />
+            </div>
+          )}
           {/* Interactive Blueprint Canvas - Flex to fill container */}
           <div className="bg-[#080B10] rounded-xl p-2 sm:p-3 shadow-md border border-slate-800 flex-1 flex flex-col min-h-0 overflow-auto text-left">
             <div className="min-w-[840px] flex-1 flex flex-col justify-between">
@@ -732,7 +784,9 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                             if (isSelected) {
                               cellBg = 'bg-blue-600 ring-2 ring-blue-400 text-white animate-pulse';
                             } else if (isSearchHit) {
-                              cellBg = 'bg-[#064E3B] border-[#10B981] text-[#D1FAE5] ring-1 ring-[#10B981]';
+                              cellBg = 'bg-[#065F46] border-[#34D399] text-[#ECFDF5] ring-2 ring-[#6EE7B7] shadow-[0_0_12px_rgba(52,211,153,0.85)] z-20 scale-[1.03]';
+                            } else if (activeSearch.trim() && item) {
+                              cellBg += ' opacity-45';
                             }
 
                             return (
@@ -765,11 +819,12 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                                   }
                                 }}
                                 onMouseLeave={() => setHoveredSlot(null)}
-                                className={`w-full h-full min-h-[34px] sm:min-h-[40px] border rounded p-0.5 sm:p-1 flex flex-col justify-between items-center text-center transition-all cursor-pointer relative overflow-hidden select-none active:scale-[0.98] ${cellBg} ${
+                                className={`w-full h-full min-h-[34px] sm:min-h-[40px] border rounded p-0.5 sm:p-1 flex flex-col justify-between items-center text-center transition-all cursor-pointer relative overflow-visible select-none active:scale-[0.98] ${cellBg} ${
                                   !isVisible ? 'opacity-20' : 'opacity-100'
                                 }`}
                                 title={`Locator: ${locator}${item ? ` | ${item.modelHE} - ${item.partName}` : (isEn ? ' (Empty)' : ' (ว่าง)')}`}
                               >
+                                {isSearchHit && <SlotSearchPinBadge compact />}
                                 <div className="w-full flex items-center justify-between text-[7px] sm:text-[8px] font-mono leading-none">
                                   <span className="font-black opacity-80">{rowCode}</span>
                                   {item && (

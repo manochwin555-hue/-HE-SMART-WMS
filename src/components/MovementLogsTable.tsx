@@ -9,6 +9,7 @@ import {
   Layers, 
   ArrowDownRight, 
   ArrowUpRight,
+  ArrowRightLeft,
   Filter,
   ShieldAlert,
   Boxes,
@@ -43,6 +44,8 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
     let inQty = 0;
     let outCount = 0;
     let outQty = 0;
+    let transferCount = 0;
+    let transferQty = 0;
     let doneCount = 0;
     let waitQrCount = 0;
     let discrepancyCount = 0;
@@ -55,6 +58,9 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
       } else if (l.type === 'OUT') {
         outCount++;
         outQty += q;
+      } else if (l.type === 'TRANSFER') {
+        transferCount++;
+        transferQty += q;
       }
 
       if (l.scanStatus === 'DONE') doneCount++;
@@ -72,6 +78,9 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
       outCount,
       outQty,
       outPct: Math.round((outCount / total) * 100),
+      transferCount,
+      transferQty,
+      transferPct: Math.round((transferCount / total) * 100),
       doneCount,
       donePct: Math.round((doneCount / total) * 100),
       waitQrCount,
@@ -84,6 +93,7 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
   const activeStatusKey = useMemo(() => {
     if (typeFilter === 'IN' && statusFilter === 'ALL' && gapFilter === 'ALL') return 'IN';
     if (typeFilter === 'OUT' && statusFilter === 'ALL' && gapFilter === 'ALL') return 'OUT';
+    if (typeFilter === 'TRANSFER' && statusFilter === 'ALL' && gapFilter === 'ALL') return 'TRANSFER';
     if (statusFilter === 'DONE' && typeFilter === 'ALL' && gapFilter === 'ALL') return 'DONE';
     if (statusFilter === 'WAIT_QR' && typeFilter === 'ALL' && gapFilter === 'ALL') return 'WAIT_QR';
     if (gapFilter === 'DISCREPANCY' && typeFilter === 'ALL' && statusFilter === 'ALL') return 'DISCREPANCY';
@@ -91,7 +101,7 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
     return 'CUSTOM';
   }, [typeFilter, statusFilter, gapFilter]);
 
-  const handleSelectStatusTab = (key: 'ALL' | 'IN' | 'OUT' | 'DONE' | 'WAIT_QR' | 'DISCREPANCY') => {
+  const handleSelectStatusTab = (key: 'ALL' | 'IN' | 'OUT' | 'TRANSFER' | 'DONE' | 'WAIT_QR' | 'DISCREPANCY') => {
     if (key === 'ALL') {
       setTypeFilter('ALL');
       setStatusFilter('ALL');
@@ -102,6 +112,10 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
       setGapFilter('ALL');
     } else if (key === 'OUT') {
       setTypeFilter(prev => prev === 'OUT' ? 'ALL' : 'OUT');
+      setStatusFilter('ALL');
+      setGapFilter('ALL');
+    } else if (key === 'TRANSFER') {
+      setTypeFilter(prev => prev === 'TRANSFER' ? 'ALL' : 'TRANSFER');
       setStatusFilter('ALL');
       setGapFilter('ALL');
     } else if (key === 'DONE') {
@@ -121,11 +135,15 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
 
   // Filter logs logic
   const filteredLogs = logs.filter((log) => {
+    const q = searchTerm.toLowerCase();
     const matchesSearch =
-      log.scanInput.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      log.modelHE.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      log.locatorCode.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      log.useLine.toLowerCase().includes(searchTerm.toLowerCase());
+      !q ||
+      log.scanInput.toLowerCase().includes(q) ||
+      log.modelHE.toLowerCase().includes(q) ||
+      log.locatorCode.toLowerCase().includes(q) ||
+      (log.locatorDetail || '').toLowerCase().includes(q) ||
+      (log.remark || '').toLowerCase().includes(q) ||
+      log.useLine.toLowerCase().includes(q);
 
     const matchesStatus = statusFilter === 'ALL' || log.scanStatus === statusFilter;
     const matchesType = typeFilter === 'ALL' || log.type === typeFilter;
@@ -160,16 +178,68 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
     return matchesSearch && matchesStatus && matchesType && matchesLine && matchesZone && matchesGap;
   });
 
-  // Helper to parse zone, bay & level from locator string e.g. "DA4D-1.02-B11-L1"
-  const parseLocator = (loc: string): { zone: StorageZone; bay: number; level: string } | null => {
-    const parts = loc.split('-');
-    if (parts.length >= 3) {
-      const code = parts[2]; // e.g. "B11" or "E6"
+  // Helper to parse zone, bay & level from locator string across all zones
+  const parseLocator = (loc: string): { label: string; levelLabel: string; zone: StorageZone; bay: number } | null => {
+    const clean = (loc || '').trim().toUpperCase();
+    const rackMatch = clean.match(/DA4D-[23]-([B-K])0*(\d+)-L([1-4])/);
+    if (rackMatch) {
+      return {
+        label: `Rack ${rackMatch[1]}${parseInt(rackMatch[2], 10)}`,
+        levelLabel: isEn ? `L${rackMatch[3]}` : `ชั้น ${rackMatch[3]}`,
+        zone: rackMatch[1] as StorageZone,
+        bay: parseInt(rackMatch[2], 10)
+      };
+    }
+    const cy3Match = clean.match(/DY3T-1\.0([1-4])-([A-D])?0*(\d+)-L([1-4])/);
+    if (cy3Match) {
+      const rowLetter = cy3Match[2] || (cy3Match[1] === '1' ? 'A' : cy3Match[1] === '2' ? 'B' : cy3Match[1] === '3' ? 'C' : 'D');
+      return {
+        label: `CY3-${rowLetter}${parseInt(cy3Match[3], 10)}`,
+        levelLabel: isEn ? `L${cy3Match[4]}` : `ชั้น ${cy3Match[4]}`,
+        zone: `CY3-${rowLetter}` as StorageZone,
+        bay: parseInt(cy3Match[3], 10)
+      };
+    }
+    const a2Match = clean.match(/DA2D-1-R0*(\d+)-0*(\d+)/);
+    if (a2Match) {
+      return {
+        label: `A2 R${parseInt(a2Match[1], 10)}-${parseInt(a2Match[2], 10)}`,
+        levelLabel: 'L1',
+        zone: `R${parseInt(a2Match[1], 10)}` as StorageZone,
+        bay: parseInt(a2Match[2], 10)
+      };
+    }
+    const a4FloorMatch = clean.match(/DA4D-1(?:\.01)?-(X[1-8])-R0*(\d+)-C0*(\d+)/);
+    if (a4FloorMatch) {
+      return {
+        label: `Floor ${a4FloorMatch[1]} R${parseInt(a4FloorMatch[2], 10)}`,
+        levelLabel: `Col ${parseInt(a4FloorMatch[3], 10)}`,
+        zone: a4FloorMatch[1] as StorageZone,
+        bay: parseInt(a4FloorMatch[2], 10)
+      };
+    }
+    const a5Match = clean.match(/DA5T-([1-4])-(?:0*(\d+)-)?R([1-4])-C?0*(\d+)/);
+    if (a5Match) {
+      return {
+        label: `A5 T${a5Match[1]} C${parseInt(a5Match[4], 10)}`,
+        levelLabel: `R${a5Match[3]}`,
+        zone: `T${a5Match[1]}` as StorageZone,
+        bay: parseInt(a5Match[4], 10)
+      };
+    }
+    const legacyParts = clean.split('-');
+    if (legacyParts.length >= 3) {
+      const code = legacyParts[2];
       const zoneMatch = code.charAt(0) as StorageZone;
       const bayMatch = parseInt(code.substring(1), 10);
-      const levelMatch = parts[3] ? parts[3].replace(/^L/i, '') : '1';
+      const levelMatch = legacyParts[3] ? legacyParts[3].replace(/^L/i, '') : '1';
       if (zoneMatch && !isNaN(bayMatch)) {
-        return { zone: zoneMatch, bay: bayMatch, level: levelMatch };
+        return {
+          label: `Rack ${zoneMatch}${bayMatch}`,
+          levelLabel: isEn ? `L${levelMatch}` : `ชั้น ${levelMatch}`,
+          zone: zoneMatch,
+          bay: bayMatch
+        };
       }
     }
     return null;
@@ -199,7 +269,7 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
         </div>
 
         {/* Compact Horizontal Status Pill Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5">
           {/* 1. All Logs */}
           <button
             type="button"
@@ -269,6 +339,31 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
                 {logStats.outCount}
               </span>
               <span className="text-[10px] text-sky-400/80 font-mono">{logStats.outPct}%</span>
+            </div>
+          </button>
+
+          {/* 3B. TRANSFER */}
+          <button
+            type="button"
+            onClick={() => handleSelectStatusTab('TRANSFER')}
+            className={`p-1.5 sm:p-2 rounded-lg border text-left transition-all relative overflow-hidden flex flex-col justify-between ${
+              activeStatusKey === 'TRANSFER'
+                ? 'bg-purple-500/20 border-purple-500 text-purple-300 ring-1 ring-purple-500'
+                : 'bg-slate-800/80 border-slate-700/80 text-slate-300 hover:bg-purple-950/30 hover:border-purple-700/60'
+            }`}
+          >
+            <div className="flex items-center justify-between text-[10px] font-bold">
+              <span className="flex items-center gap-1 text-purple-400 truncate">
+                <ArrowRightLeft className="w-3 h-3 text-purple-400 shrink-0" />
+                {isEn ? 'Transfer' : 'ย้ายพิกัด (TRANSFER)'}
+              </span>
+              <span className="text-[9px] text-slate-400 font-mono">{logStats.transferQty.toLocaleString()} {isEn ? 'pcs' : 'ชิ้น'}</span>
+            </div>
+            <div className="mt-1 flex items-baseline justify-between">
+              <span className="text-base sm:text-lg font-black font-mono text-purple-400 leading-none">
+                {logStats.transferCount}
+              </span>
+              <span className="text-[10px] text-purple-400/80 font-mono">{logStats.transferPct}%</span>
             </div>
           </button>
 
@@ -380,9 +475,10 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
             onChange={(e) => setTypeFilter(e.target.value)}
             className="bg-slate-800 border border-slate-700 text-slate-200 font-bold px-2 py-1 rounded-lg text-xs focus:outline-none focus:border-blue-500"
           >
-            <option value="ALL">{isEn ? 'All IN/OUT' : 'ทั้ง IN/OUT'}</option>
+            <option value="ALL">{isEn ? 'All Types' : 'ทุกประเภท (IN/OUT/TRANSFER)'}</option>
             <option value="IN">{isEn ? 'Inbound (IN)' : 'รับเข้า (IN)'}</option>
             <option value="OUT">{isEn ? 'Outbound (OUT)' : 'เบิกออก (OUT)'}</option>
+            <option value="TRANSFER">{isEn ? 'Transfer (TRANSFER)' : 'ย้ายพิกัด (TRANSFER)'}</option>
           </select>
 
           {/* Zone Filter */}
@@ -488,12 +584,17 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
 
                 return (
                   <tr key={log.id} className="hover:bg-slate-50 transition-colors">
-                    {/* Type IN / OUT */}
+                    {/* Type IN / OUT / TRANSFER */}
                     <td className="px-3.5 py-2.5">
                       {log.type === 'IN' ? (
                         <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-extrabold border border-emerald-200 text-[10px]">
                           <ArrowDownRight className="w-3 h-3 text-emerald-600" />
                           <span>{isEn ? 'IN' : 'รับเข้า IN'}</span>
+                        </span>
+                      ) : log.type === 'TRANSFER' ? (
+                        <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded bg-purple-50 text-purple-700 font-extrabold border border-purple-200 text-[10px]">
+                          <ArrowRightLeft className="w-3 h-3 text-purple-600" />
+                          <span>{isEn ? 'TRANSFER' : 'ย้ายพิกัด TRANSFER'}</span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded bg-sky-50 text-sky-700 font-extrabold border border-sky-200 text-[10px]">
@@ -513,21 +614,26 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
                       {log.modelHE}
                     </td>
 
-                    {/* Locator - Separated Rack & Level */}
+                    {/* Locator - Separated Rack & Level + Transfer Origin -> Destination */}
                     <td className="px-3.5 py-2.5">
                       <div className="flex items-center space-x-1.5 flex-wrap gap-y-1">
                         <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-900 font-extrabold text-[10px] border border-blue-200">
-                          Rack {locInfo ? `${locInfo.zone}${locInfo.bay}` : log.locatorCode}
+                          {locInfo ? locInfo.label : log.locatorCode}
                         </span>
                         {locInfo && (
                           <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-extrabold text-[10px] border border-amber-200">
-                            {isEn ? `L${locInfo.level}` : `ชั้น ${locInfo.level}`}
+                            {locInfo.levelLabel}
                           </span>
                         )}
                       </div>
-                      <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                      <div className="text-[10px] text-slate-500 font-mono mt-0.5">
                         {log.locatorCode}
                       </div>
+                      {log.type === 'TRANSFER' && log.locatorDetail && (
+                        <div className="text-[10px] text-purple-700 font-semibold mt-0.5">
+                          {log.locatorDetail}
+                        </div>
+                      )}
                     </td>
 
                     {/* Quantities */}

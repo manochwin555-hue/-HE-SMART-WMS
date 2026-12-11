@@ -30,10 +30,21 @@ import {
   Wrench,
   Check,
   AlertCircle,
-  Printer
+  Loader2,
+  Table2
 } from 'lucide-react';
-import { HighlightText, getZoneMeta } from './GlobalSearchZoneLookup';
+import { HighlightText } from './GlobalSearchZoneLookup';
 import { useTranslation } from '../i18n/i18nContext';
+import { detectSlotConflicts } from '../utils/inventoryConsistency';
+import {
+  buildPartZoneMatrix,
+  getWarehouseZoneDisplayLabel,
+  matchesInventorySearch,
+  MATRIX_ZONE_COLUMNS,
+  resolveWarehouseZoneKey,
+  WarehouseZoneColumnKey,
+} from '../utils/searchHighlight';
+import { downloadGroupedInventoryExcel } from '../utils/excelExport';
 
 interface InventoryListPanelProps {
   items: InventoryItem[];
@@ -47,7 +58,10 @@ interface InventoryListPanelProps {
     zone: StorageZone,
     bayNumber: number,
     level: ShelfLevel,
-    mode: MovementType
+    mode: MovementType,
+    locatorCode?: string,
+    palletPosition?: string,
+    item?: InventoryItem
   ) => void;
   onOpenVinylAction?: (item: InventoryItem) => void;
   agingConfig?: AgingThresholdConfig;
@@ -91,6 +105,8 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
   const [levelFilter, setLevelFilter] = useState<string>('ALL');
   const [agingFilter, setAgingFilter] = useState<string>('ALL');
   const [facilityFilter, setFacilityFilter] = useState<string>(activeFacilityId);
+  const [selectedMatrixModel, setSelectedMatrixModel] = useState<string | null>(null);
+  const [isExporting, setIsExporting] = useState<boolean>(false);
   
   // Dynamic Sorting States
   const [sortField, setSortField] = useState<SortField>('STATUS');
@@ -100,6 +116,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
   React.useEffect(() => {
     if (globalSearchQuery !== undefined) {
       setSearchTerm(globalSearchQuery);
+      setSelectedMatrixModel(null);
     }
   }, [globalSearchQuery]);
 
@@ -112,6 +129,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
 
   const handleSearchChange = (val: string) => {
     setSearchTerm(val);
+    setSelectedMatrixModel(null);
     if (onUpdateSearchQuery) {
       onUpdateSearchQuery(val);
     }
@@ -327,24 +345,15 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
     setSortDirection(direction);
   };
 
-  // Filter and sort items according to criteria
-  const filteredAndSortedItems = useMemo(() => {
-    const list = items.filter((item) => {
+  // Shared base filter predicate (applies search, safety mode, line, level, aging, and facility — BEFORE matrix zone/model cross-filter)
+  const matchesBaseFilters = React.useCallback(
+    (item: InventoryItem) => {
       const query = searchTerm.toLowerCase().trim();
       const matchSearch =
         !query ||
-        item.modelHE.toLowerCase().includes(query) ||
-        item.partName.toLowerCase().includes(query) ||
-        item.locatorCode.toLowerCase().includes(query) ||
-        item.qrCode.toLowerCase().includes(query) ||
-        `zone ${item.zone}`.toLowerCase().includes(query) ||
-        `${item.zone}${item.bayNumber}`.toLowerCase().includes(query) ||
-        `rack ${item.zone}${item.bayNumber}`.toLowerCase().includes(query) ||
-        `ชั้น ${item.level}`.toLowerCase().includes(query) ||
+        matchesInventorySearch(item, searchTerm) ||
         `ชั้น${item.level}`.toLowerCase().includes(query) ||
-        `level ${item.level}`.toLowerCase().includes(query) ||
-        `l${item.level}`.toLowerCase().includes(query) ||
-        item.useLine.toLowerCase().includes(query);
+        `l${item.level}`.toLowerCase().includes(query);
 
       const isLowStock = item.quantity <= getSafetyStock(item);
       const matchFilterMode =
@@ -352,29 +361,9 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
         (filterMode === 'LOW_STOCK' && isLowStock) ||
         (filterMode === 'SAFE_STOCK' && !isLowStock);
 
-      let matchZone = true;
-      if (zoneFilter !== 'ALL') {
-        const loc = (item.locatorCode || '').toUpperCase();
-        const zoneStr = (String(item.zone || '')).toUpperCase();
-        const facId = item.facilityId || '';
-
-        if (zoneFilter === 'A2') {
-          matchZone = facId === 'FAC-A2-RAIL' || loc.startsWith('DA2D') || zoneStr.startsWith('R') || zoneStr.startsWith('FR') || zoneStr.startsWith('FL');
-        } else if (zoneFilter === 'A4_FLOOR') {
-          matchZone = facId === 'FAC-A4-FLOOR' || (loc.startsWith('DA4D-1') && !['B','C','D','E','F','G','H','I','J','K'].includes(zoneStr)) || ['X1','X2','X3','X4','X5','X6','X7','X8','FLOOR','STAGING'].includes(zoneStr);
-        } else if (zoneFilter === 'A4_RACK') {
-          matchZone = facId === 'FAC-A4-RACK' || loc.startsWith('DA4D-2') || loc.startsWith('DA4D-3') || ['B','C','D','E','F','G','H','I','J','K'].includes(zoneStr);
-        } else if (zoneFilter === 'A5') {
-          matchZone = facId === 'FAC-A5-TENT' || loc.startsWith('DA5T') || loc.startsWith('DAST') || zoneStr.startsWith('T');
-        } else if (zoneFilter === 'CY3') {
-          matchZone = facId === 'FAC-CY3-TENT' || loc.startsWith('DY3T') || zoneStr.startsWith('CY3');
-        } else {
-          matchZone = item.zone === zoneFilter || loc.includes(`-${zoneFilter}`);
-        }
-      }
       const matchLine = lineFilter === 'ALL' || item.useLine === lineFilter;
       const matchLevel = levelFilter === 'ALL' || String(item.level) === levelFilter;
-      
+
       // Comprehensive 5-level Aging & Rubber Cap Filter
       const days = item.agingDays || 0;
       const status = item.agingStatus;
@@ -405,7 +394,33 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
 
       const matchFacility = facilityFilter === 'ALL' || item.facilityId === facilityFilter || (!item.facilityId && facilityFilter === 'FAC-A4');
 
-      return matchSearch && matchFilterMode && matchZone && matchLine && matchLevel && matchAging && matchFacility;
+      return matchSearch && matchFilterMode && matchLine && matchLevel && matchAging && matchFacility;
+    },
+    [searchTerm, filterMode, lineFilter, levelFilter, agingFilter, facilityFilter, globalSafetyThreshold, agingConfig]
+  );
+
+  // Items matching search + non-matrix filters (used to keep the Matrix visible when clicking cells)
+  const matrixBaseItems = useMemo(() => {
+    return items.filter(matchesBaseFilters);
+  }, [items, matchesBaseFilters]);
+
+  // Filter and sort items according to criteria (including Zone filter & Matrix Part selection)
+  const filteredAndSortedItems = useMemo(() => {
+    const list = matrixBaseItems.filter((item) => {
+      let matchZone = true;
+      if (zoneFilter !== 'ALL') {
+        if (['A2', 'A4_FLOOR', 'A4_RACK', 'A5', 'CY3'].includes(zoneFilter)) {
+          matchZone = resolveWarehouseZoneKey(item) === zoneFilter;
+        } else {
+          const loc = (item.locatorCode || '').toUpperCase();
+          matchZone = item.zone === zoneFilter || loc.includes(`-${zoneFilter}`);
+        }
+      }
+
+      const matchMatrixModel =
+        !selectedMatrixModel || (item.modelHE || '').trim().toUpperCase() === selectedMatrixModel;
+
+      return matchZone && matchMatrixModel;
     });
 
     // Dynamic Multi-field Sorting
@@ -463,137 +478,36 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
       return sortDirection === 'ASC' ? comparison : -comparison;
     });
   }, [
-    items, 
-    searchTerm, 
-    filterMode, 
-    zoneFilter, 
-    lineFilter, 
-    levelFilter, 
-    agingFilter, 
-    facilityFilter, 
-    sortField, 
-    sortDirection, 
+    matrixBaseItems,
+    zoneFilter,
+    selectedMatrixModel,
+    sortField,
+    sortDirection,
     globalSafetyThreshold,
-    agingConfig
   ]);
 
-  // Real-time Part No Zone Breakdown when searching
-  const searchedPartDistributions = useMemo(() => {
-    const q = searchTerm.trim().toLowerCase();
-    if (!q) return [];
+  // Real-time Part No. × Zone Matrix summary when searching
+  const partZoneMatrix = useMemo(() => {
+    if (!searchTerm.trim()) return null;
+    return buildPartZoneMatrix(matrixBaseItems);
+  }, [matrixBaseItems, searchTerm]);
 
-    // Group items matching the search query by modelHE (normalized)
-    const map = new Map<string, InventoryItem[]>();
-    for (const item of filteredAndSortedItems) {
-      const canonicalKey = (item.modelHE || '').trim().toUpperCase();
-      if (!canonicalKey) continue;
-      const arr = map.get(canonicalKey) || [];
-      arr.push(item);
-      map.set(canonicalKey, arr);
-    }
-
-    const results = [];
-    for (const [model, modelItems] of map.entries()) {
-      const totalQty = modelItems.reduce((acc, it) => acc + it.quantity, 0);
-      const totalPallets = modelItems.reduce((acc, it) => {
-        const std = it.stdQtyPerPallet || 80;
-        return acc + (it.fullPallets ?? Math.ceil(it.quantity / std));
-      }, 0);
-      const partName = modelItems[0]?.partName || model;
-
-      // Group by zone
-      const zoneGroup = new Map<string, { qty: number; count: number; items: InventoryItem[] }>();
-      for (const it of modelItems) {
-        const z = String(it.zone);
-        const curr = zoneGroup.get(z) || { qty: 0, count: 0, items: [] };
-        curr.qty += it.quantity;
-        curr.count += 1;
-        curr.items.push(it);
-        zoneGroup.set(z, curr);
-      }
-
-      const zoneList = Array.from(zoneGroup.entries()).map(([z, data]) => {
-        const meta = getZoneMeta(z, isEn);
-        return {
-          zone: z,
-          meta,
-          qty: data.qty,
-          count: data.count,
-          items: data.items,
-        };
-      }).sort((a, b) => b.qty - a.qty);
-
-      results.push({
-        model,
-        partName,
-        totalQty,
-        totalPallets,
-        zoneCount: zoneList.length,
-        locationCount: modelItems.length,
-        zones: zoneList
+  // Export filtered inventory list as a single-sheet grouped .xlsx Excel file
+  const handleExportExcel = async () => {
+    if (isExporting || filteredAndSortedItems.length === 0) return;
+    setIsExporting(true);
+    try {
+      await downloadGroupedInventoryExcel({
+        items: filteredAndSortedItems,
+        searchQuery: searchTerm,
+        zoneFilter,
+        isEn,
+        globalSafetyThreshold,
+        agingConfig,
       });
+    } finally {
+      setIsExporting(false);
     }
-
-    results.sort((a, b) => b.totalQty - a.totalQty);
-    return results;
-  }, [filteredAndSortedItems, searchTerm, isEn]);
-
-  // Export filtered inventory list to CSV
-  const handleExportCSV = () => {
-    const headers = [
-      'Model HE',
-      'Tool Name',
-      'Quantity',
-      'Safety Stock',
-      'Stock Status',
-      'Shortage Deficit (Units)',
-      'Locator Code',
-      'Zone',
-      'Bay',
-      'Level',
-      'Use Line',
-      'QR Code Tag',
-      'Aging Days',
-      'Aging Status',
-      'Aging Level (5 Levels)',
-      'Rubber Cap Rule'
-    ];
-
-    const rows = filteredAndSortedItems.map((item) => {
-      const thresh = getSafetyStock(item);
-      const isLow = item.quantity <= thresh;
-      const deficit = getDeficit(item);
-      const agingInfo = getAgingInfo(item.agingDays || 0, item.agingStatus);
-      const rubberCap = checkRubberCap(item);
-
-      return [
-        item.modelHE,
-        `"${item.partName}"`,
-        item.quantity,
-        thresh,
-        isLow ? 'LOW_SAFETY_STOCK' : 'SAFE_STOCK',
-        deficit,
-        item.locatorCode,
-        item.zone,
-        item.bayNumber,
-        `Level ${item.level}`,
-        item.useLine,
-        `"${item.qrCode}"`,
-        item.agingDays || 0,
-        item.agingStatus || 'SAFE',
-        agingInfo.level,
-        `"${rubberCap.reason}"`
-      ].join(',');
-    });
-
-    const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + [headers.join(','), ...rows].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `inventory_safety_stock_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
   };
 
   // Helper render sort header icon
@@ -624,14 +538,80 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
         {/* Export */}
         <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={handleExportCSV}
-            className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm flex items-center space-x-1.5 transition-all"
+            type="button"
+            onClick={handleExportExcel}
+            disabled={isExporting || filteredAndSortedItems.length === 0}
+            className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg shadow-sm flex items-center space-x-1.5 transition-all"
+            title={
+              isEn
+                ? 'Export filtered stock as a single-sheet Excel (.xlsx) grouped by Part No. and Locator'
+                : 'ส่งออกไฟล์ Excel (.xlsx) ชีตเดียว จัดกลุ่มเรียงตาม Part No. และ Locator'
+            }
           >
-            <Download className="w-4 h-4 text-white" />
-            <span>{isEn ? 'Export Excel (.csv)' : 'ส่งออก Excel (.csv)'}</span>
+            {isExporting ? (
+              <Loader2 className="w-4 h-4 text-white animate-spin" />
+            ) : (
+              <Download className="w-4 h-4 text-white" />
+            )}
+            <span>
+              {isExporting
+                ? isEn
+                  ? 'Exporting...'
+                  : 'กำลังสร้าง Excel...'
+                : isEn
+                ? 'Export Excel (.xlsx)'
+                : 'ส่งออก Excel (.xlsx)'}
+            </span>
           </button>
         </div>
       </div>
+
+      {/* AUD-05: Locator Conflict Banner (Read-only detection, preserves all colliding records & HOLD statuses) */}
+      {(() => {
+        const slotConflicts = detectSlotConflicts(items);
+        if (slotConflicts.length === 0) return null;
+        return (
+          <div
+            data-testid="slot-conflict-banner"
+            className="bg-rose-950 border-2 border-rose-500 rounded-xl p-3 text-rose-100 shadow-md space-y-1.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs sm:text-sm font-black text-rose-200">
+                <AlertOctagon className="w-4 h-4 text-rose-400 shrink-0" />
+                <span>
+                  {isEn
+                    ? `Locator Conflict Detected (${slotConflicts.length} slot${slotConflicts.length > 1 ? 's' : ''}) — Original records & HOLD statuses preserved`
+                    : `ตรวจพบพิกัดจัดเก็บซ้ำซ้อน (Conflict ${slotConflicts.length} ช่อง) — ระบบเก็บยอดและสถานะ HOLD เดิมไว้ครบทุกก้อน`}
+                </span>
+              </div>
+              <span className="text-[10px] font-mono bg-rose-900/90 border border-rose-400/50 px-2 py-0.5 rounded font-bold text-rose-200 shrink-0">
+                AUD-05 CONFLICT
+              </span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 text-[11px]">
+              {slotConflicts.map((c) => (
+                <div
+                  key={c.locatorKey}
+                  className="bg-slate-950/70 border border-rose-500/40 rounded-lg px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-1.5"
+                >
+                  <div>
+                    <span className="font-mono font-black text-amber-300">{c.locatorKey}</span>
+                    <span className="text-rose-200 ml-1.5">
+                      ({c.items.length} {isEn ? 'records' : 'รายการ'} · {c.models.join(' / ')})
+                    </span>
+                  </div>
+                  <div className="font-mono font-bold text-white flex items-center gap-1.5">
+                    <span>{c.totalQty.toLocaleString()} {isEn ? 'pcs' : 'ชิ้น'}</span>
+                    {c.hasHoldItem && (
+                      <span className="px-1.5 py-0.2 rounded bg-rose-600 text-white text-[9.5px] font-black">HOLD</span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* 📊 UNIFIED COMPACT STATUS TABS BAR (Stock & Aging Status Tabs) */}
       <div className="bg-slate-900 border border-slate-800 rounded-xl p-2 sm:p-2.5 shadow-sm space-y-2">
@@ -1137,10 +1117,11 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
               )}
             </span>
 
-            {(zoneFilter !== 'ALL' || lineFilter !== 'ALL' || levelFilter !== 'ALL' || agingFilter !== 'ALL' || filterMode !== 'ALL' || facilityFilter !== 'ALL' || searchTerm) && (
+            {(zoneFilter !== 'ALL' || selectedMatrixModel || lineFilter !== 'ALL' || levelFilter !== 'ALL' || agingFilter !== 'ALL' || filterMode !== 'ALL' || facilityFilter !== 'ALL' || searchTerm) && (
               <button
                 onClick={() => {
                   setZoneFilter('ALL');
+                  setSelectedMatrixModel(null);
                   setLineFilter('ALL');
                   setLevelFilter('ALL');
                   setAgingFilter('ALL');
@@ -1159,100 +1140,287 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
         </div>
       </div>
 
-      {/* Real-time Zone Distribution Breakdown Card for Searched Part Numbers */}
-      {searchTerm.trim() && searchedPartDistributions.length > 0 && (
-        <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-blue-950 border-2 border-blue-500/40 rounded-xl p-3 sm:p-4 text-white shadow-md space-y-3 animate-fadeIn">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2">
-            <div className="flex items-center space-x-2">
-              <div className="p-1.5 rounded-lg bg-blue-500/20 text-blue-400 border border-blue-500/30">
-                <MapPin className="w-4 h-4" />
+      {/* Real-time Part No. × Zone Matrix when Searching */}
+      {searchTerm.trim() && partZoneMatrix && (
+        <div
+          data-testid="part-zone-matrix"
+          className="bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/60 border-2 border-emerald-500/40 rounded-xl p-3 sm:p-4 text-white shadow-md space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/90 pb-2.5">
+            <div className="flex items-center space-x-2.5">
+              <div className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                <Table2 className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-xs sm:text-sm font-black text-white flex items-center gap-1.5">
-                  <span>{isEn ? '📍 Searched Part No. Zone Breakdown (Stock by Zone)' : '📍 สรุปตำแหน่งจัดเก็บของ Part No. ที่ค้นหา (Stock by Zone)'}</span>
+                <h3 className="text-xs sm:text-sm font-black text-white flex flex-wrap items-center gap-1.5">
+                  <span>
+                    {isEn
+                      ? 'Part No. × Zone Stock Matrix'
+                      : 'ตารางสรุปยอด Part No. แยกตามโซนจัดเก็บ (Stock Matrix)'}
+                  </span>
                   <span className="text-[11px] font-normal text-slate-300">
-                    — {isEn ? 'Query:' : 'คำค้น:'} <span className="font-mono font-bold text-amber-300">"{searchTerm}"</span>
+                    — {isEn ? 'Query:' : 'คำค้น:'}{' '}
+                    <span className="font-mono font-bold text-emerald-300">"{searchTerm.trim()}"</span>
                   </span>
                 </h3>
                 <p className="text-[11px] text-slate-400">
-                  {isEn ? 'Shows all zones storing this Part No. and quantities (click a zone to filter)' : 'บอกพิกัดทันทีว่า Part No. นี้เก็บไว้ที่โซนไหนบ้าง และมีจำนวนเท่าไหร่ (คลิกที่โซนเพื่อกรองตารางได้ทันที)'}
+                  {isEn
+                    ? 'Click any zone cell or Part No. row to cross-filter the detail table below'
+                    : 'คลิกที่ช่องตัวเลขในแต่ละโซน หรือชื่อ Part No. เพื่อกรองดูพิกัดในตารางด้านล่างได้ทันที'}
                 </p>
               </div>
             </div>
 
-            {zoneFilter !== 'ALL' && (
-              <button
-                onClick={() => setZoneFilter('ALL')}
-                className="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs inline-flex items-center gap-1 transition-all"
-              >
-                <span>{isEn ? `Filtering Zone ${zoneFilter} (Click to show all)` : `กำลังกรอง Zone ${zoneFilter} (คลิกเพื่อดูทุกโซน)`}</span>
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-mono text-slate-200 tabular-nums">
+                <strong className="text-emerald-300">{partZoneMatrix.rows.length}</strong>{' '}
+                {isEn ? 'Parts' : 'Part'} ·{' '}
+                <strong className="text-white">{partZoneMatrix.grandTotalQty.toLocaleString()}</strong>{' '}
+                {isEn ? 'pcs' : 'ชิ้น'} ({partZoneMatrix.grandTotalPallets}P / {partZoneMatrix.grandTotalSlots}{' '}
+                {isEn ? 'slots' : 'ช่อง'})
+              </span>
 
-          {/* List of Matched Parts with Zone Distribution */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-            {searchedPartDistributions.slice(0, 4).map((p, idx) => (
-              <div
-                key={`${p.model}-${idx}`}
-                className="bg-slate-950/80 border border-slate-800 rounded-lg p-2.5 space-y-2 hover:border-blue-500/50 transition-all"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="font-mono font-black text-xs sm:text-sm text-amber-300">
-                      <HighlightText text={p.model} search={searchTerm} />
-                    </div>
-                    <div className="text-[11px] text-slate-300 truncate font-medium">
-                      <HighlightText text={p.partName} search={searchTerm} />
-                    </div>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <span className="font-mono font-black text-xs sm:text-sm text-emerald-400">
-                      {p.totalQty.toLocaleString()} U
-                    </span>
-                    <div className="text-[10px] text-slate-400">
-                      ({p.totalPallets} {isEn ? 'Pallets' : 'พาเลท'} / {p.locationCount} {isEn ? 'Slots' : 'ช่อง'})
-                    </div>
-                  </div>
-                </div>
-
-                {/* Zone Breakdown Pills */}
-                <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-800/60">
-                  <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
-                    {isEn ? 'Stored at:' : 'เก็บอยู่ที่:'}
+              {(zoneFilter !== 'ALL' || selectedMatrixModel) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setZoneFilter('ALL');
+                    setSelectedMatrixModel(null);
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs inline-flex items-center gap-1 transition-all"
+                >
+                  <span>
+                    {selectedMatrixModel ? `${selectedMatrixModel} ` : ''}
+                    {zoneFilter !== 'ALL'
+                      ? getWarehouseZoneDisplayLabel(zoneFilter as WarehouseZoneColumnKey, isEn)
+                      : ''}
+                    {' · '}
+                    {isEn ? 'Show All' : 'ดูทุกโซน'}
                   </span>
-                  {p.zones.map((z) => (
-                    <button
-                      key={z.zone}
-                      onClick={() => setZoneFilter(z.zone === zoneFilter ? 'ALL' : z.zone)}
-                      className={`px-2 py-1 rounded-md text-[11px] font-bold border inline-flex items-center space-x-1.5 transition-all ${
-                        zoneFilter === z.zone
-                          ? 'bg-blue-600 text-white border-blue-400 ring-2 ring-blue-400/50 scale-105'
-                          : `${z.meta.colorBg} hover:brightness-125`
-                      }`}
-                      title={isEn ? `Click to filter by Zone ${z.zone}` : `คลิกเพื่อกรองตารางดูเฉพาะ Zone ${z.zone}`}
-                    >
-                      <span className={`px-1 py-0.2 rounded text-[9.5px] font-black ${z.meta.badgeBg}`}>
-                        Zone {z.zone}
-                      </span>
-                      <span className="font-mono font-black text-white">
-                        {z.qty.toLocaleString()} {isEn ? 'pcs' : 'ชิ้น'}
-                      </span>
-                      <span className="text-[9.5px] opacity-80">
-                        ({z.count} {isEn ? 'slots' : 'ช่อง'})
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
           </div>
-          {searchedPartDistributions.length > 4 && (
-            <div className="text-[11px] text-slate-400 text-center font-medium">
+
+          {partZoneMatrix.rows.length > 0 ? (
+            <div className="overflow-x-auto max-h-72 rounded-lg border border-slate-700/80 bg-slate-950/90">
+              <table className="w-full text-xs text-left border-collapse">
+                <thead className="sticky top-0 z-10 bg-slate-900 text-slate-200 border-b border-slate-700 select-none">
+                  <tr>
+                    <th className="px-3 py-2 font-bold min-w-[180px] border-r border-slate-800">
+                      {isEn ? 'Part No. / Part Name' : 'Part No. / ชื่อชิ้นส่วน'}
+                    </th>
+                    {MATRIX_ZONE_COLUMNS.map((col) => {
+                      const isColActive = zoneFilter === col.key && !selectedMatrixModel;
+                      return (
+                        <th
+                          key={col.key}
+                          onClick={() => {
+                            setSelectedMatrixModel(null);
+                            setZoneFilter((prev) => (prev === col.key ? 'ALL' : col.key));
+                          }}
+                          className={`px-2.5 py-2 text-right font-bold min-w-[108px] cursor-pointer transition-colors border-r border-slate-800/80 ${
+                            isColActive ? 'bg-emerald-900/50 text-emerald-200' : `${col.headerBg} hover:bg-slate-800`
+                          }`}
+                          title={isEn ? `Click to filter all parts in ${col.labelEn}` : `คลิกเพื่อกรองเฉพาะโซน ${col.labelTh}`}
+                        >
+                          <div className={`text-[11px] font-black ${col.accentText}`}>
+                            {isEn ? col.labelEn : col.labelTh}
+                          </div>
+                          <div className="text-[9.5px] font-normal text-slate-400">
+                            {isEn ? 'Qty (P / Slots)' : 'จำนวน (P / ช่อง)'}
+                          </div>
+                        </th>
+                      );
+                    })}
+                    <th className="px-3 py-2 text-right font-black min-w-[118px] bg-emerald-950/60 text-emerald-300">
+                      <div>{isEn ? 'Total' : 'รวมทั้งหมด'}</div>
+                      <div className="text-[9.5px] font-normal text-emerald-200/70">
+                        {isEn ? 'Qty (P / Slots)' : 'จำนวน (P / ช่อง)'}
+                      </div>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/80">
+                  {partZoneMatrix.rows.map((row) => {
+                    const isRowSelected = selectedMatrixModel === row.modelHE;
+                    return (
+                      <tr
+                        key={row.modelHE}
+                        className={`transition-colors ${
+                          isRowSelected ? 'bg-emerald-950/35' : 'hover:bg-slate-900/80'
+                        }`}
+                      >
+                        {/* Part No. + Name */}
+                        <td className="px-3 py-2 border-r border-slate-800/80">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (isRowSelected && zoneFilter === 'ALL') {
+                                setSelectedMatrixModel(null);
+                              } else {
+                                setSelectedMatrixModel(row.modelHE);
+                                setZoneFilter('ALL');
+                              }
+                            }}
+                            className="text-left w-full group"
+                            title={isEn ? `Filter table for ${row.modelHE}` : `คลิกเพื่อกรองเฉพาะ ${row.modelHE}`}
+                          >
+                            <div className="font-mono font-black text-xs text-emerald-300 group-hover:text-emerald-200 flex items-center gap-1.5">
+                              <HighlightText text={row.modelHE} search={searchTerm} />
+                              {isRowSelected && zoneFilter === 'ALL' && (
+                                <span className="text-[9px] px-1 py-0.2 rounded bg-emerald-600 text-white font-bold">
+                                  ACTIVE
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[10.5px] text-slate-400 truncate max-w-[220px]">
+                              <HighlightText text={row.partName} search={searchTerm} />
+                            </div>
+                            {row.other.qty > 0 && (
+                              <div className="text-[9.5px] text-slate-400 mt-0.5 tabular-nums">
+                                {isEn ? 'Other:' : 'อื่นๆ:'} {row.other.qty.toLocaleString()} ({row.other.slots})
+                              </div>
+                            )}
+                          </button>
+                        </td>
+
+                        {/* 5 Zone Columns */}
+                        {MATRIX_ZONE_COLUMNS.map((col) => {
+                          const cell = row.zones[col.key];
+                          const isCellActive =
+                            selectedMatrixModel === row.modelHE && zoneFilter === col.key;
+
+                          return (
+                            <td
+                              key={col.key}
+                              className="px-2 py-1.5 text-right border-r border-slate-800/60 tabular-nums"
+                            >
+                              {cell.qty > 0 ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (isCellActive) {
+                                      setSelectedMatrixModel(null);
+                                      setZoneFilter('ALL');
+                                    } else {
+                                      setSelectedMatrixModel(row.modelHE);
+                                      setZoneFilter(col.key);
+                                    }
+                                  }}
+                                  className={`w-full text-right px-2 py-1 rounded-md border transition-all ${
+                                    isCellActive
+                                      ? 'bg-emerald-500/25 border-emerald-400 ring-2 ring-emerald-400/50 text-white'
+                                      : 'bg-slate-900/90 border-slate-700/70 hover:border-emerald-400/70 hover:bg-slate-800 text-slate-100'
+                                  }`}
+                                  title={
+                                    isEn
+                                      ? `Filter ${row.modelHE} in ${col.labelEn}`
+                                      : `คลิกเพื่อดูพิกัด ${row.modelHE} ในโซน ${col.labelTh}`
+                                  }
+                                >
+                                  <div className="font-mono font-black text-xs text-white leading-tight">
+                                    {cell.qty.toLocaleString()}
+                                  </div>
+                                  <div className="text-[9.5px] text-slate-400 leading-tight mt-0.5">
+                                    {cell.pallets}P · {cell.slots} {isEn ? 'sl' : 'ช่อง'}
+                                  </div>
+                                </button>
+                              ) : (
+                                <span className="text-slate-600 font-mono select-none">—</span>
+                              )}
+                            </td>
+                          );
+                        })}
+
+                        {/* Row Total */}
+                        <td className="px-2.5 py-1.5 text-right bg-emerald-950/20 tabular-nums">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (isRowSelected && zoneFilter === 'ALL') {
+                                setSelectedMatrixModel(null);
+                              } else {
+                                setSelectedMatrixModel(row.modelHE);
+                                setZoneFilter('ALL');
+                              }
+                            }}
+                            className={`w-full text-right px-2 py-1 rounded-md border transition-all ${
+                              isRowSelected && zoneFilter === 'ALL'
+                                ? 'bg-emerald-600/40 border-emerald-400 text-white'
+                                : 'border-transparent hover:border-emerald-500/40 hover:bg-emerald-950/40'
+                            }`}
+                          >
+                            <div className="font-mono font-black text-xs text-emerald-300 leading-tight">
+                              {row.totalQty.toLocaleString()}
+                            </div>
+                            <div className="text-[9.5px] text-emerald-200/70 leading-tight mt-0.5">
+                              {row.totalPallets}P · {row.totalSlots} {isEn ? 'sl' : 'ช่อง'}
+                            </div>
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+
+                {/* Column Totals Footer */}
+                <tfoot className="bg-slate-900 border-t-2 border-emerald-500/40 font-bold text-slate-100">
+                  <tr>
+                    <td className="px-3 py-2 border-r border-slate-800 text-[11px] text-emerald-300">
+                      {isEn
+                        ? `Total (${partZoneMatrix.rows.length} Part Nos.)`
+                        : `รวมทุก Part No. (${partZoneMatrix.rows.length} รายการ)`}
+                    </td>
+                    {MATRIX_ZONE_COLUMNS.map((col) => {
+                      const colSum = partZoneMatrix.columnTotals[col.key];
+                      const isColActive = zoneFilter === col.key && !selectedMatrixModel;
+                      return (
+                        <td
+                          key={col.key}
+                          onClick={() => {
+                            if (colSum.qty <= 0) return;
+                            setSelectedMatrixModel(null);
+                            setZoneFilter((prev) => (prev === col.key ? 'ALL' : col.key));
+                          }}
+                          className={`px-2.5 py-2 text-right border-r border-slate-800/80 tabular-nums ${
+                            colSum.qty > 0 ? 'cursor-pointer hover:bg-slate-800' : ''
+                          } ${isColActive ? 'bg-emerald-900/40' : ''}`}
+                        >
+                          {colSum.qty > 0 ? (
+                            <>
+                              <div className="font-mono font-black text-xs text-white leading-tight">
+                                {colSum.qty.toLocaleString()}
+                              </div>
+                              <div className="text-[9.5px] text-slate-400 leading-tight">
+                                {colSum.pallets}P · {colSum.slots} {isEn ? 'sl' : 'ช่อง'}
+                              </div>
+                            </>
+                          ) : (
+                            <span className="text-slate-600 font-mono">—</span>
+                          )}
+                        </td>
+                      );
+                    })}
+                    <td className="px-3 py-2 text-right bg-emerald-950/60 tabular-nums">
+                      <div className="font-mono font-black text-xs sm:text-sm text-emerald-300 leading-tight">
+                        {partZoneMatrix.grandTotalQty.toLocaleString()}
+                      </div>
+                      <div className="text-[9.5px] text-emerald-200/80 leading-tight">
+                        {partZoneMatrix.grandTotalPallets}P · {partZoneMatrix.grandTotalSlots}{' '}
+                        {isEn ? 'slots' : 'ช่อง'}
+                      </div>
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          ) : (
+            <div className="py-4 text-center text-xs text-slate-400 bg-slate-950/60 rounded-lg border border-slate-800">
               {isEn
-                ? `+ ${searchedPartDistributions.length - 4} more Part Nos. shown in the table below...`
-                : `และอีก ${searchedPartDistributions.length - 4} รหัส Part No. แสดงในตารางด้านล่าง...`}
+                ? `No stocked items match "${searchTerm.trim()}" under the active filters.`
+                : `ไม่พบสินค้าที่ตรงกับคำค้น "${searchTerm.trim()}" ภายใต้ตัวกรองปัจจุบัน`}
             </div>
           )}
         </div>
@@ -1507,7 +1675,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                         </button>
 
                         <button
-                          onClick={() => onOpenScanForLevel(item.zone, item.bayNumber, item.level, 'IN')}
+                          onClick={() => onOpenScanForLevel(item.zone, item.bayNumber, item.level, 'IN', item.locatorCode, item.palletPosition, item)}
                           className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center space-x-1 shadow-sm transition-all active:scale-95"
                           title={isEn ? 'Restock / Receive IN' : 'เติมสินค้าเพิ่ม'}
                         >
@@ -1532,7 +1700,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                             if (onQuickPickItem) {
                               onQuickPickItem(item);
                             } else {
-                              onOpenScanForLevel(item.zone, item.bayNumber, item.level, 'OUT');
+                              onOpenScanForLevel(item.zone, item.bayNumber, item.level, 'OUT', item.locatorCode, item.palletPosition, item);
                             }
                           }}
                           className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs border border-slate-300 inline-flex items-center space-x-1 shadow-sm transition-all active:scale-95"

@@ -31,6 +31,30 @@ import {
 } from 'lucide-react';
 import { CameraControlOverlay } from './CameraControlOverlay';
 import { ZoneSlotHoverCard, ZoneSlotHoverData } from './ZoneSlotHoverCard';
+import { matchesInventorySearch, summarizeSearchMatches } from '../../utils/searchHighlight';
+import { SearchMatchCountBadge } from '../common/SearchHighlightBadge';
+import {
+  addSearchMatchMarkerToGroup,
+  animateSearchHighlightGroup,
+  clearSearchHighlightGroup,
+  createSearchHighlight3DResources,
+  SearchHighlight3DResources,
+} from './searchHighlight3D';
+
+interface A4OccupiedBoxNode {
+  item: InventoryItem;
+  boxMesh: THREE.Mesh;
+  defaultMat: THREE.Material;
+  markerParent: THREE.Group;
+  x: number;
+  boxCenterY: number;
+  z: number;
+  w: number;
+  h: number;
+  d: number;
+  beaconScale: number;
+  beaconLift: number;
+}
 
 type CameraPresetKey = 
   | 'ALL_A4' | 'TOP_DOWN' | 'RACKS' | 'RACKS_B_F' | 'RACKS_G_K' | 'FLOOR' | 'FRONT_35'
@@ -107,6 +131,9 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
   const floorZoneGroupsRef = useRef<Record<string, THREE.Group>>({});
   const forkliftsRef = useRef<THREE.Group[]>([]);
   const floatingZoneSpritesRef = useRef<THREE.Sprite[]>([]);
+  const occupiedBoxNodesRef = useRef<A4OccupiedBoxNode[]>([]);
+  const searchHighlightResRef = useRef<SearchHighlight3DResources | null>(null);
+  const searchMarkerGroupsRef = useRef<THREE.Group[]>([]);
 
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [cameraFocus, setCameraFocus] = useState<CameraPresetKey>(
@@ -160,9 +187,17 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
     const totalOccupied = totalRackOccupied + totalFloorOccupied;
     const totalCap = 680 + 432; // 1,112 PL
 
+    const a4BadgeItems = Array.from(
+      new Set([
+        ...Array.from(rackItemsMap.values()),
+        ...Array.from(floorItemsMap.values()),
+      ])
+    );
+
     return {
       rackItemsMap,
       floorItemsMap,
+      a4BadgeItems,
       totalRackOccupied,
       totalFloorOccupied,
       totalOccupied,
@@ -170,6 +205,11 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
       pct: Math.round((totalOccupied / totalCap) * 100)
     };
   }, [items]);
+
+  const matchSummary = useMemo(
+    () => summarizeSearchMatches(a4Data.a4BadgeItems, searchQuery),
+    [a4Data.a4BadgeItems, searchQuery]
+  );
 
   // Fullscreen toggle
   const toggleFullscreen = () => {
@@ -281,6 +321,8 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
   // 3D Scene Initialization
   useEffect(() => {
     decalUpdatersRef.current = [];
+    occupiedBoxNodesRef.current = [];
+    searchMarkerGroupsRef.current = [];
     if (!mountRef.current) return;
     const container = mountRef.current;
     const width = container.clientWidth;
@@ -414,6 +456,10 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
       pillar.castShadow = true;
       scene.add(pillar);
     }
+
+    // Search Highlight shared resources (disposed on unmount)
+    const searchHighlightRes = createSearchHighlight3DResources();
+    searchHighlightResRef.current = searchHighlightRes;
 
     // Interactive Meshes collection for raycasting
     const interactiveMeshes: {
@@ -842,6 +888,21 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
 
               rowGroup.add(palletGrp);
 
+              occupiedBoxNodesRef.current.push({
+                item,
+                boxMesh: pBox,
+                defaultMat: bMat,
+                markerParent: rowGroup,
+                x: r.x,
+                boxCenterY: yLvl + (lvl === 1 ? 0.0 : 0.05) + 0.51,
+                z: zBayCenter + zOff,
+                w: RACK_FRAME_DEPTH - 0.15,
+                h: 0.8,
+                d: 0.9,
+                beaconScale: 1.0,
+                beaconLift: 0.72,
+              });
+
               const pPart = item.partNumber || item.modelHE || 'Item';
               const pName = item.partName || item.modelHE || '';
               interactiveMeshes.push({
@@ -1046,6 +1107,21 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
 
               rowGroup.add(palletGrp);
 
+              occupiedBoxNodesRef.current.push({
+                item,
+                boxMesh: pBox,
+                defaultMat: bMat,
+                markerParent: rowGroup,
+                x: r.x,
+                boxCenterY: yLvl + (lvl === 1 ? 0.0 : 0.05) + 0.51,
+                z: zBayCenter + zOff,
+                w: RACK_FRAME_DEPTH - 0.15,
+                h: 0.8,
+                d: 0.9,
+                beaconScale: 1.0,
+                beaconLift: 0.72,
+              });
+
               const pPart = item.partNumber || item.modelHE || 'Item';
               const pName = item.partName || item.modelHE || '';
               interactiveMeshes.push({
@@ -1227,14 +1303,32 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
             // Kraft Cardboard Staging Box
             const isAging = item && item.agingDays > 28;
             const isOverdue = item && (item.agingDays > 45 || item.agingStatus === 'OVERDUE');
+            const floorBoxMat = isOverdue ? boxLowStockRed : isAging ? boxAgingAmber : boxKraft;
             const cBox = new THREE.Mesh(
               new THREE.BoxGeometry(slotPitchX - 0.25, 0.65, slotPitchZ - 0.16),
-              isOverdue ? boxLowStockRed : isAging ? boxAgingAmber : boxKraft
+              floorBoxMat
             );
             cBox.castShadow = true;
             palGrp.add(cBox);
 
             zoneGroup.add(palGrp);
+
+            if (item) {
+              occupiedBoxNodesRef.current.push({
+                item,
+                boxMesh: cBox,
+                defaultMat: floorBoxMat,
+                markerParent: zoneGroup,
+                x: xSlot,
+                boxCenterY: 0.45,
+                z: zSlot,
+                w: slotPitchX - 0.25,
+                h: 0.65,
+                d: slotPitchZ - 0.16,
+                beaconScale: 0.95,
+                beaconLift: 0.65,
+              });
+            }
 
             const flPart = item ? (item.partNumber || item.modelHE || 'Item') : '';
             const flName = item ? (item.partName || item.modelHE || '') : '';
@@ -1437,6 +1531,7 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
       controls.update();
       hologramGhost.updateAnimation(elapsedTime);
       rackBayNeon.update(elapsedTime);
+      searchMarkerGroupsRef.current.forEach((grp) => animateSearchHighlightGroup(grp, elapsedTime));
 
       // Smooth LOD fade for floating 3D zone header badges (< 22m or isolated focus)
       const dist = camera.position.distanceTo(controls.target);
@@ -1487,10 +1582,52 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
       if (currentEmissiveRestore) currentEmissiveRestore();
       decalUpdatersRef.current = [];
+      searchMarkerGroupsRef.current.forEach((grp) => {
+        clearSearchHighlightGroup(grp);
+        grp.parent?.remove(grp);
+      });
+      searchMarkerGroupsRef.current = [];
+      occupiedBoxNodesRef.current = [];
+      if (searchHighlightResRef.current) {
+        searchHighlightResRef.current.dispose();
+        searchHighlightResRef.current = null;
+      }
       rackBayNeon.dispose();
       renderer.dispose();
     };
   }, [items]);
+
+  // Lightweight search highlight pass (preserves camera & controls 100%)
+  useEffect(() => {
+    const res = searchHighlightResRef.current;
+    if (!res) return;
+
+    searchMarkerGroupsRef.current.forEach((grp) => {
+      clearSearchHighlightGroup(grp);
+      grp.parent?.remove(grp);
+    });
+    searchMarkerGroupsRef.current = [];
+
+    occupiedBoxNodesRef.current.forEach((node) => {
+      const isMatch = matchesInventorySearch(node.item, searchQuery);
+      node.boxMesh.material = isMatch ? res.boxMat : node.defaultMat;
+      if (isMatch) {
+        const markerGrp = new THREE.Group();
+        addSearchMatchMarkerToGroup(markerGrp, res, {
+          x: node.x,
+          boxCenterY: node.boxCenterY,
+          z: node.z,
+          w: node.w,
+          h: node.h,
+          d: node.d,
+          beaconScale: node.beaconScale,
+          beaconLift: node.beaconLift,
+        });
+        node.markerParent.add(markerGrp);
+        searchMarkerGroupsRef.current.push(markerGrp);
+      }
+    });
+  }, [searchQuery, items]);
 
   useEffect(() => {
     decalUpdatersRef.current.forEach(fn => fn(isEn));
@@ -1558,45 +1695,53 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
         />
 
 
-        {/* Individual Row & Floor Zone Isolator Pills Bar (Moved to Top Left) */}
-        <div className="absolute top-3 left-3 z-20 bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-xl p-2 shadow-lg flex flex-row items-center gap-1.5 text-[11px] font-bold flex-wrap max-w-[60vw]">
-          <span className="text-slate-400 px-1 shrink-0">{isEn ? 'Rack Row:' : 'แถวแร็ค:'}</span>
-          {(['B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'] as const).map(rowKey => {
-            const presetKey = `ROW_${rowKey}` as CameraPresetKey;
-            return (
-              <button
-                key={rowKey}
-                onClick={() => handleCameraPreset(presetKey)}
-                className={`px-2 py-1 rounded transition-all shrink-0 ${
-                  cameraFocus === presetKey
-                    ? 'bg-blue-600 text-white font-black'
-                    : 'text-slate-300 hover:text-white hover:bg-slate-800'
-                }`}
-              >
-                {rowKey}
-              </button>
-            );
-          })}
+        {/* Individual Row & Floor Zone Isolator Pills Bar + Search Match Badge (Top Left) */}
+        <div className="absolute top-3 left-3 z-20 pointer-events-none flex flex-col items-start gap-1.5 max-w-[60vw]">
+          <div className="pointer-events-auto bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-xl p-2 shadow-lg flex flex-row items-center gap-1.5 text-[11px] font-bold flex-wrap">
+            <span className="text-slate-400 px-1 shrink-0">{isEn ? 'Rack Row:' : 'แถวแร็ค:'}</span>
+            {(['B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'] as const).map(rowKey => {
+              const presetKey = `ROW_${rowKey}` as CameraPresetKey;
+              return (
+                <button
+                  key={rowKey}
+                  onClick={() => handleCameraPreset(presetKey)}
+                  className={`px-2 py-1 rounded transition-all shrink-0 ${
+                    cameraFocus === presetKey
+                      ? 'bg-blue-600 text-white font-black'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                  }`}
+                >
+                  {rowKey}
+                </button>
+              );
+            })}
 
-          <div className="w-[1px] h-4 bg-slate-700 mx-1 shrink-0" />
+            <div className="w-[1px] h-4 bg-slate-700 mx-1 shrink-0" />
 
-          <span className="text-slate-400 px-1 shrink-0">{isEn ? 'Floor:' : 'ลานพื้น:'}</span>
-          {(['X1', 'X2', 'X3', 'X4', 'X5', 'X6', 'X7', 'X8'] as const).map(zoneKey => {
-            const presetKey = `ZONE_${zoneKey}` as CameraPresetKey;
-            return (
-              <button
-                key={zoneKey}
-                onClick={() => handleCameraPreset(presetKey)}
-                className={`px-2 py-1 rounded transition-all shrink-0 ${
-                  cameraFocus === presetKey
-                    ? 'bg-amber-600 text-white font-black'
-                    : 'text-slate-300 hover:text-white hover:bg-slate-800'
-                }`}
-              >
-                {zoneKey}
-              </button>
-            );
-          })}
+            <span className="text-slate-400 px-1 shrink-0">{isEn ? 'Floor:' : 'ลานพื้น:'}</span>
+            {(['X1', 'X2', 'X3', 'X4', 'X5', 'X6', 'X7', 'X8'] as const).map(zoneKey => {
+              const presetKey = `ZONE_${zoneKey}` as CameraPresetKey;
+              return (
+                <button
+                  key={zoneKey}
+                  onClick={() => handleCameraPreset(presetKey)}
+                  className={`px-2 py-1 rounded transition-all shrink-0 ${
+                    cameraFocus === presetKey
+                      ? 'bg-amber-600 text-white font-black'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                  }`}
+                >
+                  {zoneKey}
+                </button>
+              );
+            })}
+          </div>
+
+          <SearchMatchCountBadge
+            query={searchQuery}
+            slotCount={matchSummary.slotCount}
+            totalQty={matchSummary.totalQty}
+          />
         </div>
 
 

@@ -114,13 +114,15 @@ export const COLOR_TOKENS = {
     hex: '#6E40C9',
   },
   SEARCH_MATCH: {
-    border: '#10B981',
-    ring: '#10B981',
-    glow: 'rgba(16, 185, 129, 0.5)',
+    bg: '#065F46',
+    border: '#34D399',
+    ring: '#6EE7B7',
+    text: '#ECFDF5',
+    glow: 'rgba(52, 211, 153, 0.78)',
     label: 'เลือก / ผลการค้นหา',
     labelEn: 'Search Match / Selected',
-    description: 'กำลังเลือกดูในผัง 3 มิติ',
-    descriptionEn: 'Currently highlighted in 3D view',
+    description: 'ตรงกับคำค้นหา (แสดงสีเด่น + ไอคอนลอย)',
+    descriptionEn: 'Matches search query (highlighted with pin & glow)',
   },
 } as const;
 
@@ -153,7 +155,7 @@ export interface SlotStatusResult {
 
 /**
  * Universal evaluator for slot status and colors
- * Preserves underlying business status and overlays green selection/search ring when matched
+ * Preserves underlying business status and overlays vibrant emerald standout highlight + glowing border when matched
  */
 export function evaluateSlotStatus(
   item: InventoryItem | null | undefined,
@@ -259,13 +261,13 @@ export function evaluateSlotStatus(
     }
   }
 
-  // 2. Interaction state (Search Match / Selected) overrides border to Green #10B981
+  // 2. Interaction state (Search Match / Selected): standout emerald fill on occupied slots + glowing border
   if (isSearchMatch) {
     return {
       status: baseStatus,
-      bgHex,
+      bgHex: isOccupied ? COLOR_TOKENS.SEARCH_MATCH.bg : bgHex,
       borderHex: COLOR_TOKENS.SEARCH_MATCH.border,
-      textColorHex,
+      textColorHex: isOccupied ? COLOR_TOKENS.SEARCH_MATCH.text : textColorHex,
       ringHex: COLOR_TOKENS.SEARCH_MATCH.ring,
       glowHex: COLOR_TOKENS.SEARCH_MATCH.glow,
       label,

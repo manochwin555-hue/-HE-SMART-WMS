@@ -9,6 +9,28 @@ import { createRackBayNeonHighlight, applyFaintEmissiveHighlight } from './neonE
 import { CameraControlOverlay } from './CameraControlOverlay';
 import { ZoneSlotHoverCard, ZoneSlotHoverData } from './ZoneSlotHoverCard';
 import { useTranslation } from '../../i18n/i18nContext';
+import { matchesInventorySearch, summarizeSearchMatches } from '../../utils/searchHighlight';
+import { SearchMatchCountBadge } from '../common/SearchHighlightBadge';
+import {
+  addSearchMatchMarkerToGroup,
+  animateSearchHighlightGroup,
+  clearSearchHighlightGroup,
+  createSearchHighlight3DResources,
+  SearchHighlight3DResources,
+} from './searchHighlight3D';
+
+interface A5OccupiedBoxNode {
+  item: InventoryItem;
+  boxMesh: THREE.Mesh;
+  defaultMat: THREE.Material;
+  markerParent: THREE.Group;
+  x: number;
+  boxCenterY: number;
+  z: number;
+  w: number;
+  h: number;
+  d: number;
+}
 import { 
   RotateCcw, 
   Layers, 
@@ -56,12 +78,16 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
 
   const [roofMode, setRoofMode] = useState<'TRANSLUCENT' | 'HIDDEN'>('TRANSLUCENT');
   const [cameraFocus, setCameraFocus] = useState<'ALL_A5' | 'TOP_DOWN' | 'TENT_1' | 'TENT_2' | 'TENT_3' | 'TENT_4'>('ALL_A5');
+  const occupiedBoxNodesRef = useRef<A5OccupiedBoxNode[]>([]);
+  const searchHighlightResRef = useRef<SearchHighlight3DResources | null>(null);
+  const searchMarkerGroupsRef = useRef<THREE.Group[]>([]);
 
   const [hoveredSlot, setHoveredSlot] = useState<ZoneSlotHoverData | null>(null);
 
   // Map items to A5 tents (4 tents x 196 slots = 784 PL)
-  const a5ItemMap = useMemo(() => {
+  const { a5ItemMap, a5UniqueItems } = useMemo(() => {
     const map = new Map<string, InventoryItem>();
+    const unique: InventoryItem[] = [];
     items.forEach(it => {
       if (!it || typeof it.quantity !== 'number' || it.quantity <= 0) return;
       const loc = (it.locatorCode || '').toUpperCase();
@@ -72,9 +98,15 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
       const parsed = parseA5TentLocator(it.locatorCode, it);
       map.set(`${parsed.tentNum}-${parsed.groupNum}-${parsed.rowCode}-${parsed.colNum}`, it);
       map.set(parsed.locator, it);
+      unique.push(it);
     });
-    return map;
+    return { a5ItemMap: map, a5UniqueItems: unique };
   }, [items]);
+
+  const matchSummary = useMemo(
+    () => summarizeSearchMatches(a5UniqueItems, searchQuery),
+    [a5UniqueItems, searchQuery]
+  );
 
   // Smooth Camera Fly Transition
   const flyCameraTo = (targetPos: THREE.Vector3, targetLookAt: THREE.Vector3, duration = 900) => {
@@ -136,6 +168,8 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
 
   useEffect(() => {
     decalUpdatersRef.current = [];
+    occupiedBoxNodesRef.current = [];
+    searchMarkerGroupsRef.current = [];
     if (!mountRef.current) return;
     const container = mountRef.current;
     const width = container.clientWidth;
@@ -333,6 +367,8 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
     const overdueBoxMat = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.45, metalness: 0.1 }); // Red
     const trussMat = new THREE.MeshStandardMaterial({ color: '#64748b', metalness: 0.85, roughness: 0.25 }); // Steel Truss
     const pillarMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.5, metalness: 0.7 });
+    const searchHighlightRes = createSearchHighlight3DResources();
+    searchHighlightResRef.current = searchHighlightRes;
 
     // Helper: Create Tent Floor Engraved Decal Texture
     const createA5TentFloorDecalTexture = (tentId: number, signCode: string, en: boolean) => {
@@ -664,6 +700,19 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
 
               tentGroup.add(stackGroup);
 
+              occupiedBoxNodesRef.current.push({
+                item,
+                boxMesh: box,
+                defaultMat: boxMat,
+                markerParent: tentGroup,
+                x: slotX,
+                boxCenterY: 0.24 + 0.12 + boxHeight / 2,
+                z: slotZ,
+                w: slotWidth - 0.12,
+                h: boxHeight,
+                d: slotDepth - 0.12,
+              });
+
               interactiveMeshes.push({
                 mesh: stackGroup,
                 tent: tent.id,
@@ -840,6 +889,7 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
       controls.update();
       hologramGhost.updateAnimation(elapsedTime);
       rackBayNeon.update(elapsedTime);
+      searchMarkerGroupsRef.current.forEach((grp) => animateSearchHighlightGroup(grp, elapsedTime));
       renderer.render(scene, camera);
     };
     animate();
@@ -874,11 +924,52 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
       renderer.domElement.removeEventListener('click', onClick);
       if (currentEmissiveRestore) currentEmissiveRestore();
       decalUpdatersRef.current = [];
+      searchMarkerGroupsRef.current.forEach((grp) => {
+        clearSearchHighlightGroup(grp);
+        grp.parent?.remove(grp);
+      });
+      searchMarkerGroupsRef.current = [];
+      occupiedBoxNodesRef.current = [];
+      if (searchHighlightResRef.current) {
+        searchHighlightResRef.current.dispose();
+        searchHighlightResRef.current = null;
+      }
       rackBayNeon.dispose();
       renderer.dispose();
       container.innerHTML = '';
     };
   }, [a5ItemMap, roofMode]);
+
+  useEffect(() => {
+    const res = searchHighlightResRef.current;
+    if (!res) return;
+
+    searchMarkerGroupsRef.current.forEach((grp) => {
+      clearSearchHighlightGroup(grp);
+      grp.parent?.remove(grp);
+    });
+    searchMarkerGroupsRef.current = [];
+
+    occupiedBoxNodesRef.current.forEach((node) => {
+      const isMatch = matchesInventorySearch(node.item, searchQuery);
+      node.boxMesh.material = isMatch ? res.boxMat : node.defaultMat;
+      if (isMatch) {
+        const markerGrp = new THREE.Group();
+        addSearchMatchMarkerToGroup(markerGrp, res, {
+          x: node.x,
+          boxCenterY: node.boxCenterY,
+          z: node.z,
+          w: node.w,
+          h: node.h,
+          d: node.d,
+          beaconScale: 1.0,
+          beaconLift: 0.72,
+        });
+        node.markerParent.add(markerGrp);
+        searchMarkerGroupsRef.current.push(markerGrp);
+      }
+    });
+  }, [searchQuery, a5ItemMap, roofMode]);
 
   useEffect(() => {
     decalUpdatersRef.current.forEach(fn => fn(isEn));
@@ -942,28 +1033,36 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
         ]}
       />
 
-      {/* Roof Mode 2-Segment Selector Bar (Top Left) */}
-      <div className="absolute top-3 left-3 pointer-events-auto z-20 flex items-center bg-slate-900/90 backdrop-blur-md border border-slate-800 p-1 rounded-xl shadow-lg shrink-0">
-        <button
-          onClick={() => setRoofMode('TRANSLUCENT')}
-          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer ${
-            roofMode === 'TRANSLUCENT' ? 'bg-cyan-600 text-white shadow-xs' : 'text-slate-300 hover:text-white hover:bg-slate-800'
-          }`}
-          title={isEn ? 'Translucent canopy roof — view stock and trusses' : 'แสดงหลังคาแบบใส มองทะลุเห็นสินค้า + โครงสร้าง'}
-        >
-          <Eye className="w-3 h-3 text-cyan-200" />
-          <span>{isEn ? 'Roof: Clear' : 'หลังคา: ใส'}</span>
-        </button>
-        <button
-          onClick={() => setRoofMode('HIDDEN')}
-          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer ${
-            roofMode === 'HIDDEN' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-300 hover:text-white hover:bg-slate-800'
-          }`}
-          title={isEn ? 'Hide canopy roof and trusses for unobstructed layout view' : 'ซ่อนหลังคาและโครงเหล็กหลังคาออกทั้งหมด เห็นผังสินค้าเต็มตา'}
-        >
-          <EyeOff className="w-3 h-3 text-rose-200" />
-          <span>{isEn ? 'Roof: Hidden' : 'หลังคา: ซ่อน'}</span>
-        </button>
+      {/* Roof Mode 2-Segment Selector Bar + Search Match Badge (Top Left) */}
+      <div className="absolute top-3 left-3 pointer-events-none z-20 flex flex-col items-start gap-1.5">
+        <div className="pointer-events-auto flex items-center bg-slate-900/90 backdrop-blur-md border border-slate-800 p-1 rounded-xl shadow-lg shrink-0">
+          <button
+            onClick={() => setRoofMode('TRANSLUCENT')}
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer ${
+              roofMode === 'TRANSLUCENT' ? 'bg-cyan-600 text-white shadow-xs' : 'text-slate-300 hover:text-white hover:bg-slate-800'
+            }`}
+            title={isEn ? 'Translucent canopy roof — view stock and trusses' : 'แสดงหลังคาแบบใส มองทะลุเห็นสินค้า + โครงสร้าง'}
+          >
+            <Eye className="w-3 h-3 text-cyan-200" />
+            <span>{isEn ? 'Roof: Clear' : 'หลังคา: ใส'}</span>
+          </button>
+          <button
+            onClick={() => setRoofMode('HIDDEN')}
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer ${
+              roofMode === 'HIDDEN' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-300 hover:text-white hover:bg-slate-800'
+            }`}
+            title={isEn ? 'Hide canopy roof and trusses for unobstructed layout view' : 'ซ่อนหลังคาและโครงเหล็กหลังคาออกทั้งหมด เห็นผังสินค้าเต็มตา'}
+          >
+            <EyeOff className="w-3 h-3 text-rose-200" />
+            <span>{isEn ? 'Roof: Hidden' : 'หลังคา: ซ่อน'}</span>
+          </button>
+        </div>
+
+        <SearchMatchCountBadge
+          query={searchQuery}
+          slotCount={matchSummary.slotCount}
+          totalQty={matchSummary.totalQty}
+        />
       </div>
 
 

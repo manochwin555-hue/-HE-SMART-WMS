@@ -36,21 +36,28 @@ export interface VinylStatusResult {
  * (ใช้ป้องกันปัญหา Timezone Mismatch ระหว่าง Client และ Server)
  */
 export function getBangkokDate(date: string | Date = new Date()): Date {
-  const tzString = new Date(date).toLocaleString("en-US", { timeZone: "Asia/Bangkok" });
-  return new Date(tzString);
+  if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date.trim())) {
+    return parseDateStringAsUTC(date.trim());
+  }
+  const parsed = date instanceof Date ? date : new Date(date);
+  if (isNaN(parsed.getTime())) {
+    return parseDateStringAsUTC(getBangkokDateString(new Date()));
+  }
+  return parseDateStringAsUTC(getBangkokDateString(parsed));
 }
 
 /**
  * Helper แปลงวันที่เป็น String (YYYY-MM-DD) ในโซน Asia/Bangkok
  */
 export function getBangkokDateString(date: Date = new Date()): string {
+  const safeDate = date instanceof Date && !isNaN(date.getTime()) ? date : new Date();
   const formatter = new Intl.DateTimeFormat('en-CA', { 
     timeZone: 'Asia/Bangkok',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit'
   });
-  return formatter.format(date);
+  return formatter.format(safeDate);
 }
 
 /**
@@ -71,7 +78,8 @@ function parseDateStringAsUTC(dateStr: string): Date {
 export function evaluateVinylWrappingRule(
   input: VinylWrappingInput,
   config?: Partial<AgingThresholdConfig>,
-  language: 'th' | 'en' = 'th'
+  language: 'th' | 'en' = 'th',
+  currentDate: Date | string = new Date()
 ): VinylWrappingOutput {
   const isEn = language === 'en';
   const { startDate, currentCondition, location } = input;
@@ -86,15 +94,11 @@ export function evaluateVinylWrappingRule(
   const indoorCapDays = config?.indoorRubberCapDays ?? 28;
 
   // 1. คำนวณวันหมดอายุ (Calendar Days) ในเขตเวลา Asia/Bangkok เสมอ
-  const bkkNow = getBangkokDate();
+  const bkkNow = getBangkokDate(currentDate);
   const bkkStart = getBangkokDate(startDate);
   
-  // Set เป็นเวลาเที่ยงคืนเพื่อหาค่าความต่างของวันได้แม่นยำ (ตัดเศษชั่วโมง/นาทีทิ้ง)
-  bkkNow.setHours(0, 0, 0, 0);
-  bkkStart.setHours(0, 0, 0, 0);
-  
   const diffTime = bkkNow.getTime() - bkkStart.getTime();
-  const agingDays = Math.max(0, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
+  const agingDays = Math.max(0, Math.round(diffTime / (1000 * 60 * 60 * 24)));
 
   // 2. จัดการ Condition Override (หากพบว่าเสียหาย แจ้งเตือนทันที)
   if (currentCondition === 'NG' || currentCondition === 'CONDITION_NG' || ['TORN', 'LOOSE', 'WET', 'CONTAMINATED', 'OPEN'].includes(currentCondition)) {
@@ -194,33 +198,44 @@ export function calculateVinylWrappingStatus(
   
   // 1. Determine Aging Start Date (String comparison works well for YYYY-MM-DD)
   // การ Re-wrapping ต้องไม่รีเซ็ตวันที่เริ่มต้น
+  const prodClean = productionDate?.trim() || '';
+  const wrapClean = wrappingDate?.trim() || '';
   let agingStartDateStr = '';
-  if (productionDate && wrappingDate) {
-    agingStartDateStr = productionDate < wrappingDate ? productionDate : wrappingDate;
-  } else if (productionDate) {
-    agingStartDateStr = productionDate;
-  } else if (wrappingDate) {
-    agingStartDateStr = wrappingDate;
+  if (prodClean && wrapClean) {
+    agingStartDateStr = prodClean < wrapClean ? prodClean : wrapClean;
+  } else if (prodClean) {
+    agingStartDateStr = prodClean;
+  } else if (wrapClean) {
+    agingStartDateStr = wrapClean;
   }
   
   if (!agingStartDateStr) {
-    agingStartDateStr = getBangkokDateString(currentDateObj);
+    return {
+      agingStartDate: undefined,
+      dueDate: undefined,
+      ageDays: 0,
+      remainingDays: 0,
+      agingStatus: 'DATA_INCOMPLETE',
+      holdStatus: true,
+      holdReason: language === 'en'
+        ? 'Missing Production Date and Wrapping Date (Data Incomplete)'
+        : 'ขาดข้อมูลวันผลิตและวันห่อ Vinyl (ข้อมูลไม่ครบถ้วน)'
+    };
   }
 
-  // 2. ใช้ Core Logic ในการคำนวณวันและสถานะ 
-  // (สมมุติ location เป็น UNKNOWN เพื่อใช้ผลลัพธ์ fallback)
+  // 2. ใช้ Core Logic ในการคำนวณวันและสถานะ โดยส่ง currentDateObj จริงเข้าไปคำนวณ Calendar Days
   const evalResult = evaluateVinylWrappingRule({
     startDate: agingStartDateStr,
     currentCondition: condition || 'OK',
     location: 'UNKNOWN'
-  }, undefined, language);
+  }, undefined, language, currentDateObj);
 
   const startMidnight = parseDateStringAsUTC(agingStartDateStr);
   const dueMidnight = new Date(startMidnight.getTime());
-  dueMidnight.setDate(dueMidnight.getDate() + 28);
+  dueMidnight.setUTCDate(dueMidnight.getUTCDate() + 28);
   const dueDateStr = dueMidnight.toISOString().split('T')[0];
 
-  const isHold = ['EXPIRED', 'DUE_TODAY', 'CONDITION_NG'].includes(evalResult.agingStatus);
+  const isHold = ['EXPIRED', 'DUE_TODAY', 'CONDITION_NG', 'DATA_INCOMPLETE'].includes(evalResult.agingStatus);
 
   return {
     agingStartDate: agingStartDateStr,
