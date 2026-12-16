@@ -21,7 +21,13 @@ import {
   Pencil
 } from 'lucide-react';
 import { downloadMovementLogsExcel } from '../utils/excelExport';
-import { NO_GAP_LABEL, resolveMovementReference, formatEditedStatusLabel } from '../utils/movementReference';
+import {
+  NO_GAP_LABEL,
+  resolveMovementReference,
+  formatEditedStatusLabel,
+  resolveMainZoneName,
+  formatDateDDMMYYYY,
+} from '../utils/movementReference';
 
 interface MovementLogsTableProps {
   logs: MovementLog[];
@@ -156,11 +162,13 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
   // Filter logs logic
   const filteredLogs = logs.filter((log) => {
     const q = searchTerm.toLowerCase();
+    const mainZoneStr = resolveMainZoneName(log.locatorCode, log.locatorGroup, isEn).toLowerCase();
     const matchesSearch =
       !q ||
       log.scanInput.toLowerCase().includes(q) ||
       log.modelHE.toLowerCase().includes(q) ||
       log.locatorCode.toLowerCase().includes(q) ||
+      mainZoneStr.includes(q) ||
       (log.locatorDetail || '').toLowerCase().includes(q) ||
       (log.remark || '').toLowerCase().includes(q) ||
       log.useLine.toLowerCase().includes(q);
@@ -703,16 +711,21 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
 
           <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200 shadow-xs">
             <tr>
-              <th className="px-3.5 py-3">{isEn ? 'Type' : 'ประเภท'}</th>
-              <th className="px-3.5 py-3">Scan Input (QR String)</th>
-              <th className="px-3.5 py-3">{isEn ? 'Part No. (Model)' : 'Model HE'}</th>
-              <th className="px-3.5 py-3">{isEn ? 'Locator (Rack & Level)' : 'ตำแหน่ง (Rack & ชั้น)'}</th>
-              <th className="px-3.5 py-3 text-right">Qty Check</th>
-              <th className="px-3.5 py-3 text-right">Actual Qty</th>
-              <th className="px-3.5 py-3 text-right">Gap</th>
-              <th className="px-3.5 py-3 text-right">Balance Qty</th>
-              <th className="px-3.5 py-3">Line</th>
-              <th className="px-3.5 py-3">{isEn ? 'Status' : 'สถานะ (Status)'}</th>
+              <th className="px-3.5 py-3 whitespace-nowrap">{isEn ? 'Type' : 'ประเภท'}</th>
+              <th className="px-3.5 py-3 whitespace-nowrap">Scan Input (QR String)</th>
+              <th className="px-3.5 py-3 whitespace-nowrap">{isEn ? 'Part No. (Model)' : 'Model HE'}</th>
+              <th className="px-3.5 py-3 whitespace-nowrap">{isEn ? 'Locator (Rack & Level)' : 'ตำแหน่ง (Rack & ชั้น)'}</th>
+              <th className="px-3.5 py-3 text-right whitespace-nowrap">Qty Check</th>
+              <th className="px-3.5 py-3 text-right whitespace-nowrap">Actual Qty</th>
+              <th className="px-3.5 py-3 text-right whitespace-nowrap">Gap</th>
+              <th className="px-3.5 py-3 text-right whitespace-nowrap">{isEn ? 'Balance Qty' : 'ยอดคงเหลือ'}</th>
+              <th className="px-3.5 py-3 whitespace-nowrap">Line</th>
+              <th className="px-3.5 py-3 whitespace-nowrap">{isEn ? 'Status' : 'สถานะ (Status)'}</th>
+              <th className="px-3.5 py-3 whitespace-nowrap">{isEn ? 'Main Zone' : 'ชื่อโซนหลัก'}</th>
+              <th className="px-3.5 py-3 text-right whitespace-nowrap">{isEn ? 'Capacity' : 'จำนวนความจุ'}</th>
+              <th className="px-3.5 py-3 whitespace-nowrap">{isEn ? 'Prod Date' : 'วันที่ผลิต'}</th>
+              <th className="px-3.5 py-3 whitespace-nowrap">{isEn ? 'Inbound Date' : 'วันที่รับเข้าจริง'}</th>
+              <th className="px-3.5 py-3 whitespace-nowrap">{isEn ? 'Remark' : 'หมายเหตุ'}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -720,6 +733,7 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
               filteredLogs.map((log) => {
                 const locInfo = parseLocator(log.locatorCode);
                 const ref = resolveMovementReference(log);
+                const mainZoneLabel = resolveMainZoneName(log.locatorCode, log.locatorGroup, isEn);
 
                 return (
                   <tr key={log.id} className="hover:bg-slate-50 transition-colors">
@@ -807,30 +821,59 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
                             <Pencil className="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0" />
                             <span className="font-mono tabular-nums">{formatEditedStatusLabel(log.editedAt, log.createdOn, isEn)}</span>
                           </span>
-                          {(log.editSummary || log.remark) && (
-                            <div className="text-[10px] text-slate-500 dark:text-slate-400 font-medium max-w-[240px] truncate" title={log.editSummary || log.remark}>
-                              {log.editSummary || log.remark}
+                          {log.editSummary && (
+                            <div className="text-[10px] text-slate-500 dark:text-slate-400 font-medium max-w-[240px] truncate" title={log.editSummary}>
+                              {log.editSummary}
                             </div>
                           )}
                         </div>
                       ) : log.scanStatus === 'DONE' ? (
-                        <span className="inline-flex items-center space-x-1 text-emerald-600 text-[11px] font-bold">
+                        <span className="inline-flex items-center space-x-1 text-emerald-600 text-[11px] font-bold whitespace-nowrap">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>{isEn ? 'DONE' : 'DONE | เสร็จสิ้น'}</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center space-x-1 text-amber-600 text-[11px] font-bold">
+                        <span className="inline-flex items-center space-x-1 text-amber-600 text-[11px] font-bold whitespace-nowrap">
                           <Clock className="w-3.5 h-3.5" />
                           <span>{isEn ? 'WAIT QR' : 'WAIT QR | รอสแกน'}</span>
                         </span>
                       )}
+                    </td>
+
+                    {/* Main Zone Name */}
+                    <td className="px-3.5 py-2.5 whitespace-nowrap">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-bold text-[10.5px] border border-slate-200">
+                        {mainZoneLabel}
+                      </span>
+                    </td>
+
+                    {/* Pallet Std Capacity */}
+                    <td className="px-3.5 py-2.5 text-right font-mono tabular-nums font-bold text-slate-700 whitespace-nowrap">
+                      {log.stdQtyPerPallet && log.stdQtyPerPallet > 0
+                        ? `${log.stdQtyPerPallet.toLocaleString()} ${isEn ? 'pcs/PL' : 'ชิ้น/PL'}`
+                        : '-'}
+                    </td>
+
+                    {/* Production Date */}
+                    <td className="px-3.5 py-2.5 font-mono tabular-nums text-[11px] text-slate-700 whitespace-nowrap">
+                      {formatDateDDMMYYYY(log.productionDate)}
+                    </td>
+
+                    {/* Actual Inbound Date */}
+                    <td className="px-3.5 py-2.5 font-mono tabular-nums text-[11px] text-slate-700 whitespace-nowrap">
+                      {formatDateDDMMYYYY(log.inboundDate)}
+                    </td>
+
+                    {/* Remark */}
+                    <td className="px-3.5 py-2.5 text-[11px] text-slate-600 max-w-[220px] truncate" title={log.remark || ''}>
+                      {log.remark?.trim() ? log.remark : '-'}
                     </td>
                   </tr>
                 );
               })
             ) : (
               <tr>
-                <td colSpan={10} className="py-8 text-center text-slate-500 font-medium">
+                <td colSpan={15} className="py-8 text-center text-slate-500 font-medium">
                   {isEn ? 'No movement logs match your filter criteria.' : 'ไม่พบรายการสแกนตรงกับเงื่อนไขการค้นหา'}
                 </td>
               </tr>

@@ -185,3 +185,57 @@ export function formatEditedStatusLabel(
   return isEn ? `Edited on ${formatted}` : `แก้ไขเมื่อวันที่ ${formatted}`;
 }
 
+/**
+ * Resolves the canonical main zone label (e.g. A2 รางเลื่อน, A4 วางพื้น, A4 แร็ค, A5 เต็นท์, CY3 แร็คเต็นท์)
+ * from locatorCode / locatorGroup so UI & Excel reflect language switching dynamically.
+ */
+export function resolveMainZoneName(
+  locatorCode?: string,
+  locatorGroup?: string,
+  isEn = false
+): string {
+  const loc = (locatorCode || '').trim().toUpperCase();
+  const grp = (locatorGroup || '').trim().toUpperCase();
+
+  if (loc.startsWith('DY3T') || loc.startsWith('CY3') || grp.includes('CY3') || grp.includes('DY3T')) {
+    return isEn ? 'CY3 Rack Tent' : 'CY3 แร็คเต็นท์';
+  }
+  if (loc.startsWith('DA5T') || loc.startsWith('DAST') || /^T[1-4](?:-|$)/.test(loc) || grp.includes('DA5T') || grp.includes('A5')) {
+    return isEn ? 'A5 Tent' : 'A5 เต็นท์';
+  }
+  if (loc.startsWith('DA2D') || loc.startsWith('FR') || /^R\d+(?:-|$)/.test(loc) || grp.includes('DA2D') || grp.includes('A2')) {
+    return isEn ? 'A2 Flow Rail' : 'A2 รางเลื่อน';
+  }
+  if (
+    loc.startsWith('DA4D-1') ||
+    /^X[1-8](?:-|$)/.test(loc) ||
+    grp.includes('DA4D-1') ||
+    grp.includes('A4 FLOOR')
+  ) {
+    return isEn ? 'A4 Floor' : 'A4 วางพื้น';
+  }
+  if (
+    loc.startsWith('DA4D-2') ||
+    loc.startsWith('DA4D-3') ||
+    /^[B-K]\d+/.test(loc) ||
+    /DA4D-[23]/.test(grp) ||
+    grp.includes('A4 RACK') ||
+    grp.includes('SELECTIVE')
+  ) {
+    return isEn ? 'A4 Rack' : 'A4 แร็ค';
+  }
+  return '-';
+}
+
+export function formatDateDDMMYYYY(rawDate?: string): string {
+  const raw = (rawDate || '').trim();
+  if (!raw) return '-';
+  const dateOnly = raw.slice(0, 10);
+  const match = dateOnly.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (match) {
+    return `${match[3]}/${match[2]}/${match[1]}`;
+  }
+  return raw;
+}
+
+

@@ -19,6 +19,7 @@ import {
   validateSlotPlacement
 } from './inventoryConsistency';
 import { calculateVinylWrappingStatus, getBangkokDate, getBangkokDateString } from './vinylWrappingRule';
+import { resolveMainZoneName } from './movementReference';
 
 export interface MovementInput {
   type: MovementType;
@@ -283,8 +284,11 @@ export function executeMovementTransaction(params: {
   let logScanStatus: MovementLog['scanStatus'] = 'DONE';
   let logEditedAt: string | undefined = undefined;
   let logEditSummary: string | undefined = undefined;
-  let logRemarkText = remark;
+  let logRemarkText = remark?.trim() || '';
   let logDetailText: string | undefined = undefined;
+  let logStdCapacity: number | undefined = undefined;
+  let logProdDate: string | undefined = undefined;
+  let logInboundDate: string | undefined = undefined;
 
   if (type === 'IN' && isEditMode) {
     if (existingIndex < 0) {
@@ -411,7 +415,10 @@ export function executeMovementTransaction(params: {
       ? diffs.join(' · ')
       : (isEn ? 'Updated existing inbound details' : 'อัปเดตข้อมูลรับเข้าเดิม');
     logDetailText = isEn ? 'Edited Stock IN Record' : 'แก้ไขข้อมูลรับเข้าเดิม';
-    logRemarkText = [logEditSummary, remark?.trim()].filter(Boolean).join(' | ');
+    logRemarkText = remark?.trim() || '';
+    logStdCapacity = effectiveStdCapacity;
+    logProdDate = cleanProdDate;
+    logInboundDate = originalInboundStr;
   } else if (type === 'IN') {
     const placementVal = validateSlotPlacement(
       locatorCode,
@@ -496,6 +503,9 @@ export function executeMovementTransaction(params: {
       wrappingDate: cleanWrapDate
     };
     updatedItems.push(newItem);
+    logStdCapacity = effectiveStdCapacity;
+    logProdDate = cleanProdDate;
+    logInboundDate = effectiveInboundDate;
   } else if (type === 'TRANSFER') {
     if (!targetZone || !targetBayNumber || !targetLevel) {
       return reject(isEn ? 'Target location is incomplete.' : 'กรุณาระบุพิกัดปลายทางให้ครบถ้วน');
@@ -592,6 +602,9 @@ export function executeMovementTransaction(params: {
     };
     updatedItems.push(transferredItem);
     targetLocText = targetLocatorCode;
+    logStdCapacity = transferStdCap;
+    logProdDate = sourceItem.productionDate;
+    logInboundDate = sourceItem.storageInDate ? sourceItem.storageInDate.slice(0, 10) : undefined;
   } else {
     // OUT (Atomic check: source pallet must exist and actualQty <= balance)
     if (existingIndex < 0) {
@@ -630,18 +643,26 @@ export function executeMovementTransaction(params: {
       updatedItems[existingIndex].looseQty = remaining % stdCap;
     }
     targetLocText = sourceLocForLog;
+    logStdCapacity = sourceItem.stdQtyPerPallet || getModelStdCapacity(cleanModel, masterData) || effectiveStdCapacity;
+    logProdDate = sourceItem.productionDate;
+    logInboundDate = sourceItem.storageInDate ? sourceItem.storageInDate.slice(0, 10) : undefined;
   }
 
   const sanitizedItems = recalculateInventoryConsistency(updatedItems, masterData);
   const calculatedTotalBalance = sanitizedItems.reduce((acc, it) => acc + it.quantity, 0);
+  const calculatedModelBalance = sanitizedItems
+    .filter(it => it.modelHE.trim().toUpperCase() === cleanModel)
+    .reduce((acc, it) => acc + it.quantity, 0);
 
+  const resolvedGroup = resolveLocatorGroup(targetLocText);
   const newLog: MovementLog = {
     id: isEditMode ? `log-edit-${now.getTime()}` : `log-${now.getTime()}`,
     scanInput,
     type,
     modelHE: cleanModel,
     locatorCode: targetLocText,
-    locatorGroup: resolveLocatorGroup(targetLocText),
+    locatorGroup: resolvedGroup,
+    mainZoneName: resolveMainZoneName(targetLocText, resolvedGroup, false),
     locatorDetail:
       logDetailText ||
       (type === 'TRANSFER'
@@ -651,17 +672,17 @@ export function executeMovementTransaction(params: {
     actualQty,
     qtyGap,
     referenceSource: resolvedReferenceSource,
-    balanceQty: calculatedTotalBalance,
+    balanceQty: calculatedModelBalance,
     useLine,
     scanStatus: logScanStatus,
     editedAt: logEditedAt,
     editSummary: logEditSummary,
+    stdQtyPerPallet: logStdCapacity,
+    productionDate: logProdDate,
+    inboundDate: logInboundDate,
     issueDate: now.toISOString().slice(0, 10),
     createdOn: now.toISOString().replace('T', ' ').slice(0, 19),
-    remark:
-      type === 'TRANSFER'
-        ? `${isEn ? 'Transfer' : 'ย้ายตำแหน่ง'} [${sourceLocForLog}] -> [${targetLocText}]${remark?.trim() ? ` | ${remark.trim()}` : ''}`
-        : logRemarkText,
+    remark: logRemarkText,
     holdStatus: logHoldStatus,
     holdReason: logHoldReason
   };
@@ -789,14 +810,20 @@ export function executeRelocateTransaction(params: {
 
   const sanitizedItems = recalculateInventoryConsistency(updatedItems, masterData);
   const calculatedTotalBalance = sanitizedItems.reduce((acc, it) => acc + it.quantity, 0);
+  const cleanRelocModel = targetItem.modelHE.trim().toUpperCase();
+  const calculatedModelBalance = sanitizedItems
+    .filter(it => it.modelHE.trim().toUpperCase() === cleanRelocModel)
+    .reduce((acc, it) => acc + it.quantity, 0);
 
+  const relocGroup = resolveLocatorGroup(targetLocatorCode);
   const newLog: MovementLog = {
     id: `log-reloc-${now.getTime()}`,
     scanInput: `${targetItem.modelHE}_RELOC_${targetLocatorCode}`,
     type: 'TRANSFER',
     modelHE: targetItem.modelHE,
     locatorCode: targetLocatorCode,
-    locatorGroup: resolveLocatorGroup(targetLocatorCode),
+    locatorGroup: relocGroup,
+    mainZoneName: resolveMainZoneName(targetLocatorCode, relocGroup, false),
     locatorDetail: isEn
       ? `Relocated ${oldLocator} -> ${targetLocatorCode}`
       : `ย้ายตำแหน่งจาก ${oldLocator} ไปยัง ${targetLocatorCode}`,
@@ -804,12 +831,15 @@ export function executeRelocateTransaction(params: {
     actualQty: targetItem.quantity,
     qtyGap: null,
     referenceSource: 'TRANSFER',
-    balanceQty: calculatedTotalBalance,
+    balanceQty: calculatedModelBalance,
     useLine: targetItem.useLine,
     scanStatus: 'DONE',
+    stdQtyPerPallet: targetItem.stdQtyPerPallet || getModelStdCapacity(cleanRelocModel, masterData),
+    productionDate: targetItem.productionDate,
+    inboundDate: targetItem.storageInDate ? targetItem.storageInDate.slice(0, 10) : undefined,
     issueDate: now.toISOString().slice(0, 10),
     createdOn: now.toISOString().replace('T', ' ').slice(0, 19),
-    remark: `${isEn ? 'Relocated' : 'ย้ายพิกัด'} [${oldLocator}] -> [${targetLocatorCode}]`,
+    remark: targetItem.remark || '',
     holdStatus: targetItem.holdStatus,
     holdReason: targetItem.holdReason
   };

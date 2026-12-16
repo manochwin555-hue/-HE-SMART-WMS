@@ -1,7 +1,12 @@
 import ExcelJS from 'exceljs';
 import { AgingThresholdConfig, InventoryItem, MovementLog, MasterDataItem } from '../types';
 import { getWarehouseZoneDisplayLabel, resolveWarehouseZoneKey } from './searchHighlight';
-import { resolveMovementReference, formatEditedStatusLabel } from './movementReference';
+import {
+  resolveMovementReference,
+  formatEditedStatusLabel,
+  resolveMainZoneName,
+  formatDateDDMMYYYY,
+} from './movementReference';
 
 export interface GroupedExcelExportOptions {
   items: InventoryItem[];
@@ -400,12 +405,17 @@ export async function buildMovementLogsWorkbookBuffer(
     { key: 'gap', width: 12 },
     { key: 'balanceQty', width: 14 },
     { key: 'line', width: 12 },
-    { key: 'status', width: 18 },
+    { key: 'status', width: 22 },
+    { key: 'mainZoneName', width: 18 },
+    { key: 'stdQtyPerPallet', width: 16 },
+    { key: 'productionDate', width: 14 },
+    { key: 'inboundDate', width: 16 },
+    { key: 'remark', width: 28 },
   ];
 
   const headers = isEn
-    ? ['Type', 'Scan Input (QR String)', 'Part No. (Model)', 'Locator (Rack & Level)', 'Qty Check', 'Actual Qty', 'Gap', 'Balance Qty', 'Line', 'Status']
-    : ['ประเภท', 'Scan Input (QR String)', 'Model HE', 'ตำแหน่ง (Rack & ชั้น)', 'Qty Check', 'Actual Qty', 'Gap', 'Balance Qty', 'ไลน์', 'สถานะ'];
+    ? ['Type', 'Scan Input (QR String)', 'Part No. (Model)', 'Locator (Rack & Level)', 'Qty Check', 'Actual Qty', 'Gap', 'Balance Qty', 'Line', 'Status', 'Main Zone', 'Capacity', 'Prod Date', 'Inbound Date', 'Remark']
+    : ['ประเภท', 'Scan Input (QR String)', 'Model HE', 'ตำแหน่ง (Rack & ชั้น)', 'Qty Check', 'Actual Qty', 'Gap', 'ยอดคงเหลือ', 'ไลน์', 'สถานะ', 'ชื่อโซนหลัก', 'จำนวนความจุ', 'วันที่ผลิต', 'วันที่รับเข้าจริง', 'หมายเหตุ'];
 
   const headerRow = sheet.getRow(1);
   headerRow.values = headers;
@@ -427,6 +437,11 @@ export async function buildMovementLogsWorkbookBuffer(
         : (isEn ? 'WAIT QR' : 'WAIT QR | รอสแกน');
     const locatorText = `${log.locatorCode}${log.locatorDetail ? ` | ${log.locatorDetail}` : ''}`;
     const ref = resolveMovementReference(log);
+    const mainZoneLabel = resolveMainZoneName(log.locatorCode, log.locatorGroup, isEn);
+    const capacityText =
+      log.stdQtyPerPallet && log.stdQtyPerPallet > 0
+        ? `${log.stdQtyPerPallet} ${isEn ? 'pcs/PL' : 'ชิ้น/PL'}`
+        : '-';
 
     const row = sheet.addRow([
       typeLabel,
@@ -439,6 +454,11 @@ export async function buildMovementLogsWorkbookBuffer(
       String(log.balanceQty ?? 0),
       String(log.useLine || ''),
       statusLabel,
+      mainZoneLabel,
+      capacityText,
+      formatDateDDMMYYYY(log.productionDate),
+      formatDateDDMMYYYY(log.inboundDate),
+      String(log.remark?.trim() ? log.remark : '-'),
     ]);
     row.height = 20;
     row.eachCell((cell) => {

@@ -220,6 +220,10 @@ export interface MovementLog {
   remark?: string;
   editedAt?: string;
   editSummary?: string;
+  mainZoneName?: string;
+  stdQtyPerPallet?: number;
+  productionDate?: string;
+  inboundDate?: string;
   agingDays?: number;
   // Vinyl properties
   holdStatus?: boolean;

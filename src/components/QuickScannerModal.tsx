@@ -216,18 +216,18 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
   const [activeCustomLocator, setActiveCustomLocator] = useState<string | undefined>(initialLocatorCode);
   const [targetItemObj, setTargetItemObj] = useState<InventoryItem | null>(initialItem || null);
 
-  // Target Locator (For Transfer / Relocate mode)
-  const [targetZone, setTargetZone] = useState<StorageZone>('F');
-  const [targetBayNumber, setTargetBayNumber] = useState<number>(1);
-  const [targetLevel, setTargetLevel] = useState<ShelfLevel>(1);
-  const [targetA5Group, setTargetA5Group] = useState<number>(1);
-  const [targetA5Row, setTargetA5Row] = useState<number>(1);
-  const [targetA5Col, setTargetA5Col] = useState<number>(1);
-  const [targetPalletPosition, setTargetPalletPosition] = useState<'P1' | 'P2'>('P1');
+  // Target Locator (For Transfer / Relocate mode — all default blank & required)
+  const [targetZone, setTargetZone] = useState<StorageZone | ''>('');
+  const [targetBayNumber, setTargetBayNumber] = useState<number>(0);
+  const [targetLevel, setTargetLevel] = useState<ShelfLevel | 0>(0);
+  const [targetA5Group, setTargetA5Group] = useState<number>(0);
+  const [targetA5Row, setTargetA5Row] = useState<number>(0);
+  const [targetA5Col, setTargetA5Col] = useState<number>(0);
+  const [targetPalletPosition, setTargetPalletPosition] = useState<'P1' | 'P2' | ''>('');
 
   const [useLine, setUseLine] = useState<string>('HE2');
   
-  // Date & Time (AUD-03: Separate Inbound Date, Production Date, Wrapping Date, and QR Date)
+  // Date & Time (AUD-03: Separate Inbound Date, Production Date, and QR Date)
   const [manualDate, setManualDate] = useState<string>(() => getBangkokDateString(new Date()));
   const [qrLabelDate, setQrLabelDate] = useState<string>(() => getBangkokDateString(new Date()));
   const [productionDate, setProductionDate] = useState<string>('');
@@ -389,23 +389,114 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
   }, [existingItems, targetItemObj, activeCustomLocator, zone, bayNumber, level, palletPosition, a5Group]);
 
   const isMultiPalletTarget = useMemo(() => {
+    if (!targetZone) return false;
     const z = String(targetZone);
     return ['B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'].includes(z) || z.startsWith('CY3');
   }, [targetZone]);
 
-  // Target locator for transfer
+  const transferValidationState = useMemo(() => {
+    const missingTargetZone = !targetZone;
+    const zStr = String(targetZone || '');
+    const isA5 = Boolean(targetZone && isA5TentZone(targetZone));
+    const isFloorX = Boolean(targetZone && zStr.startsWith('X'));
+    const isRackOrCy3 = Boolean(targetZone && isMultiPalletTarget);
+
+    const missingA5Group = isA5 && targetA5Group <= 0;
+    const missingA5Row = isA5 && targetA5Row <= 0;
+    const missingA5Col = isA5 && targetA5Col <= 0;
+    const missingBay = Boolean(targetZone && !isA5 && targetBayNumber <= 0);
+    const missingLevel = Boolean(targetZone && (isRackOrCy3 || isFloorX) && targetLevel <= 0);
+    const missingPalletPos = Boolean(isRackOrCy3 && !targetPalletPosition);
+    const missingQty = !Number.isFinite(actualQty) || actualQty <= 0;
+
+    const missingLabels: string[] = [];
+    if (missingTargetZone) {
+      missingLabels.push(isEn ? 'Destination Zone' : 'โซนปลายทาง');
+    } else if (isA5) {
+      if (missingA5Group) missingLabels.push(isEn ? 'Group' : 'กลุ่ม (Group)');
+      if (missingA5Row) missingLabels.push(isEn ? 'Row' : 'แถว (Row)');
+      if (missingA5Col) missingLabels.push(isEn ? 'Col' : 'ช่อง (Col)');
+    } else {
+      if (missingBay) {
+        missingLabels.push(isFloorX ? (isEn ? 'Row' : 'แถวย่อย (Row)') : (isEn ? 'Bay' : 'Bay / ช่วงเสา'));
+      }
+      if (missingLevel) {
+        missingLabels.push(isFloorX ? (isEn ? 'Col' : 'คอลัมน์ (Col)') : (isEn ? 'Level' : 'ระดับชั้น (Level)'));
+      }
+      if (missingPalletPos) {
+        missingLabels.push(isEn ? 'Pallet Position (P1/P2)' : 'ตำแหน่งพาเลท (P1/P2)');
+      }
+    }
+    if (missingQty) {
+      missingLabels.push(isEn ? 'Transfer Quantity' : 'จำนวนชิ้นงานที่จะย้าย');
+    }
+
+    const isDestinationComplete =
+      !missingTargetZone &&
+      !missingA5Group &&
+      !missingA5Row &&
+      !missingA5Col &&
+      !missingBay &&
+      !missingLevel &&
+      !missingPalletPos;
+
+    return {
+      missingTargetZone,
+      missingA5Group,
+      missingA5Row,
+      missingA5Col,
+      missingBay,
+      missingLevel,
+      missingPalletPos,
+      missingQty,
+      missingLabels,
+      isDestinationComplete,
+      isValid: isDestinationComplete && !missingQty,
+    };
+  }, [
+    targetZone,
+    isMultiPalletTarget,
+    targetA5Group,
+    targetA5Row,
+    targetA5Col,
+    targetBayNumber,
+    targetLevel,
+    targetPalletPosition,
+    actualQty,
+    isEn,
+  ]);
+
+  // Target locator for transfer (empty string until all destination fields are selected)
   const effectiveTargetLocator = useMemo(() => {
+    if (!transferValidationState.isDestinationComplete || !targetZone) return '';
     if (isA5TentZone(targetZone)) {
       return formatA5TentLocator(targetZone, targetA5Group, targetA5Row, targetA5Col);
     }
     if (String(targetZone).startsWith('X')) {
       return `DA4D-1.01-${String(targetZone).toUpperCase()}-R${String(targetBayNumber).padStart(2, '0')}-C${String(targetLevel).padStart(2, '0')}`;
     }
-    return formatLocatorCode(targetZone, targetBayNumber, targetLevel, isMultiPalletTarget ? targetPalletPosition : undefined);
-  }, [targetZone, targetBayNumber, targetLevel, targetA5Group, targetA5Row, targetA5Col, isMultiPalletTarget, targetPalletPosition]);
+    const resolvedLvl = (targetLevel > 0 ? targetLevel : 1) as ShelfLevel;
+    return formatLocatorCode(
+      targetZone,
+      targetBayNumber,
+      resolvedLvl,
+      isMultiPalletTarget ? (targetPalletPosition || undefined) : undefined
+    );
+  }, [
+    transferValidationState.isDestinationComplete,
+    targetZone,
+    targetBayNumber,
+    targetLevel,
+    targetA5Group,
+    targetA5Row,
+    targetA5Col,
+    isMultiPalletTarget,
+    targetPalletPosition,
+  ]);
 
   // Target item in the target slot (for transfer)
   const targetSlotItem = useMemo(() => {
+    if (!effectiveTargetLocator) return undefined;
     const targetUpper = effectiveTargetLocator.toUpperCase();
     return existingItems.find(it => {
       const itLoc = resolveCanonicalCoordinate({
@@ -453,9 +544,12 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
       return validateSlotPlacement(effectiveCurrentLocator, palletPosition, modelHE, existingItems, actualQty, masterData, language as 'th' | 'en', String(zone));
     }
     if (type === 'TRANSFER') {
+      if (!transferValidationState.isDestinationComplete || !effectiveTargetLocator || !targetZone) {
+        return { allowed: true, canMerge: false };
+      }
       return validateSlotPlacement(
         effectiveTargetLocator,
-        isMultiPalletTarget ? targetPalletPosition : undefined,
+        isMultiPalletTarget ? (targetPalletPosition || undefined) : undefined,
         modelHE,
         existingItems,
         actualQty,
@@ -465,7 +559,7 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
       );
     }
     return { allowed: true, canMerge: false };
-  }, [type, isEditMode, effectiveCurrentLocator, palletPosition, effectiveTargetLocator, isMultiPalletTarget, targetPalletPosition, modelHE, existingItems, actualQty, masterData, language, zone, targetZone]);
+  }, [type, isEditMode, transferValidationState.isDestinationComplete, effectiveCurrentLocator, palletPosition, effectiveTargetLocator, isMultiPalletTarget, targetPalletPosition, modelHE, existingItems, actualQty, masterData, language, zone, targetZone]);
 
   // AUD-01 Quarantine OUT Guard check for current slot item
   const outboundQuarantineCheck = useMemo(() => {
@@ -634,7 +728,7 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
         setUseLine(found.useLine || '');
         const itemStd = found.stdQtyPerPallet || getModelStdCapacity(found.modelHE, masterData);
         setStdQtyPerPallet(itemStd);
-        setActualQty(isEditMode || initialMode === 'OUT' || initialMode === 'TRANSFER' ? found.quantity : itemStd);
+        setActualQty(isEditMode || initialMode === 'OUT' ? found.quantity : (initialMode === 'TRANSFER' ? 0 : itemStd));
         if (found.locatorCode) {
           setActiveCustomLocator(found.locatorCode);
         }
@@ -670,14 +764,14 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
         setRemark('');
       }
 
-      // Set target zone for transfer (default to next zone)
-      setTargetZone(effZone === 'E' ? 'F' : 'E');
-      setTargetBayNumber(1);
-      setTargetLevel(1);
-      setTargetA5Group(1);
-      setTargetA5Row(1);
-      setTargetA5Col(1);
-      setTargetPalletPosition('P1');
+      // Transfer destination fields ALWAYS start blank/unselected
+      setTargetZone('');
+      setTargetBayNumber(0);
+      setTargetLevel(0);
+      setTargetA5Group(0);
+      setTargetA5Row(0);
+      setTargetA5Col(0);
+      setTargetPalletPosition('');
     }
   }, [isOpen, isEditMode, initialZone, initialBayNumber, initialLevel, initialMode, initialLocatorCode, initialPalletPosition, initialItem, existingItems]);
 
@@ -942,6 +1036,13 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
         setValidationError('⚠️ ไม่พบสต็อกพาเลทต้นทางในพิกัดที่ระบุ ไม่สามารถทำรายการได้');
         return;
       }
+
+      if (!transferValidationState.isValid) {
+        setValidationError(
+          `⚠️ กรุณากรอกข้อมูลย้ายพิกัดให้ครบ: ${transferValidationState.missingLabels.join(', ')}`
+        );
+        return;
+      }
     }
 
     // Model Mixing & Placement Validation
@@ -1027,17 +1128,17 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
       remark,
       stdQtyPerPallet: activeStdCapacity,
       protectionMethod: 'NOT_APPLICABLE',
-      targetZone: type === 'TRANSFER' ? targetZone : undefined,
-      targetBayNumber: type === 'TRANSFER' ? (isA5TentZone(targetZone) ? targetA5Col : targetBayNumber) : undefined,
-      targetLevel: type === 'TRANSFER' ? (isA5TentZone(targetZone) ? (targetA5Row as ShelfLevel) : targetLevel) : undefined,
-      targetPalletPosition: type === 'TRANSFER' && isMultiPalletTarget ? targetPalletPosition : undefined,
+      targetZone: type === 'TRANSFER' && targetZone ? (targetZone as StorageZone) : undefined,
+      targetBayNumber: type === 'TRANSFER' && targetZone ? (isA5TentZone(targetZone) ? targetA5Col : targetBayNumber) : undefined,
+      targetLevel: type === 'TRANSFER' && targetZone ? (isA5TentZone(targetZone) ? (targetA5Row as ShelfLevel) : ((targetLevel > 0 ? targetLevel : 1) as ShelfLevel)) : undefined,
+      targetPalletPosition: type === 'TRANSFER' && isMultiPalletTarget && targetPalletPosition ? targetPalletPosition : undefined,
       palletPosition: isA5TentZone(zone) ? undefined : (palletPosition || currentSlotItem?.palletPosition),
       locatorCode: effectiveLocator,
-      targetLocatorCode: type === 'TRANSFER' ? effectiveTargetLocator : undefined,
+      targetLocatorCode: type === 'TRANSFER' && effectiveTargetLocator ? effectiveTargetLocator : undefined,
       targetItemId: isEditMode ? (targetItemObj?.id || currentSlotItem?.id) : (targetItemObj?.id || (type === 'OUT' || type === 'TRANSFER' ? currentSlotItem?.id : undefined)),
       inboundDate: type === 'IN' ? manualDate : undefined,
       productionDate: type === 'IN' && productionDate ? productionDate : undefined,
-      wrappingDate: type === 'IN' && wrappingDate ? wrappingDate : undefined,
+      wrappingDate: undefined,
       isEditMode: isEditMode || undefined,
     });
 
@@ -1228,9 +1329,14 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                   setManualReferenceQtyInput('');
                   setHasExternalScan(false);
                   setScanInput('');
-                  if (currentSlotItem) {
-                    setActualQty(currentSlotItem.quantity);
-                  }
+                  setActualQty(0);
+                  setTargetZone('');
+                  setTargetBayNumber(0);
+                  setTargetLevel(0);
+                  setTargetA5Group(0);
+                  setTargetA5Row(0);
+                  setTargetA5Col(0);
+                  setTargetPalletPosition('');
                 }}
                 className={`h-8 rounded-lg font-black text-xs flex items-center justify-center gap-1 transition-all ${
                   type === 'TRANSFER'
@@ -1762,7 +1868,11 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
           )}
 
           {type === 'TRANSFER' && (
-            <div className="bg-slate-50 dark:bg-slate-950/70 p-3 rounded-xl border border-purple-200 dark:border-purple-500/40 space-y-2.5 text-xs">
+            <div className={`bg-slate-50 dark:bg-slate-950/70 p-3 rounded-xl border space-y-2.5 text-xs ${
+              hasAttemptedSubmit && !transferValidationState.isDestinationComplete
+                ? 'border-rose-400 dark:border-rose-500/70'
+                : 'border-purple-200 dark:border-purple-500/40'
+            }`}>
               <div className="flex items-center justify-between pb-1 border-b border-purple-200 dark:border-purple-900/40">
                 <div>
                   <span className="text-[10px] text-slate-500 dark:text-slate-400 block">พิกัดต้นทาง (Origin):</span>
@@ -1778,36 +1888,59 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                 </div>
                 <div className="text-right">
                   <span className="text-[10px] text-purple-700 dark:text-purple-300 block font-bold">พิกัดปลายทางใหม่ (Destination):</span>
-                  <span className="font-mono font-black text-emerald-700 dark:text-emerald-300 text-sm">
-                    {effectiveTargetLocator}
-                  </span>
+                  {effectiveTargetLocator ? (
+                    <span className="font-mono font-black text-emerald-700 dark:text-emerald-300 text-sm">
+                      {effectiveTargetLocator}
+                    </span>
+                  ) : (
+                    <span className="font-mono font-bold text-amber-600 dark:text-amber-400 text-xs">
+                      -- รอเลือกพิกัดปลายทาง --
+                    </span>
+                  )}
                 </div>
               </div>
 
-              {/* Quick Zone Selector Dropdown (All Zones 100%) */}
+              {/* Quick Zone Selector Dropdown (All Zones 100% — starts empty & required) */}
               <div>
-                <label className="block text-[10px] font-bold text-slate-700 dark:text-slate-300 mb-1">1. เลือกโซนปลายทาง (Destination Zone):</label>
+                <label className="block text-[10px] font-bold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
+                  <span>1. เลือกโซนปลายทาง (Destination Zone):</span>
+                  <span className="text-rose-500 font-black">*</span>
+                </label>
                 <select
                   value={targetZone}
                   onChange={(e) => {
-                    const z = e.target.value as StorageZone;
+                    const rawZ = e.target.value;
+                    setValidationError(null);
+                    if (!rawZ) {
+                      setTargetZone('');
+                      setTargetBayNumber(0);
+                      setTargetLevel(0);
+                      setTargetA5Group(0);
+                      setTargetA5Row(0);
+                      setTargetA5Col(0);
+                      setTargetPalletPosition('');
+                      return;
+                    }
+                    const z = rawZ as StorageZone;
                     setTargetZone(z);
-                    if (isA5TentZone(z)) {
-                      setTargetA5Group(1);
-                      setTargetA5Row(1);
-                      setTargetA5Col(1);
-                      setTargetBayNumber(1);
+                    setTargetBayNumber(0);
+                    setTargetA5Group(0);
+                    setTargetA5Row(0);
+                    setTargetA5Col(0);
+                    setTargetPalletPosition('');
+                    if (z.startsWith('R') || z.startsWith('FR')) {
                       setTargetLevel(1);
                     } else {
-                      const maxB = getMaxBaysForZone(z);
-                      if (targetBayNumber > maxB) setTargetBayNumber(1);
-                      if (z.startsWith('X') || z.startsWith('R') || z.startsWith('FR')) {
-                        setTargetLevel(1);
-                      }
+                      setTargetLevel(0);
                     }
                   }}
-                  className="w-full h-8 bg-white dark:bg-slate-900 border border-purple-300 dark:border-purple-500/50 text-purple-800 dark:text-purple-200 rounded-lg px-2.5 text-xs font-bold focus:outline-none focus:ring-1 focus:ring-purple-400 font-mono"
+                  className={`w-full h-8 bg-white dark:bg-slate-900 border rounded-lg px-2.5 text-xs font-bold focus:outline-none focus:ring-1 font-mono ${
+                    hasAttemptedSubmit && transferValidationState.missingTargetZone
+                      ? 'border-rose-500 bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-200 ring-1 ring-rose-500'
+                      : 'border-purple-300 dark:border-purple-500/50 text-purple-800 dark:text-purple-200 focus:ring-purple-400'
+                  }`}
                 >
+                  <option value="">-- เลือกโซนปลายทาง --</option>
                   <optgroup label="A4 แร็คมาตรฐาน (B-F)">
                     {['B', 'C', 'D', 'E', 'F'].map(z => <option key={z} value={z}>แร็ค Zone {z}</option>)}
                   </optgroup>
@@ -1827,176 +1960,257 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                     {['T1', 'T2', 'T3', 'T4'].map(z => <option key={z} value={z}>เต็นท์ {z}</option>)}
                   </optgroup>
                 </select>
+                {hasAttemptedSubmit && transferValidationState.missingTargetZone && (
+                  <p className="text-[10px] font-bold text-rose-600 dark:text-rose-400 mt-1 flex items-center gap-1">
+                    <AlertCircle className="w-3 h-3 shrink-0" />
+                    <span>กรุณาเลือกโซนปลายทาง</span>
+                  </p>
+                )}
               </div>
 
-              {/* Destination Coordinates: A5 Tents use Group + Row + Col; other zones use Bay + Level */}
-              {isA5TentZone(targetZone) ? (
-                <div className="space-y-2 pt-1">
-                  <div className="flex items-center justify-between text-[10px]">
-                    <span className="font-bold text-slate-700 dark:text-slate-300">2. เลือกตำแหน่งในเต็นท์ (Group / Row / Col):</span>
-                    <span className="font-mono text-emerald-700 dark:text-emerald-300 font-bold">พื้นที่ชั้นเดียว (DA5T)</span>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    <div>
-                      <label className="block text-[10px] text-slate-600 dark:text-slate-400 mb-0.5 font-bold">กลุ่ม (Group):</label>
-                      <select
-                        value={targetA5Group}
-                        onChange={(e) => setTargetA5Group(Number(e.target.value))}
-                        className="w-full h-7 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white rounded-lg px-2 text-xs font-mono font-bold focus:outline-none"
-                      >
-                        {[1, 2, 3, 4, 5, 6, 7].map((g) => (
-                          <option key={g} value={g}>กลุ่ม 0{g}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-[10px] text-slate-600 dark:text-slate-400 mb-0.5 font-bold">แถว (Row):</label>
-                      <select
-                        value={targetA5Row}
-                        onChange={(e) => {
-                          const r = Number(e.target.value);
-                          setTargetA5Row(r);
-                          setTargetLevel(r as ShelfLevel);
-                        }}
-                        className="w-full h-7 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white rounded-lg px-2 text-xs font-mono font-bold focus:outline-none"
-                      >
-                        {[1, 2, 3, 4].map((r) => (
-                          <option key={r} value={r}>แถว R{r}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-[10px] text-slate-600 dark:text-slate-400 mb-0.5 font-bold">ช่อง (Col):</label>
-                      <select
-                        value={targetA5Col}
-                        onChange={(e) => {
-                          const c = Number(e.target.value);
-                          setTargetA5Col(c);
-                          setTargetBayNumber(c);
-                        }}
-                        className="w-full h-7 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white rounded-lg px-2 text-xs font-mono font-bold focus:outline-none"
-                      >
-                        {[1, 2, 3, 4, 5, 6, 7].map((c) => (
-                          <option key={c} value={c}>ช่อง C0{c}</option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 gap-2 pt-1">
-                  {/* Bay / Floor Row Selection */}
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="text-[10px] font-bold text-slate-700 dark:text-slate-300">
-                        {String(targetZone).startsWith('X') ? '2. เลือกแถวย่อย (Row):' : '2. เลือก Bay / ช่วงเสา:'}
-                      </label>
-                      <span className="text-[10px] font-mono text-purple-700 dark:text-purple-300 font-bold">
-                        {String(targetZone).startsWith('X') ? `R${targetBayNumber}` : `Bay ${targetBayNumber}`}
+              {/* Destination Coordinates: Visible once zone is picked; all fields start empty & required */}
+              {targetZone && (
+                isA5TentZone(targetZone) ? (
+                  <div className="space-y-2 pt-1">
+                    <div className="flex items-center justify-between text-[10px]">
+                      <span className="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">
+                        <span>2. เลือกตำแหน่งในเต็นท์ (Group / Row / Col):</span>
+                        <span className="text-rose-500 font-black">*</span>
                       </span>
+                      <span className="font-mono text-emerald-700 dark:text-emerald-300 font-bold">พื้นที่ชั้นเดียว (DA5T)</span>
                     </div>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => setTargetBayNumber(prev => Math.max(1, prev - 1))}
-                        className="w-7 h-7 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-white font-bold rounded-lg flex items-center justify-center shrink-0"
-                      >
-                        -
-                      </button>
-                      <select
-                        value={targetBayNumber}
-                        onChange={(e) => setTargetBayNumber(Number(e.target.value))}
-                        className="flex-1 h-7 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white rounded-lg px-2 text-xs font-mono font-bold focus:outline-none"
-                      >
-                        {Array.from({ length: getMaxBaysForZone(targetZone as string) }, (_, i) => i + 1).map((b) => (
-                          <option key={b} value={b}>
-                            {String(targetZone).startsWith('X') ? `แถว R${b}` : `Bay ${b}`}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const maxB = getMaxBaysForZone(targetZone as string);
-                          setTargetBayNumber(prev => Math.min(maxB, prev + 1));
-                        }}
-                        className="w-7 h-7 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-white font-bold rounded-lg flex items-center justify-center shrink-0"
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Level / Column Selection (Racks/CY3: L1-L4; Floor X1-X8: Col 01-07/12; Rail: Single-Tier L1) */}
-                  <div>
-                    {['B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'].includes(String(targetZone)) || String(targetZone).startsWith('CY3') ? (
-                      <>
-                        <div className="flex items-center justify-between mb-1">
-                          <label className="text-[10px] font-bold text-slate-700 dark:text-slate-300">3. เลือกระดับชั้น:</label>
-                          <span className="text-[10px] font-mono text-purple-700 dark:text-purple-300 font-bold">L{targetLevel}</span>
-                        </div>
-                        <div className="grid grid-cols-4 gap-1">
-                          {([1, 2, 3, 4] as ShelfLevel[]).map((lvl) => {
-                            const isSel = targetLevel === lvl;
-                            return (
-                              <button
-                                key={lvl}
-                                type="button"
-                                onClick={() => setTargetLevel(lvl)}
-                                className={`h-7 rounded-lg text-xs font-mono font-black border transition-all ${
-                                  isSel
-                                    ? 'bg-purple-600 text-white border-purple-500 dark:border-purple-400 shadow-sm'
-                                    : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
-                                }`}
-                              >
-                                L{lvl}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </>
-                    ) : String(targetZone).startsWith('X') ? (
-                      <>
-                        <div className="flex items-center justify-between mb-1">
-                          <label className="text-[10px] font-bold text-slate-700 dark:text-slate-300">3. เลือกคอลัมน์ (Col):</label>
-                          <span className="text-[10px] font-mono text-purple-700 dark:text-purple-300 font-bold">
-                            C{String(targetLevel).padStart(2, '0')}
-                          </span>
-                        </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div>
+                        <label className="block text-[10px] text-slate-600 dark:text-slate-400 mb-0.5 font-bold">กลุ่ม (Group): *</label>
                         <select
-                          value={targetLevel}
-                          onChange={(e) => setTargetLevel(Number(e.target.value) as ShelfLevel)}
-                          className="w-full h-7 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-purple-700 dark:text-purple-200 rounded-lg px-2 text-xs font-mono font-bold focus:outline-none"
+                          value={targetA5Group}
+                          onChange={(e) => {
+                            setTargetA5Group(Number(e.target.value));
+                            setValidationError(null);
+                          }}
+                          className={`w-full h-7 bg-white dark:bg-slate-900 border text-slate-900 dark:text-white rounded-lg px-2 text-xs font-mono font-bold focus:outline-none ${
+                            hasAttemptedSubmit && transferValidationState.missingA5Group
+                              ? 'border-rose-500 bg-rose-50 dark:bg-rose-950/30 ring-1 ring-rose-500'
+                              : 'border-slate-300 dark:border-slate-700'
+                          }`}
                         >
-                          {Array.from({ length: getMaxColsForFloorGroup(targetZone as string) }, (_, i) => i + 1).map((c) => (
-                            <option key={c} value={c}>Col {String(c).padStart(2, '0')}</option>
+                          <option value={0}>-- กลุ่ม --</option>
+                          {[1, 2, 3, 4, 5, 6, 7].map((g) => (
+                            <option key={g} value={g}>กลุ่ม 0{g}</option>
                           ))}
                         </select>
-                      </>
-                    ) : (
-                      <>
-                        <div className="flex items-center justify-between mb-1">
-                          <label className="text-[10px] font-bold text-slate-700 dark:text-slate-300">3. ระดับชั้น:</label>
-                          <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-300 font-bold">ชั้นเดียว (L1)</span>
-                        </div>
-                        <div className="h-7 bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-lg flex items-center justify-center text-[11px] text-slate-600 dark:text-slate-400 font-mono">
-                          <span>พื้นที่ชั้นเดียว (L1)</span>
-                        </div>
-                      </>
-                    )}
+                      </div>
+                      <div>
+                        <label className="block text-[10px] text-slate-600 dark:text-slate-400 mb-0.5 font-bold">แถว (Row): *</label>
+                        <select
+                          value={targetA5Row}
+                          onChange={(e) => {
+                            const r = Number(e.target.value);
+                            setTargetA5Row(r);
+                            setTargetLevel(r as ShelfLevel);
+                            setValidationError(null);
+                          }}
+                          className={`w-full h-7 bg-white dark:bg-slate-900 border text-slate-900 dark:text-white rounded-lg px-2 text-xs font-mono font-bold focus:outline-none ${
+                            hasAttemptedSubmit && transferValidationState.missingA5Row
+                              ? 'border-rose-500 bg-rose-50 dark:bg-rose-950/30 ring-1 ring-rose-500'
+                              : 'border-slate-300 dark:border-slate-700'
+                          }`}
+                        >
+                          <option value={0}>-- แถว --</option>
+                          {[1, 2, 3, 4].map((r) => (
+                            <option key={r} value={r}>แถว R{r}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[10px] text-slate-600 dark:text-slate-400 mb-0.5 font-bold">ช่อง (Col): *</label>
+                        <select
+                          value={targetA5Col}
+                          onChange={(e) => {
+                            const c = Number(e.target.value);
+                            setTargetA5Col(c);
+                            setTargetBayNumber(c);
+                            setValidationError(null);
+                          }}
+                          className={`w-full h-7 bg-white dark:bg-slate-900 border text-slate-900 dark:text-white rounded-lg px-2 text-xs font-mono font-bold focus:outline-none ${
+                            hasAttemptedSubmit && transferValidationState.missingA5Col
+                              ? 'border-rose-500 bg-rose-50 dark:bg-rose-950/30 ring-1 ring-rose-500'
+                              : 'border-slate-300 dark:border-slate-700'
+                          }`}
+                        >
+                          <option value={0}>-- ช่อง --</option>
+                          {[1, 2, 3, 4, 5, 6, 7].map((c) => (
+                            <option key={c} value={c}>ช่อง C0{c}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    {/* Bay / Floor Row Selection */}
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-[10px] font-bold text-slate-700 dark:text-slate-300 flex items-center gap-0.5">
+                          <span>{String(targetZone).startsWith('X') ? '2. เลือกแถวย่อย (Row):' : '2. เลือก Bay / ช่วงเสา:'}</span>
+                          <span className="text-rose-500 font-black">*</span>
+                        </label>
+                        <span className="text-[10px] font-mono text-purple-700 dark:text-purple-300 font-bold">
+                          {targetBayNumber > 0
+                            ? (String(targetZone).startsWith('X') ? `R${targetBayNumber}` : `Bay ${targetBayNumber}`)
+                            : '-'}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTargetBayNumber(prev => (prev <= 1 ? 1 : prev - 1));
+                            setValidationError(null);
+                          }}
+                          className="w-7 h-7 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-white font-bold rounded-lg flex items-center justify-center shrink-0"
+                        >
+                          -
+                        </button>
+                        <select
+                          value={targetBayNumber}
+                          onChange={(e) => {
+                            setTargetBayNumber(Number(e.target.value));
+                            setValidationError(null);
+                          }}
+                          className={`flex-1 h-7 bg-white dark:bg-slate-900 border text-slate-900 dark:text-white rounded-lg px-2 text-xs font-mono font-bold focus:outline-none ${
+                            hasAttemptedSubmit && transferValidationState.missingBay
+                              ? 'border-rose-500 bg-rose-50 dark:bg-rose-950/30 ring-1 ring-rose-500'
+                              : 'border-slate-300 dark:border-slate-700'
+                          }`}
+                        >
+                          <option value={0}>
+                            {String(targetZone).startsWith('X') ? '-- เลือกแถว --' : '-- เลือก Bay --'}
+                          </option>
+                          {Array.from({ length: getMaxBaysForZone(targetZone as string) }, (_, i) => i + 1).map((b) => (
+                            <option key={b} value={b}>
+                              {String(targetZone).startsWith('X') ? `แถว R${b}` : `Bay ${b}`}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const maxB = getMaxBaysForZone(targetZone as string);
+                            setTargetBayNumber(prev => Math.min(maxB, (prev || 0) + 1));
+                            setValidationError(null);
+                          }}
+                          className="w-7 h-7 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-white font-bold rounded-lg flex items-center justify-center shrink-0"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Level / Column Selection (Racks/CY3: L1-L4; Floor X1-X8: Col 01-07/12; Rail: Single-Tier L1) */}
+                    <div>
+                      {['B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'].includes(String(targetZone)) || String(targetZone).startsWith('CY3') ? (
+                        <>
+                          <div className="flex items-center justify-between mb-1">
+                            <label className="text-[10px] font-bold text-slate-700 dark:text-slate-300 flex items-center gap-0.5">
+                              <span>3. เลือกระดับชั้น:</span>
+                              <span className="text-rose-500 font-black">*</span>
+                            </label>
+                            <span className="text-[10px] font-mono text-purple-700 dark:text-purple-300 font-bold">
+                              {targetLevel > 0 ? `L${targetLevel}` : '-'}
+                            </span>
+                          </div>
+                          <div className={`grid grid-cols-4 gap-1 rounded-lg ${
+                            hasAttemptedSubmit && transferValidationState.missingLevel
+                              ? 'p-0.5 ring-1 ring-rose-500 bg-rose-50/70 dark:bg-rose-950/30'
+                              : ''
+                          }`}>
+                            {([1, 2, 3, 4] as ShelfLevel[]).map((lvl) => {
+                              const isSel = targetLevel === lvl;
+                              return (
+                                <button
+                                  key={lvl}
+                                  type="button"
+                                  onClick={() => {
+                                    setTargetLevel(lvl);
+                                    setValidationError(null);
+                                  }}
+                                  className={`h-7 rounded-lg text-xs font-mono font-black border transition-all ${
+                                    isSel
+                                      ? 'bg-purple-600 text-white border-purple-500 dark:border-purple-400 shadow-sm'
+                                      : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                  }`}
+                                >
+                                  L{lvl}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </>
+                      ) : String(targetZone).startsWith('X') ? (
+                        <>
+                          <div className="flex items-center justify-between mb-1">
+                            <label className="text-[10px] font-bold text-slate-700 dark:text-slate-300 flex items-center gap-0.5">
+                              <span>3. เลือกคอลัมน์ (Col):</span>
+                              <span className="text-rose-500 font-black">*</span>
+                            </label>
+                            <span className="text-[10px] font-mono text-purple-700 dark:text-purple-300 font-bold">
+                              {targetLevel > 0 ? `C${String(targetLevel).padStart(2, '0')}` : '-'}
+                            </span>
+                          </div>
+                          <select
+                            value={targetLevel}
+                            onChange={(e) => {
+                              setTargetLevel(Number(e.target.value) as ShelfLevel);
+                              setValidationError(null);
+                            }}
+                            className={`w-full h-7 bg-white dark:bg-slate-900 border text-purple-700 dark:text-purple-200 rounded-lg px-2 text-xs font-mono font-bold focus:outline-none ${
+                              hasAttemptedSubmit && transferValidationState.missingLevel
+                                ? 'border-rose-500 bg-rose-50 dark:bg-rose-950/30 ring-1 ring-rose-500'
+                                : 'border-slate-300 dark:border-slate-700'
+                            }`}
+                          >
+                            <option value={0}>-- เลือกคอลัมน์ --</option>
+                            {Array.from({ length: getMaxColsForFloorGroup(targetZone as string) }, (_, i) => i + 1).map((c) => (
+                              <option key={c} value={c}>Col {String(c).padStart(2, '0')}</option>
+                            ))}
+                          </select>
+                        </>
+                      ) : (
+                        <>
+                          <div className="flex items-center justify-between mb-1">
+                            <label className="text-[10px] font-bold text-slate-700 dark:text-slate-300">3. ระดับชั้น:</label>
+                            <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-300 font-bold">ชั้นเดียว (L1)</span>
+                          </div>
+                          <div className="h-7 bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-lg flex items-center justify-center text-[11px] text-slate-600 dark:text-slate-400 font-mono">
+                            <span>พื้นที่ชั้นเดียว (L1)</span>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                )
               )}
 
               {isMultiPalletTarget && (
                 <div className="flex items-center justify-between gap-2 pt-1 border-t border-purple-200 dark:border-purple-900/30">
-                  <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300">4. ตำแหน่งพาเลทปลายทาง (Target Pallet Pos):</span>
-                  <div className="grid grid-cols-2 gap-1 w-32">
+                  <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300 flex items-center gap-0.5">
+                    <span>4. ตำแหน่งพาเลทปลายทาง (Target Pallet Pos):</span>
+                    <span className="text-rose-500 font-black">*</span>
+                  </span>
+                  <div className={`grid grid-cols-2 gap-1 w-32 rounded-lg ${
+                    hasAttemptedSubmit && transferValidationState.missingPalletPos
+                      ? 'p-0.5 ring-1 ring-rose-500 bg-rose-50/70 dark:bg-rose-950/30'
+                      : ''
+                  }`}>
                     {(['P1', 'P2'] as const).map((pos) => (
                       <button
                         key={pos}
                         type="button"
-                        onClick={() => setTargetPalletPosition(pos)}
+                        onClick={() => {
+                          setTargetPalletPosition(pos);
+                          setValidationError(null);
+                        }}
                         className={`py-1 rounded-lg text-xs font-mono font-black border transition-all ${
                           targetPalletPosition === pos
                             ? 'bg-purple-600 text-white border-purple-500 dark:border-purple-400 shadow-sm'
@@ -2015,15 +2229,16 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
           {/* FIELD 3: QUANTITY (STEPPER + COMPACT PRESETS + ALL BUTTON) */}
           <div className={`bg-slate-50 dark:bg-slate-950/70 p-2.5 rounded-xl border space-y-2 ${
             ((type === 'IN' && hasAttemptedSubmit && inValidationState.missingQty) ||
-             (type === 'OUT' && hasAttemptedSubmit && outValidationState.missingQty))
+             (type === 'OUT' && hasAttemptedSubmit && outValidationState.missingQty) ||
+             (type === 'TRANSFER' && hasAttemptedSubmit && transferValidationState.missingQty))
               ? 'border-rose-400 dark:border-rose-500/70'
               : 'border-slate-200 dark:border-slate-800'
           }`}>
             <div className="flex items-center justify-between text-[11px]">
               <label className="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">
                 <CheckCircle2 className={`w-3.5 h-3.5 ${type === 'IN' ? 'text-emerald-600 dark:text-emerald-400' : type === 'OUT' ? 'text-blue-600 dark:text-blue-400' : 'text-purple-600 dark:text-purple-400'}`} />
-                <span>{type === 'OUT' ? 'จำนวนที่เบิก (Quantity):' : 'จำนวนชิ้นงาน (Quantity):'}</span>
-                {(type === 'IN' || type === 'OUT') && <span className="text-rose-500 font-black">*</span>}
+                <span>{type === 'OUT' ? 'จำนวนที่เบิก (Quantity):' : type === 'TRANSFER' ? 'จำนวนชิ้นงานที่จะย้าย (Quantity):' : 'จำนวนชิ้นงาน (Quantity):'}</span>
+                <span className="text-rose-500 font-black">*</span>
               </label>
 
               {(type === 'OUT' || type === 'TRANSFER') && currentSlotItem && (
@@ -2063,7 +2278,7 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                     setActualQty(val);
                     setValidationError(null);
                   }}
-                  placeholder={type === 'OUT' ? 'กรอกจำนวนที่เบิก...' : 'กรอกจำนวนชิ้นงาน...'}
+                  placeholder={type === 'OUT' ? 'กรอกจำนวนที่เบิก...' : type === 'TRANSFER' ? 'กรอกจำนวนชิ้นงานที่จะย้าย...' : 'กรอกจำนวนชิ้นงาน...'}
                   className={`w-full h-8 bg-white dark:bg-slate-900 border rounded-lg text-center text-base font-mono tabular-nums font-black text-slate-900 dark:text-white focus:outline-none ${
                     type === 'IN' 
                       ? (hasAttemptedSubmit && inValidationState.missingQty)
@@ -2073,7 +2288,9 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                       ? (hasAttemptedSubmit && outValidationState.missingQty)
                         ? 'border-rose-500 bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-200 focus:border-rose-400 ring-1 ring-rose-500'
                         : 'border-slate-300 dark:border-slate-700 focus:border-blue-500 dark:focus:border-blue-400' 
-                      : 'border-slate-300 dark:border-slate-700 focus:border-purple-500 dark:focus:border-purple-400'
+                      : (hasAttemptedSubmit && transferValidationState.missingQty)
+                        ? 'border-rose-500 bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-200 focus:border-rose-400 ring-1 ring-rose-500'
+                        : 'border-slate-300 dark:border-slate-700 focus:border-purple-500 dark:focus:border-purple-400'
                   }`}
                 />
                 <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-500 dark:text-slate-400 pointer-events-none">
@@ -2095,121 +2312,19 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
             </div>
 
             {((type === 'IN' && hasAttemptedSubmit && inValidationState.missingQty) ||
-              (type === 'OUT' && hasAttemptedSubmit && outValidationState.missingQty)) && (
+              (type === 'OUT' && hasAttemptedSubmit && outValidationState.missingQty) ||
+              (type === 'TRANSFER' && hasAttemptedSubmit && transferValidationState.missingQty)) && (
               <p className="text-[10px] font-bold text-rose-600 dark:text-rose-400 flex items-center gap-1">
                 <AlertCircle className="w-3 h-3 shrink-0" />
-                <span>{type === 'OUT' ? 'กรุณาระบุจำนวนที่ต้องการเบิก (มากกว่า 0)' : 'กรุณาระบุจำนวนชิ้นงาน (มากกว่า 0)'}</span>
+                <span>
+                  {type === 'OUT'
+                    ? 'กรุณาระบุจำนวนที่ต้องการเบิก (มากกว่า 0)'
+                    : type === 'TRANSFER'
+                    ? 'กรุณาระบุจำนวนชิ้นงานที่จะย้าย (มากกว่า 0)'
+                    : 'กรุณาระบุจำนวนชิ้นงาน (มากกว่า 0)'}
+                </span>
               </p>
             )}
-
-            {/* REFERENCE QTY (QTY CHECK) & LIVE GAP PREVIEW (IN ONLY — hidden in OUT & TRANSFER per workflow) */}
-            {type === 'IN' && (() => {
-              const trimmedRef = manualReferenceQtyInput.trim();
-              const parsedRef = trimmedRef !== '' ? Number(trimmedRef) : NaN;
-              const activeQtyCheck =
-                scannedQrQty !== null && scannedQrQty > 0
-                  ? scannedQrQty
-                  : Number.isFinite(parsedRef) && parsedRef > 0
-                  ? parsedRef
-                  : null;
-              const liveGap =
-                activeQtyCheck !== null && actualQty > 0 ? actualQty - activeQtyCheck : null;
-
-              return (
-                <div className="pt-2 border-t border-slate-200 dark:border-slate-800/80 space-y-1.5">
-                  {scannedQrQty !== null ? (
-                    <div className="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 border border-emerald-400 dark:border-emerald-500/40 rounded-lg px-2.5 py-1.5">
-                      <div className="text-[11px] text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-                        <QrCode className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                        <span>
-                          {isEn ? 'Verified QR Reference (Qty Check):' : 'ยอดอ้างอิงจาก QR (Qty Check):'}{' '}
-                          <strong className="font-mono tabular-nums text-emerald-700 dark:text-emerald-300">
-                            {scannedQrQty.toLocaleString()} {isEn ? 'pcs' : 'ชิ้น'}
-                          </strong>
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`text-[10.5px] font-mono tabular-nums font-bold ${
-                            liveGap !== null && liveGap !== 0 ? 'text-amber-600 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300'
-                          }`}
-                        >
-                          GAP: {liveGap !== null ? liveGap : NO_GAP_LABEL}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setScannedQrQty(null);
-                            setHasExternalScan(false);
-                            setScanInput('');
-                          }}
-                          className="text-[10px] text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white underline"
-                        >
-                          {isEn ? 'Clear QR' : 'ล้าง QR'}
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="flex items-center justify-between gap-2">
-                        <label className="text-[10.5px] font-bold text-slate-700 dark:text-slate-300">
-                          {isEn ? 'Expected Qty per Slip/Tag (Optional):' : 'ยอดอ้างอิงตามใบเบิก/ป้าย (Expected Qty — ไม่บังคับ):'}
-                        </label>
-                        {manualReferenceQtyInput !== '' && (
-                          <button
-                            type="button"
-                            onClick={() => setManualReferenceQtyInput('')}
-                            className="text-[10px] text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white underline shrink-0"
-                          >
-                            {isEn ? 'Clear' : 'ล้างค่า'}
-                          </button>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <div className="relative flex-1">
-                          <input
-                            type="number"
-                            min="1"
-                            value={manualReferenceQtyInput}
-                            onChange={(e) => {
-                              setManualReferenceQtyInput(e.target.value);
-                              setValidationError(null);
-                            }}
-                            placeholder={
-                              isEn
-                                ? `Leave blank = ${NO_REFERENCE_LABEL} (GAP: ${NO_GAP_LABEL})`
-                                : `เว้นว่าง = ${NO_REFERENCE_LABEL} (GAP: ${NO_GAP_LABEL})`
-                            }
-                            className="w-full h-8 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-cyan-500 dark:focus:border-cyan-400 rounded-lg px-2.5 text-center text-xs font-mono tabular-nums font-bold text-cyan-700 dark:text-cyan-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none"
-                          />
-                        </div>
-                        <div className="text-[10.5px] font-mono tabular-nums text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 h-8 flex items-center shrink-0">
-                          <span>
-                            GAP:{' '}
-                            <strong
-                              className={
-                                liveGap === null
-                                  ? 'text-slate-500 dark:text-slate-400'
-                                  : liveGap !== 0
-                                  ? 'text-amber-600 dark:text-amber-300'
-                                  : 'text-emerald-700 dark:text-emerald-300'
-                              }
-                            >
-                              {liveGap !== null ? liveGap : NO_GAP_LABEL}
-                            </strong>
-                          </span>
-                        </div>
-                      </div>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                        {activeQtyCheck !== null
-                          ? `QTY CHECK: ${activeQtyCheck.toLocaleString()} ${isEn ? 'pcs' : 'ชิ้น'} · GAP = Actual (${actualQty}) - Ref (${activeQtyCheck})`
-                          : `QTY CHECK: ${NO_REFERENCE_LABEL} · GAP: ${NO_GAP_LABEL} (${isEn ? 'Not counted as discrepancy' : 'ไม่นับเป็นยอดต่าง Discrepancy'})`}
-                      </p>
-                    </>
-                  )}
-                </div>
-              );
-            })()}
           </div>
 
           {/* CAPACITY CONTROL & MODEL MIXING WARNING CARD */}
@@ -2477,7 +2592,7 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
               </div>
 
               {type === 'IN' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-slate-200 dark:border-slate-800/80">
+                <div className="pt-2 border-t border-slate-200 dark:border-slate-800/80">
                   <div>
                     <label className="block text-[10px] text-slate-600 dark:text-slate-400 font-bold mb-0.5 flex items-center gap-1">
                       <span>วันที่ผลิต (Production Date):</span>
@@ -2503,17 +2618,6 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                         <span>กรุณาระบุวันที่ผลิต</span>
                       </p>
                     )}
-                  </div>
-                  <div>
-                    <label className="block text-[10px] text-slate-600 dark:text-slate-400 font-bold mb-0.5">
-                      วันห่อ Vinyl (Wrapping Date — ไม่บังคับ):
-                    </label>
-                    <input
-                      type="date"
-                      value={wrappingDate}
-                      onChange={(e) => setWrappingDate(e.target.value)}
-                      className="w-full h-7 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-amber-500 dark:focus:border-amber-400 rounded px-2 font-mono text-xs text-slate-900 dark:text-white focus:outline-none"
-                    />
                   </div>
                 </div>
               )}
@@ -2545,18 +2649,16 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
             </div>
           )}
 
-          {/* Optional Remark Input (Hidden in OUT mode so user edits only Qty & Target Line) */}
-          {type !== 'OUT' && (
-            <div className="pt-1">
-              <input
-                type="text"
-                value={remark}
-                onChange={(e) => setRemark(e.target.value)}
-                placeholder="หมายเหตุเพิ่มเติม (ถ้ามี เช่น Lot พิเศษ, งานด่วน)..."
-                className="w-full h-7 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 focus:border-slate-400 dark:focus:border-slate-600 rounded px-2 text-[11px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none"
-              />
-            </div>
-          )}
+          {/* Remark Input across all 3 transaction modes (IN / OUT / TRANSFER) */}
+          <div className="pt-1">
+            <input
+              type="text"
+              value={remark}
+              onChange={(e) => setRemark(e.target.value)}
+              placeholder="หมายเหตุเพิ่มเติม (ถ้ามี เช่น Lot พิเศษ, งานด่วน)..."
+              className="w-full h-7 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 focus:border-slate-400 dark:focus:border-slate-600 rounded px-2 text-[11px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none"
+            />
+          </div>
         </form>
 
         {/* ========================================================================= */}
@@ -2599,6 +2701,8 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                 ? '⛔ ไม่พบสต็อกพาเลทต้นทาง'
                 : type === 'IN' && hasAttemptedSubmit && !inValidationState.isValid
                 ? `⚠️ กรุณากรอกข้อมูลบังคับที่ยังว่าง (${inValidationState.missingLabels.length} ช่อง)`
+                : type === 'TRANSFER' && hasAttemptedSubmit && !transferValidationState.isValid
+                ? `⚠️ กรุณากรอกข้อมูลย้ายพิกัดให้ครบ (${transferValidationState.missingLabels.length} รายการ)`
                 : isEditMode
                 ? actualQty > 0
                   ? `บันทึกการแก้ไข (${actualQty.toLocaleString()} ชิ้น)`
@@ -2611,9 +2715,9 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                 ? actualQty > 0
                   ? `ยืนยันเบิกออก (${actualQty.toLocaleString()} ชิ้น)`
                   : 'ยืนยันเบิกออก (Stock OUT)'
-                : actualQty > 0
+                : actualQty > 0 && effectiveTargetLocator
                 ? `ยืนยันย้าย (${actualQty.toLocaleString()} ชิ้น) ➔ ${effectiveTargetLocator}`
-                : 'กรุณาระบุจำนวน'}
+                : 'ยืนยันย้ายพิกัด (Transfer)'}
             </span>
           </button>
         </div>
