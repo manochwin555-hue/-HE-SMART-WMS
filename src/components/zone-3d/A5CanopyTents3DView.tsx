@@ -140,12 +140,12 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
 
     switch (preset) {
       case 'ALL_A5':
-        // Expanded 45° isometric view - zoomed in closer to fill the screen
-        flyCameraTo(new THREE.Vector3(0, 34, 40), new THREE.Vector3(0, 0, 0));
+        // Expanded 45° overview zoomed out to frame all 4 tents and decals cleanly
+        flyCameraTo(new THREE.Vector3(0, 58, 64), new THREE.Vector3(0, 0, 1));
         break;
       case 'TOP_DOWN':
-        // 85° Overhead Blueprint
-        flyCameraTo(new THREE.Vector3(0, 58, 0.1), new THREE.Vector3(0, 0, 0));
+        // 85° Overhead Blueprint zoomed out to frame all 4 tents within viewport
+        flyCameraTo(new THREE.Vector3(0, 82, 7.2), new THREE.Vector3(0, 0, 1));
         break;
       case 'TENT_1':
         // South-West Tent 1 (Bottom Left)
@@ -181,9 +181,9 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
     scene.fog = new THREE.FogExp2('#f8fafc', 0.007);
     sceneRef.current = scene;
 
-    // 2. Camera Setup (Tighter 45° view closer to tents)
+    // 2. Camera Setup (Framed 45° overview showing all 4 tents comfortably)
     const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 900);
-    camera.position.set(0, 34, 40);
+    camera.position.set(0, 58, 64);
     cameraRef.current = camera;
 
     // 3. Renderer with PCF Shadows
@@ -204,7 +204,7 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
     controls.maxPolarAngle = Math.PI / 2 - 0.05;
     controls.minDistance = 8;
     controls.maxDistance = 160;
-    controls.target.set(0, 0, 0);
+    controls.target.set(0, 0, 1);
     controlsRef.current = controls;
 
     // 5. Lighting (Crisp High Contrast Studio Bright Lighting)
@@ -651,14 +651,14 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
 
           // 7 Depth Columns (01 to 07) along Z
           for (let c = 1; c <= 7; c++) {
-            // Note: In WMS, Col 01 is at the front (near central road), Col 07 is at the back wall
-            const slotZ = tent.z > 0 
-              ? -TENT_DEPTH / 2 + 1.2 + (c - 1) * slotPitchZ 
-              : TENT_DEPTH / 2 - 1.2 - (c - 1) * slotPitchZ;
+            // Unified orientation across ALL 4 tents (Tent 1-4):
+            // C01 at bottom (+Z, near Group 1-7 decals) -> C07 at top (-Z),
+            // so R1-C01 is always Bottom-Left in both 3D and 2D!
+            const slotZ = (4 - c) * slotPitchZ;
 
             const locator = `DA5T-${tent.id}-${String(g).padStart(2, '0')}-R${r}-C${String(c).padStart(2, '0')}`;
             const legacyLocator = `DA5T-${tent.id}-${String(g).padStart(2, '0')}-R${r}-${String(c).padStart(2, '0')}`;
-            const item = a5ItemMap.get(`${tent.id}-${g}-${r}-${c}`) || a5ItemMap.get(locator) || a5ItemMap.get(legacyLocator);
+            const item = a5ItemMap.get(`${tent.id}-${g}-R${r}-${c}`) || a5ItemMap.get(locator) || a5ItemMap.get(legacyLocator);
 
             // World coordinates for raycasting and hologram snapping
             const worldX = tent.x + slotX;
@@ -869,7 +869,7 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
             onDoubleClickSlot(hit.tent, hit.grp, hit.r, hit.c, hit.item);
           } else if (onOpenScanner) {
             const tentZone = `T${hit.tent}` as StorageZone;
-            onOpenScanner(tentZone, hit.grp, hit.r as ShelfLevel, hit.item ? 'OUT' : 'IN', hit.locator, 'P1', hit.item || null);
+            onOpenScanner(tentZone, hit.c, hit.r as ShelfLevel, hit.item ? 'OUT' : 'IN', hit.locator, undefined, hit.item || null);
           } else {
             onSelectSlot(hit.tent, hit.grp, hit.r, hit.c, hit.item);
           }
@@ -1035,25 +1035,25 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
 
       {/* Roof Mode 2-Segment Selector Bar + Search Match Badge (Top Left) */}
       <div className="absolute top-3 left-3 pointer-events-none z-20 flex flex-col items-start gap-1.5">
-        <div className="pointer-events-auto flex items-center bg-slate-900/90 backdrop-blur-md border border-slate-800 p-1 rounded-xl shadow-lg shrink-0">
+        <div className="pointer-events-auto flex items-center bg-white/92 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200/90 dark:border-slate-800 p-1 rounded-xl shadow-lg shrink-0">
           <button
             onClick={() => setRoofMode('TRANSLUCENT')}
             className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer ${
-              roofMode === 'TRANSLUCENT' ? 'bg-cyan-600 text-white shadow-xs' : 'text-slate-300 hover:text-white hover:bg-slate-800'
+              roofMode === 'TRANSLUCENT' ? 'bg-cyan-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
             }`}
             title={isEn ? 'Translucent canopy roof — view stock and trusses' : 'แสดงหลังคาแบบใส มองทะลุเห็นสินค้า + โครงสร้าง'}
           >
-            <Eye className="w-3 h-3 text-cyan-200" />
+            <Eye className={`w-3 h-3 ${roofMode === 'TRANSLUCENT' ? 'text-cyan-100' : 'text-cyan-600 dark:text-cyan-400'}`} />
             <span>{isEn ? 'Roof: Clear' : 'หลังคา: ใส'}</span>
           </button>
           <button
             onClick={() => setRoofMode('HIDDEN')}
             className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer ${
-              roofMode === 'HIDDEN' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-300 hover:text-white hover:bg-slate-800'
+              roofMode === 'HIDDEN' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
             }`}
             title={isEn ? 'Hide canopy roof and trusses for unobstructed layout view' : 'ซ่อนหลังคาและโครงเหล็กหลังคาออกทั้งหมด เห็นผังสินค้าเต็มตา'}
           >
-            <EyeOff className="w-3 h-3 text-rose-200" />
+            <EyeOff className={`w-3 h-3 ${roofMode === 'HIDDEN' ? 'text-rose-100' : 'text-rose-500 dark:text-rose-400'}`} />
             <span>{isEn ? 'Roof: Hidden' : 'หลังคา: ซ่อน'}</span>
           </button>
         </div>

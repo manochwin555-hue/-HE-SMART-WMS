@@ -81,7 +81,7 @@ export const UnifiedPalletSlot: React.FC<UnifiedPalletSlotProps> = ({
       >
         {/* Top Mini Tag or Coordinate */}
         {coordLabel && (
-          <span className="text-[9px] font-mono font-bold text-[#8B949E] tracking-tighter truncate leading-none">
+          <span className="text-[9px] font-mono font-bold text-slate-500 dark:text-[#8B949E] tracking-tighter truncate leading-none">
             {coordLabel}
           </span>
         )}
@@ -109,17 +109,18 @@ export const UnifiedPalletSlot: React.FC<UnifiedPalletSlotProps> = ({
 
       {/* Standard Interactive Hover Popup Card Tooltip */}
       {showTooltip && isHovered && (
-        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 bg-[#161B22] border border-[#30363D] rounded-xl p-3 shadow-2xl z-50 pointer-events-none text-left animate-fadeIn">
+        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#30363D] rounded-xl p-3 shadow-2xl z-50 pointer-events-none text-left animate-fadeIn">
           {/* Header */}
-          <div className="flex items-center justify-between pb-1.5 border-b border-[#30363D]">
+          <div className="flex items-center justify-between pb-1.5 border-b border-slate-200 dark:border-[#30363D]">
             <div className="flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-              <span className="text-xs font-mono font-black text-white">{locatorCode}</span>
+              <MapPin className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+              <span className="text-xs font-mono font-black text-slate-900 dark:text-white">{locatorCode}</span>
             </div>
             <span
-              className="px-1.5 py-0.5 text-[10px] font-bold rounded"
+              className="px-1.5 py-0.5 text-[10px] font-bold rounded border"
               style={{
                 backgroundColor: statusInfo.bgHex,
+                borderColor: statusInfo.borderHex,
                 color: statusInfo.textColorHex,
               }}
             >
@@ -131,40 +132,40 @@ export const UnifiedPalletSlot: React.FC<UnifiedPalletSlotProps> = ({
           {item ? (
             <div className="mt-2 space-y-1 text-xs">
               <div className="flex items-baseline justify-between">
-                <span className="text-[#8B949E] text-[11px]">Model:</span>
-                <span className="font-bold text-white font-mono">{item.modelHE}</span>
+                <span className="text-slate-500 dark:text-[#8B949E] text-[11px]">Model:</span>
+                <span className="font-bold text-slate-900 dark:text-white font-mono">{item.modelHE}</span>
               </div>
               <div className="flex items-baseline justify-between">
-                <span className="text-[#8B949E] text-[11px]">Part Name:</span>
-                <span className="text-slate-200 truncate max-w-[140px]">{item.partName}</span>
+                <span className="text-slate-500 dark:text-[#8B949E] text-[11px]">Part Name:</span>
+                <span className="text-slate-700 dark:text-slate-200 truncate max-w-[140px]">{item.partName}</span>
               </div>
               <div className="flex items-baseline justify-between">
-                <span className="text-[#8B949E] text-[11px]">{isEn ? 'Qty:' : 'จำนวน:'}</span>
-                <span className="font-bold font-mono text-emerald-400">{item.quantity.toLocaleString()} {item.unit || (isEn ? 'pcs' : 'ชิ้น')}</span>
+                <span className="text-slate-500 dark:text-[#8B949E] text-[11px]">{isEn ? 'Qty:' : 'จำนวน:'}</span>
+                <span className="font-bold font-mono text-emerald-600 dark:text-emerald-400">{item.quantity.toLocaleString()} {item.unit || (isEn ? 'pcs' : 'ชิ้น')}</span>
               </div>
               <div className="flex items-baseline justify-between">
-                <span className="text-[#8B949E] text-[11px]">{isEn ? 'Aging:' : 'เฝ้าระวัง:'}</span>
+                <span className="text-slate-500 dark:text-[#8B949E] text-[11px]">{isEn ? 'Aging:' : 'เฝ้าระวัง:'}</span>
                 <span className={`font-bold font-mono ${
-                  item.agingDays > criticalDays ? 'text-rose-400' : item.agingDays > warningDays ? 'text-amber-400' : 'text-slate-300'
+                  item.agingDays > criticalDays ? 'text-rose-600 dark:text-rose-400' : item.agingDays > warningDays ? 'text-amber-600 dark:text-amber-400' : 'text-slate-700 dark:text-slate-300'
                 }`}>
                   {item.agingDays}{isEn ? 'd' : ' วัน'} {item.agingDays > criticalDays ? (isEn ? '(Critical)' : '(วิกฤต)') : item.agingDays > warningDays ? (isEn ? '(FIFO Alert)' : '(เตือน FIFO)') : (isEn ? '(Normal)' : '(ปกติ)')}
                 </span>
               </div>
               <div className="flex items-baseline justify-between">
-                <span className="text-[#8B949E] text-[11px]">{isEn ? 'Target Line:' : 'ไลน์เป้าหมาย:'}</span>
-                <span className="text-blue-300 font-mono text-[11px]">{item.useLine || 'Main HE'}</span>
+                <span className="text-slate-500 dark:text-[#8B949E] text-[11px]">{isEn ? 'Target Line:' : 'ไลน์เป้าหมาย:'}</span>
+                <span className="text-blue-600 dark:text-blue-300 font-mono text-[11px]">{item.useLine || 'Main HE'}</span>
               </div>
             </div>
           ) : (
-            <div className="mt-2 text-center py-2 text-xs text-[#8B949E]">
+            <div className="mt-2 text-center py-2 text-xs text-slate-500 dark:text-[#8B949E]">
               <span>{isEn ? 'Empty slot — ready to store' : 'ช่องว่างพร้อมจัดเก็บ'}</span>
             </div>
           )}
 
           {/* Footer hint */}
-          <div className="mt-2 pt-1.5 border-t border-[#30363D] flex items-center justify-between text-[10px] text-[#8B949E]">
+          <div className="mt-2 pt-1.5 border-t border-slate-200 dark:border-[#30363D] flex items-center justify-between text-[10px] text-slate-500 dark:text-[#8B949E]">
             <span>{isEn ? 'Click for details / scan' : 'คลิกเพื่อดูรายละเอียด / สแกน'}</span>
-            <ArrowRight className="w-3 h-3 text-blue-400" />
+            <ArrowRight className="w-3 h-3 text-blue-600 dark:text-blue-400" />
           </div>
         </div>
       )}

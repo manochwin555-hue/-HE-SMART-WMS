@@ -33,6 +33,8 @@ import { recalculateInventoryConsistency, validateSlotPlacement, getModelStdCapa
 import { executeMovementTransaction, executeRelocateTransaction, MovementInput } from './utils/movementTransaction';
 import { resolveCanonicalCoordinate } from './utils/locatorUtils';
 import { LanguageToggle } from './components/common/LanguageToggle';
+import { ThemeToggle } from './components/common/ThemeToggle';
+import { useTheme } from './contexts/ThemeContext';
 import { Search, X } from 'lucide-react';
 
 const initialMasterData: MasterDataItem[] = INITIAL_MASTER_DATA;
@@ -62,15 +64,7 @@ export default function App() {
     setShowZoneTopSearch(false);
   }, [activeTab]);
   const [activeStation, setActiveStation] = useState<string>('ALL');
-  const [themeMode, setThemeMode] = useState<'light' | 'dark'>(() => {
-    return 'dark';
-  });
-
-  useEffect(() => {
-    document.documentElement.classList.add('dark');
-    localStorage.setItem('themeMode', 'dark');
-    localStorage.setItem('theme', 'dark');
-  }, [themeMode]);
+  const { themeMode, setThemeMode, toggleTheme } = useTheme();
 
   const DEFAULT_LINES: UseLineMaster[] = [
     { id: 'HE1', name: 'Line HE1', description: 'สายการผลิตเครื่องทำความร้อน HE1 (โรง A2)' },
@@ -202,10 +196,18 @@ export default function App() {
   });
 
   const [logs, setLogs] = useState<MovementLog[]>(() => {
+    const cleanupFlagKey = 'lge_wms_logs_cleanup_v1';
+    if (localStorage.getItem(cleanupFlagKey) !== 'done') {
+      // Clear ONLY old/invalid movement history logs once per user request while keeping stock items, CY3 coordinates, and Master Parts 100% untouched
+      localStorage.setItem('lge_wms_logs', JSON.stringify([]));
+      localStorage.setItem(cleanupFlagKey, 'done');
+      return [];
+    }
     const saved = localStorage.getItem('lge_wms_logs');
     if (saved) {
       try {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
       } catch (e) {
         // ignore
       }
@@ -379,6 +381,7 @@ export default function App() {
   const [scannerLocatorCode, setScannerLocatorCode] = useState<string | undefined>(undefined);
   const [scannerPalletPosition, setScannerPalletPosition] = useState<string | undefined>(undefined);
   const [scannerTargetItem, setScannerTargetItem] = useState<InventoryItem | null>(null);
+  const [isScannerEditMode, setIsScannerEditMode] = useState<boolean>(false);
 
   // Vinyl Action Modal state
   const [activeVinylItem, setActiveVinylItem] = useState<InventoryItem | null>(null);
@@ -442,6 +445,19 @@ export default function App() {
     setScannerLocatorCode(locatorCode);
     setScannerPalletPosition(palletPosition);
     setScannerTargetItem(targetItem || null);
+    setIsScannerEditMode(false);
+    setIsScannerOpen(true);
+  };
+
+  const handleOpenEditItem = (item: InventoryItem) => {
+    setScannerZone(item.zone);
+    setScannerBay(item.bayNumber);
+    setScannerLevel(item.level);
+    setScannerMode('IN');
+    setScannerLocatorCode(item.locatorCode);
+    setScannerPalletPosition(item.palletPosition);
+    setScannerTargetItem(item);
+    setIsScannerEditMode(true);
     setIsScannerOpen(true);
   };
 
@@ -549,7 +565,7 @@ export default function App() {
   }, []);
 
   return (
-    <div ref={appContainerRef} className="min-h-screen w-full bg-[#07090D] text-[#F4F7FB] font-sans antialiased selection:bg-blue-600 selection:text-white flex flex-col md:flex-row min-w-0 max-w-full overflow-x-hidden">
+    <div ref={appContainerRef} className="min-h-screen w-full bg-slate-100 dark:bg-[#07090D] text-slate-900 dark:text-[#F4F7FB] font-sans antialiased selection:bg-blue-600 selection:text-white flex flex-col md:flex-row min-w-0 max-w-full overflow-x-hidden">
       {/* Collapsible Left Navigation Sidebar */}
       <Navbar
         activeTab={activeTab}
@@ -567,7 +583,7 @@ export default function App() {
         language={language}
         setLanguage={setLanguage}
         isDarkMode={themeMode !== 'light'}
-        toggleDarkMode={() => setThemeMode(themeMode === 'light' ? 'dark' : 'light')}
+        toggleDarkMode={toggleTheme}
         themeMode={themeMode}
         setThemeMode={setThemeMode}
       />
@@ -578,16 +594,16 @@ export default function App() {
 
         {/* Sticky Top Bar: Hidden on Zone Pages by Default (matching Full Screen), Shown on Data Tables (Inventory, Logs, Master, Printer) or when toggled */}
         {!isFullscreen && (!isZoneTab || showZoneTopSearch) && (
-          <div className="shrink-0 sticky top-0 z-30 bg-slate-900 border-b border-slate-800 shadow-md animate-fadeIn">
+          <div className="shrink-0 sticky top-0 z-30 bg-white/95 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-xs dark:shadow-md animate-fadeIn">
             <header className="px-2.5 sm:px-4 py-1 sm:py-1.5 flex items-center justify-between gap-2 sm:gap-3 w-full">
               <div className="flex items-center space-x-1.5 sm:space-x-2 min-w-0 shrink-0">
-                <span className="sm:hidden text-xs font-black text-slate-100 truncate">
+                <span className="sm:hidden text-xs font-black text-slate-900 dark:text-slate-100 truncate">
                   HEX WMS
                 </span>
-                <span className="hidden sm:inline text-xs sm:text-[13px] font-black text-slate-200 tracking-tight truncate">
+                <span className="hidden sm:inline text-xs sm:text-[13px] font-black text-slate-800 dark:text-slate-200 tracking-tight truncate">
                   {t('common.systemSubtitle')}
                 </span>
-                <span className="px-1.5 sm:px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 text-[9.5px] sm:text-[10.5px] font-mono font-black border border-blue-500/40 shrink-0">
+                <span className="px-1.5 sm:px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 text-[9.5px] sm:text-[10.5px] font-mono font-black border border-blue-200 dark:border-blue-500/40 shrink-0">
                   A2 &bull; A4 &bull; A5 &bull; CY3
                 </span>
               </div>
@@ -606,13 +622,14 @@ export default function App() {
                 />
               </div>
 
-              <div className="flex items-center space-x-2 shrink-0">
+              <div className="flex items-center space-x-1.5 shrink-0">
+                <ThemeToggle variant="compact" size="xs" />
                 <LanguageToggle size="xs" />
                 {/* Close Search Bar Button when opened on Zone Views */}
                 {isZoneTab && showZoneTopSearch && (
                   <button
                     onClick={() => setShowZoneTopSearch(false)}
-                    className="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white border border-slate-700 transition-colors cursor-pointer"
+                    className="p-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white border border-slate-300 dark:border-slate-700 transition-colors cursor-pointer"
                     title={isEn ? 'Hide search bar' : 'ซ่อนแถบค้นหา'}
                   >
                     <X className="w-4 h-4" />
@@ -658,6 +675,7 @@ export default function App() {
                 onRelocateItem={(item) => {
                   handleOpenScanner(item.zone, item.bayNumber, item.level, 'TRANSFER', item.locatorCode, item.palletPosition, item);
                 }}
+                onEditItem={handleOpenEditItem}
                 onNavigateToRack={() => setActiveTab('a4_rack')}
                 onNavigateToCampus={() => setActiveTab('campus_overview')}
                 onToggleFullscreen={toggleFullscreen}
@@ -681,6 +699,7 @@ export default function App() {
                 onRelocateItem={(item) => {
                   handleOpenScanner(item.zone, item.bayNumber, item.level, 'TRANSFER', item.locatorCode, item.palletPosition, item);
                 }}
+                onEditItem={handleOpenEditItem}
                 onNavigateToFloor={() => setActiveTab('a4_floor')}
                 onNavigateToCampus={() => setActiveTab('campus_overview')}
                 isDashboardFullscreen={isFullscreen}
@@ -704,6 +723,7 @@ export default function App() {
                 onRelocateItem={(item) => {
                   handleOpenScanner(item.zone, item.bayNumber, item.level, 'TRANSFER', item.locatorCode, item.palletPosition, item);
                 }}
+                onEditItem={handleOpenEditItem}
                 onNavigateToCampus={() => setActiveTab('campus_overview')}
               />
             </div>
@@ -727,6 +747,7 @@ export default function App() {
                 onRelocateItem={(item) => {
                   handleOpenScanner(item.zone, item.bayNumber, item.level, 'TRANSFER', item.locatorCode, item.palletPosition, item);
                 }}
+                onEditItem={handleOpenEditItem}
                 onNavigateToCampus={() => setActiveTab('campus_overview')}
               />
             </div>
@@ -743,6 +764,7 @@ export default function App() {
                 onRelocateItem={(item) => {
                   handleOpenScanner(item.zone, item.bayNumber, item.level, 'TRANSFER', item.locatorCode, item.palletPosition, item);
                 }}
+                onEditItem={handleOpenEditItem}
                 onNavigateToCampus={() => setActiveTab('campus_overview')}
               />
             </div>
@@ -760,6 +782,7 @@ export default function App() {
                 onOpen3DForLocator={(z, b) => handleOpen3DForBay(z, b)}
                 onOpenScanForLevel={(z, b, l, m, loc, pos, item) => handleOpenScanner(z, b, l, m, loc, pos, item)}
                 onOpenVinylAction={item => setActiveVinylItem(item)}
+                onEditItem={handleOpenEditItem}
                 agingConfig={agingConfig}
                 onQuickPickItem={handleQuickPickAgingItem}
               />
@@ -789,6 +812,10 @@ export default function App() {
                 logs={logs}
                 auditLogs={auditLogs}
                 onOpen3DForLocator={(z, b) => handleOpen3DForBay(z, b)}
+                onClearLogs={() => {
+                  setLogs([]);
+                  localStorage.setItem('lge_wms_logs', JSON.stringify([]));
+                }}
               />
             </div>
           )}
@@ -825,7 +852,10 @@ export default function App() {
       {/* Quick QR Scanner Modal */}
       <QuickScannerModal
         isOpen={isScannerOpen}
-        onClose={() => setIsScannerOpen(false)}
+        onClose={() => {
+          setIsScannerOpen(false);
+          setIsScannerEditMode(false);
+        }}
         onSaveMovement={handleSaveMovement}
         initialZone={scannerZone}
         initialBayNumber={scannerBay}
@@ -834,6 +864,7 @@ export default function App() {
         initialLocatorCode={scannerLocatorCode}
         initialPalletPosition={scannerPalletPosition}
         initialItem={scannerTargetItem}
+        isEditMode={isScannerEditMode}
         existingItems={items}
         useLines={useLines}
         targetUseLines={targetUseLines}

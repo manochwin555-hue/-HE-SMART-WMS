@@ -202,9 +202,9 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScan, onClose }) => {
   };
 
   return (
-    <div className="bg-slate-950 rounded-xl border border-slate-800 overflow-hidden space-y-2.5 p-2.5 sm:p-3">
+    <div className="bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden space-y-2.5 p-2.5 sm:p-3">
       {/* Large Responsive Camera Viewport for Phone & iPad */}
-      <div className="relative w-full min-h-[280px] sm:min-h-[340px] md:min-h-[360px] bg-black rounded-xl overflow-hidden border border-slate-800 flex items-center justify-center">
+      <div className="relative w-full min-h-[280px] sm:min-h-[340px] md:min-h-[360px] bg-black rounded-xl overflow-hidden border border-slate-300 dark:border-slate-800 flex items-center justify-center">
         <div
           id="qr-reader"
           className="w-full h-full min-h-[280px] sm:min-h-[340px] md:min-h-[360px] [&_video]:w-full [&_video]:h-full [&_video]:min-h-[280px] sm:[&_video]:min-h-[340px] [&_video]:object-cover"
@@ -255,7 +255,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScan, onClose }) => {
       {/* 1-Click Standard Rear / Front Camera Switcher + Torch Control (Touch >= 44px) */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div
-          className="flex-1 min-w-[210px] grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-900 border border-slate-800"
+          className="flex-1 min-w-[210px] grid grid-cols-2 gap-1 p-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
           role="group"
           aria-label={isEn ? 'Camera lens switcher' : 'สลับกล้องหน้าหลัง'}
         >
@@ -266,7 +266,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScan, onClose }) => {
             className={`min-h-[44px] px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
               facing === 'environment'
                 ? 'bg-sky-600 text-white shadow-sm'
-                : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
             } ${isStarting ? 'opacity-70 cursor-wait' : ''}`}
           >
             <Camera className="w-4 h-4 shrink-0" />
@@ -280,7 +280,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScan, onClose }) => {
             className={`min-h-[44px] px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
               facing === 'user'
                 ? 'bg-sky-600 text-white shadow-sm'
-                : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
             } ${isStarting ? 'opacity-70 cursor-wait' : ''}`}
           >
             <SwitchCamera className="w-4 h-4 shrink-0" />
@@ -296,7 +296,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScan, onClose }) => {
             className={`min-h-[44px] px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition-colors whitespace-nowrap shrink-0 ${
               torchOn
                 ? 'bg-amber-500 border-amber-400 text-slate-950'
-                : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-200'
+                : 'bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200'
             }`}
             title={isEn ? 'Toggle flashlight' : 'เปิด/ปิดไฟฉาย'}
           >
@@ -307,8 +307,8 @@ export const QRScanner: React.FC<QRScannerProps> = ({ onScan, onClose }) => {
       </div>
 
       {/* Concise Hint Line (No Pills) */}
-      <div className="flex items-center justify-center gap-2 text-[11px] text-slate-400">
-        <Smartphone className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+      <div className="flex items-center justify-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+        <Smartphone className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
         <span>
           {isEn
             ? 'Standard 1x lens active · Align QR or Barcode inside the frame'

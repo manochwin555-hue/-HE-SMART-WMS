@@ -891,25 +891,25 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
 
 
   return (
-    <div className="bg-slate-900 rounded-2xl shadow-xl border border-slate-800 overflow-hidden flex flex-col h-full w-full min-w-0 max-w-full animate-fadeIn text-slate-100 flex-1">
+    <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col h-full w-full min-w-0 max-w-full animate-fadeIn text-slate-900 dark:text-slate-100 flex-1">
       {/* Header & Main Mode Tabs */}
-      <div className="bg-slate-900/95 px-3.5 sm:px-6 py-3 sm:py-4 border-b border-slate-800 space-y-3 sm:space-y-4">
+      <div className="bg-slate-50/95 dark:bg-slate-900/95 px-3.5 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-slate-800 space-y-3 sm:space-y-4">
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
           <div className="flex items-center space-x-3">
           </div>
 
-          {/* Sub Tab Buttons - Dark Theme & High Contrast */}
-          <div className="flex overflow-x-auto sm:flex-wrap bg-slate-950 p-1.5 rounded-xl border border-slate-800 gap-1.5 scrollbar-thin shadow-inner">
+          {/* Sub Tab Buttons - Light & Dark Theme High Contrast */}
+          <div className="flex overflow-x-auto sm:flex-wrap bg-slate-100 dark:bg-slate-950 p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 gap-1.5 scrollbar-thin shadow-inner">
             <button
               id="tab-btn-lines"
               onClick={() => setActiveTab('LINES')}
               className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
                 activeTab === 'LINES'
-                  ? 'bg-emerald-600 text-white shadow-md ring-2 ring-emerald-400 font-black shadow-emerald-900/50'
-                  : 'bg-slate-900 hover:bg-slate-850 text-slate-300 hover:text-white border border-slate-800 hover:border-slate-700 shadow-2xs'
+                  ? 'bg-emerald-600 text-white shadow-md ring-2 ring-emerald-400 font-black shadow-emerald-900/20 dark:shadow-emerald-900/50'
+                  : 'bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-850 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-2xs'
               }`}
             >
-              <Factory className={`w-3.5 h-3.5 ${activeTab === 'LINES' ? 'text-white' : 'text-emerald-400'}`} />
+              <Factory className={`w-3.5 h-3.5 ${activeTab === 'LINES' ? 'text-white' : 'text-emerald-600 dark:text-emerald-400'}`} />
               <span>{isEn ? `🏭 Production Lines (${useLines.length})` : `🏭 ไลน์ผลิต (${useLines.length})`}</span>
               {activeTab === 'LINES' && <span className="w-1.5 h-1.5 rounded-full bg-emerald-200 animate-pulse ml-0.5" />}
             </button>
@@ -919,11 +919,11 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
               onClick={() => setActiveTab('TARGET_LINES')}
               className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
                 activeTab === 'TARGET_LINES'
-                  ? 'bg-orange-600 text-white shadow-md ring-2 ring-orange-400 font-black shadow-orange-900/50'
-                  : 'bg-slate-900 hover:bg-slate-850 text-slate-300 hover:text-white border border-slate-800 hover:border-slate-700 shadow-2xs'
+                  ? 'bg-orange-600 text-white shadow-md ring-2 ring-orange-400 font-black shadow-orange-900/20 dark:shadow-orange-900/50'
+                  : 'bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-850 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-2xs'
               }`}
             >
-              <Target className={`w-3.5 h-3.5 ${activeTab === 'TARGET_LINES' ? 'text-white' : 'text-orange-400'}`} />
+              <Target className={`w-3.5 h-3.5 ${activeTab === 'TARGET_LINES' ? 'text-white' : 'text-orange-600 dark:text-orange-400'}`} />
               <span>{isEn ? `🎯 Target Lines (${activeTargetUseLines.length})` : `🎯 ไลน์ที่นำไปใช้ (${activeTargetUseLines.length})`}</span>
               {activeTab === 'TARGET_LINES' && <span className="w-1.5 h-1.5 rounded-full bg-orange-200 animate-pulse ml-0.5" />}
             </button>
@@ -933,11 +933,11 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
               onClick={() => setActiveTab('MASTER_PARTS')}
               className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
                 activeTab === 'MASTER_PARTS'
-                  ? 'bg-blue-600 text-white shadow-md ring-2 ring-blue-400 font-black shadow-blue-900/50'
-                  : 'bg-slate-900 hover:bg-slate-850 text-slate-300 hover:text-white border border-slate-800 hover:border-slate-700 shadow-2xs'
+                  ? 'bg-blue-600 text-white shadow-md ring-2 ring-blue-400 font-black shadow-blue-900/20 dark:shadow-blue-900/50'
+                  : 'bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-850 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-2xs'
               }`}
             >
-              <Box className={`w-3.5 h-3.5 ${activeTab === 'MASTER_PARTS' ? 'text-white' : 'text-blue-400'}`} />
+              <Box className={`w-3.5 h-3.5 ${activeTab === 'MASTER_PARTS' ? 'text-white' : 'text-blue-600 dark:text-blue-400'}`} />
               <span>📦 Master Parts ({masterData.length})</span>
               {activeTab === 'MASTER_PARTS' && <span className="w-1.5 h-1.5 rounded-full bg-blue-200 animate-pulse ml-0.5" />}
             </button>
@@ -947,11 +947,11 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
               onClick={() => setActiveTab('AGING_CONFIG')}
               className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
                 activeTab === 'AGING_CONFIG'
-                  ? 'bg-rose-600 text-white shadow-md ring-2 ring-rose-400 font-black shadow-rose-900/50'
-                  : 'bg-slate-900 hover:bg-slate-850 text-slate-300 hover:text-white border border-slate-800 hover:border-slate-700 shadow-2xs'
+                  ? 'bg-rose-600 text-white shadow-md ring-2 ring-rose-400 font-black shadow-rose-900/20 dark:shadow-rose-900/50'
+                  : 'bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-850 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-2xs'
               }`}
             >
-              <Flame className={`w-3.5 h-3.5 ${activeTab === 'AGING_CONFIG' ? 'text-white' : 'text-rose-400'}`} />
+              <Flame className={`w-3.5 h-3.5 ${activeTab === 'AGING_CONFIG' ? 'text-white' : 'text-rose-600 dark:text-rose-400'}`} />
               <span>⏱️ {isEn ? 'FIFO Aging Rules' : 'เกณฑ์เฝ้าระวัง FIFO'}</span>
               {activeTab === 'AGING_CONFIG' && <span className="w-1.5 h-1.5 rounded-full bg-rose-200 animate-pulse ml-0.5" />}
             </button>
@@ -961,11 +961,11 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
               onClick={() => setActiveTab('GUIDE_LEGEND')}
               className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
                 activeTab === 'GUIDE_LEGEND'
-                  ? 'bg-slate-700 text-white shadow-md ring-2 ring-slate-500 font-black shadow-slate-900/50'
-                  : 'bg-slate-900 hover:bg-slate-850 text-slate-300 hover:text-white border border-slate-800 hover:border-slate-700 shadow-2xs'
+                  ? 'bg-slate-700 text-white shadow-md ring-2 ring-slate-400 dark:ring-slate-500 font-black shadow-slate-900/20 dark:shadow-slate-900/50'
+                  : 'bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-850 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-2xs'
               }`}
             >
-              <BookOpen className={`w-3.5 h-3.5 ${activeTab === 'GUIDE_LEGEND' ? 'text-white' : 'text-indigo-400'}`} />
+              <BookOpen className={`w-3.5 h-3.5 ${activeTab === 'GUIDE_LEGEND' ? 'text-white' : 'text-indigo-600 dark:text-indigo-400'}`} />
               <span>{isEn ? '📘 Color & Locator Guide' : '📘 คู่มือโค้ดสี & รหัสพิกัด'}</span>
               {activeTab === 'GUIDE_LEGEND' && <span className="w-1.5 h-1.5 rounded-full bg-slate-300 animate-pulse ml-0.5" />}
             </button>
@@ -975,8 +975,8 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
         {/* Toolbar per tab */}
         {activeTab === 'GUIDE_LEGEND' && (
           <div className="flex items-center justify-between gap-3 pt-1">
-            <div className="text-xs text-slate-400 font-medium flex items-center space-x-2">
-              <span className="font-bold text-slate-200">{isEn ? '📘 Color Codes & Locator Naming Convention:' : '📘 คู่มือโค้ดสี & โครงสร้างรหัสตำแหน่ง (Dynamic Legend & Naming Convention):'}</span>
+            <div className="text-xs text-slate-600 dark:text-slate-400 font-medium flex items-center space-x-2">
+              <span className="font-bold text-slate-800 dark:text-slate-200">{isEn ? '📘 Color Codes & Locator Naming Convention:' : '📘 คู่มือโค้ดสี & โครงสร้างรหัสตำแหน่ง (Dynamic Legend & Naming Convention):'}</span>
               <span>{isEn ? 'Locator standards across A4 Rack/Floor, A2 Flow Rail, and A5 Tents with density colors' : 'มาตรฐานรหัสพิกัดทั้ง 3 โซน (A4 แร็ค/พื้น, A2 รางเลื่อน FIFO, A5 ลานกองเต็นท์) และโค้ดสีแสดงความหนาแน่น'}</span>
             </div>
           </div>
@@ -990,7 +990,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
               </div>
               <input
                 type="text"
-                className="block w-full pl-9 pr-3 py-2 border border-slate-700 rounded-xl text-xs bg-slate-950 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="block w-full pl-9 pr-3 py-2 border border-slate-300 dark:border-slate-700 rounded-xl text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 placeholder={isEn ? 'Search production line (e.g. HE1, Line HE2)...' : 'ค้นหาไลน์ผลิต (e.g. HE1, Line HE2)...'}
                 value={lineSearch}
                 onChange={(e) => setLineSearch(e.target.value)}
@@ -1014,7 +1014,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
               </div>
               <input
                 type="text"
-                className="block w-full pl-9 pr-3 py-2 border border-slate-700 rounded-xl text-xs bg-slate-950 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                className="block w-full pl-9 pr-3 py-2 border border-slate-300 dark:border-slate-700 rounded-xl text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500"
                 placeholder={isEn ? 'Search target line (e.g. A2, A4, SUB_LINE)...' : 'ค้นหาไลน์ที่นำไปใช้ (e.g. A2, A4, SUB_LINE)...'}
                 value={targetLineSearch}
                 onChange={(e) => setTargetLineSearch(e.target.value)}
@@ -1038,10 +1038,10 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                   <span
                     className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border tabular-nums ${
                       bulkValidation.hasErrors
-                        ? 'bg-rose-950/70 border-rose-500/60 text-rose-200'
+                        ? 'bg-rose-50 dark:bg-rose-950/70 border-rose-300 dark:border-rose-500/60 text-rose-700 dark:text-rose-200'
                         : bulkValidation.modifiedKeys.size > 0
-                        ? 'bg-sky-950/70 border-sky-400/50 text-sky-200'
-                        : 'bg-slate-950 border-slate-700 text-slate-300'
+                        ? 'bg-sky-50 dark:bg-sky-950/70 border-sky-300 dark:border-sky-400/50 text-sky-700 dark:text-sky-200'
+                        : 'bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300'
                     }`}
                   >
                     {bulkValidation.hasErrors
@@ -1058,7 +1058,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                     disabled={bulkValidation.hasErrors || bulkValidation.modifiedKeys.size === 0}
                     className={`flex items-center justify-center space-x-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 border ${
                       bulkValidation.hasErrors || bulkValidation.modifiedKeys.size === 0
-                        ? 'bg-slate-800 text-slate-500 border-slate-700 cursor-not-allowed opacity-70'
+                        ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border-slate-300 dark:border-slate-700 cursor-not-allowed opacity-70'
                         : 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-400/40 shadow-md active:scale-95 cursor-pointer'
                     }`}
                     title={
@@ -1075,7 +1075,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                   <button
                     type="button"
                     onClick={handleCancelBulkEdit}
-                    className="flex items-center justify-center space-x-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 border border-slate-700 cursor-pointer"
+                    className="flex items-center justify-center space-x-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 border border-slate-300 dark:border-slate-700 cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                     <span>{isEn ? 'Cancel' : 'ยกเลิก'}</span>
@@ -1087,7 +1087,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                     type="button"
                     onClick={handleExportMasterExcel}
                     disabled={isExportingMaster || filteredData.length === 0}
-                    className="flex items-center justify-center space-x-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 text-white rounded-xl text-xs font-bold transition-all shrink-0 border border-emerald-400/30 shadow-md active:scale-95 cursor-pointer whitespace-nowrap"
+                    className="flex items-center justify-center space-x-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 text-white rounded-xl text-xs font-bold transition-all shrink-0 border border-emerald-400/30 shadow-md active:scale-95 cursor-pointer whitespace-nowrap"
                     title={
                       isEn
                         ? 'Export filtered Master Parts as a text-only Excel (.xlsx) file'
@@ -1115,7 +1115,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                     disabled={filteredData.length === 0}
                     className={`flex items-center justify-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 border ${
                       filteredData.length === 0
-                        ? 'bg-slate-800 text-slate-500 border-slate-700 cursor-not-allowed opacity-60'
+                        ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border-slate-300 dark:border-slate-700 cursor-not-allowed opacity-60'
                         : 'bg-amber-600/90 hover:bg-amber-500 text-white border-amber-400/40 shadow-md active:scale-95 cursor-pointer'
                     }`}
                     title={isEn ? 'Edit all visible rows at once' : 'เปิดโหมดแก้ไขทุกรายการที่แสดงพร้อมกัน'}
@@ -1143,39 +1143,39 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
         {/* TAB: MASTER PARTS MANAGEMENT */}
         {activeTab === 'MASTER_PARTS' && (
           <div className="animate-fadeIn flex-1 flex flex-col min-h-0">
-            <div className="bg-slate-950/80 border border-slate-800 rounded-2xl overflow-hidden shadow-xl flex-1 flex flex-col min-h-0">
-              <div className="px-4 py-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-3 flex-wrap shrink-0">
+            <div className="bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xl flex-1 flex flex-col min-h-0">
+              <div className="px-4 py-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 flex-wrap shrink-0">
                 <div className="flex items-center space-x-2">
-                  <Box className="w-4 h-4 text-blue-400" />
-                  <span className="text-xs font-bold text-white">
+                  <Box className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                  <span className="text-xs font-bold text-slate-900 dark:text-white">
                     {isEn
                       ? `Master Parts List (Showing ${filteredData.length} of ${masterData.length})`
                       : `ตารางข้อมูล Master Parts No. ทั้งหมดในระบบ (แสดง ${filteredData.length} จาก ${masterData.length} รายการ)`}
                   </span>
                 </div>
                 {isBulkEditing ? (
-                  <span className="text-[11px] font-bold text-amber-300">
+                  <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300">
                     {isEn
                       ? 'Bulk Edit Mode (all columns) · Edit rows then click "Save All" above'
                       : 'โหมดแก้ไขพร้อมกันทุกคอลัมน์ · ปรับข้อมูลแล้วกด "บันทึกทั้งหมด" ด้านบน'}
                   </span>
                 ) : (
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
                     {isEn ? 'Synced automatically with QuickScannerModal' : 'เชื่อมโยงอัตโนมัติกับ QuickScannerModal'}
                   </span>
                 )}
               </div>
 
               {masterSuccessMsg && (
-                <div className="px-4 py-2 bg-emerald-950/75 border-b border-emerald-500/40 text-emerald-200 text-xs font-bold flex items-center justify-between gap-2 shrink-0">
+                <div className="px-4 py-2 bg-emerald-50 dark:bg-emerald-950/75 border-b border-emerald-200 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-200 text-xs font-bold flex items-center justify-between gap-2 shrink-0">
                   <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <span>{masterSuccessMsg}</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setMasterSuccessMsg(null)}
-                    className="text-emerald-300 hover:text-white cursor-pointer"
+                    className="text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 dark:hover:text-white cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -1183,8 +1183,8 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
               )}
 
               {isBulkEditing && bulkValidation.hasErrors && (
-                <div className="px-4 py-2 bg-rose-950/75 border-b border-rose-500/50 text-rose-200 text-xs font-bold flex items-center gap-2 shrink-0">
-                  <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                <div className="px-4 py-2 bg-rose-50 dark:bg-rose-950/75 border-b border-rose-200 dark:border-rose-500/50 text-rose-800 dark:text-rose-200 text-xs font-bold flex items-center gap-2 shrink-0">
+                  <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                   <span>
                     {isEn
                       ? `Invalid Part No. (${bulkValidation.emptyModelKeys.size > 0 ? `${bulkValidation.emptyModelKeys.size} empty` : ''}${bulkValidation.emptyModelKeys.size > 0 && bulkValidation.duplicateModelKeys.size > 0 ? ' · ' : ''}${bulkValidation.duplicateModelKeys.size > 0 ? `${bulkValidation.duplicateModelKeys.size} duplicate` : ''}). Fix red highlights before saving.`
@@ -1195,11 +1195,11 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
 
               <div className="overflow-auto flex-1 min-h-0">
                 <table className="w-full text-left text-xs border-collapse">
-                  <thead className="bg-slate-900/95 text-slate-300 font-mono sticky top-0 border-b border-slate-800 z-10 shadow-md">
+                  <thead className="bg-slate-50 dark:bg-slate-900/95 text-slate-700 dark:text-slate-300 font-mono sticky top-0 border-b border-slate-200 dark:border-slate-800 z-10 shadow-sm dark:shadow-md">
                     <tr>
-                      <th className="py-2.5 px-3 min-w-[170px] bg-slate-900/95">
+                      <th className="py-2.5 px-3 min-w-[170px] bg-slate-50 dark:bg-slate-900/95">
                         <div className="space-y-1">
-                          <div className="flex items-center space-x-1 font-bold text-cyan-400">
+                          <div className="flex items-center space-x-1 font-bold text-cyan-700 dark:text-cyan-400">
                             <span>Part NO (Model)</span>
                           </div>
                           <input
@@ -1207,20 +1207,20 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder={isEn ? '🔍 Search Part No...' : '🔍 ค้นหา Part No...'}
-                            className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                            className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-cyan-500"
                           />
                         </div>
                       </th>
-                      <th className="py-2.5 px-3 min-w-[180px] bg-slate-900/95">
+                      <th className="py-2.5 px-3 min-w-[180px] bg-slate-50 dark:bg-slate-900/95">
                         <div className="space-y-1">
-                          <div className="flex items-center space-x-1 font-bold text-emerald-400">
+                          <div className="flex items-center space-x-1 font-bold text-emerald-700 dark:text-emerald-400">
                             <Factory className="w-3.5 h-3.5" />
                             <span>{isEn ? 'Line' : 'ไลน์ผลิต (Line)'}</span>
                           </div>
                           <select
                             value={lineFilter}
                             onChange={(e) => setLineFilter(e.target.value)}
-                            className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white focus:outline-none focus:border-emerald-500 cursor-pointer font-bold"
+                            className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 cursor-pointer font-bold"
                           >
                             <option value="ALL">{isEn ? '🏭 All Lines' : '🏭 ทุกไลน์ผลิต (ทั้งหมด)'}</option>
                             {useLines.map(line => (
@@ -1229,16 +1229,16 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                           </select>
                         </div>
                       </th>
-                      <th className="py-2.5 px-3 min-w-[160px] bg-slate-900/95">
+                      <th className="py-2.5 px-3 min-w-[160px] bg-slate-50 dark:bg-slate-900/95">
                         <div className="space-y-1">
-                          <div className="flex items-center space-x-1 font-bold text-blue-400">
+                          <div className="flex items-center space-x-1 font-bold text-blue-700 dark:text-blue-400">
                             <Layers className="w-3.5 h-3.5" />
                             <span>{isEn ? 'Type' : 'ประเภทงาน (Type)'}</span>
                           </div>
                           <select
                             value={typeFilter}
                             onChange={(e) => setTypeFilter(e.target.value)}
-                            className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white focus:outline-none focus:border-blue-500 cursor-pointer font-bold"
+                            className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 cursor-pointer font-bold"
                           >
                             <option value="ALL">{isEn ? '📦 All Types' : '📦 ทุกประเภทงาน'}</option>
                             <option value="Evaporator">{isEn ? 'Evaporator' : 'Evaporator (คอยล์เย็น)'}</option>
@@ -1246,9 +1246,9 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                           </select>
                         </div>
                       </th>
-                      <th className="py-2.5 px-3 min-w-[180px] bg-slate-900/95">
+                      <th className="py-2.5 px-3 min-w-[180px] bg-slate-50 dark:bg-slate-900/95">
                         <div className="space-y-1">
-                          <div className="flex items-center space-x-1 font-bold text-amber-400">
+                          <div className="flex items-center space-x-1 font-bold text-amber-700 dark:text-amber-400">
                             <Box className="w-3.5 h-3.5" />
                             <span>{isEn ? 'Tools / Details' : 'Tools / รายละเอียด'}</span>
                           </div>
@@ -1257,36 +1257,36 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                             value={toolFilter}
                             onChange={(e) => setToolFilter(e.target.value)}
                             placeholder={isEn ? '🔍 Filter Tool...' : '🔍 ฟิลเตอร์ Tool...'}
-                            className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+                            className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-amber-500"
                           />
                         </div>
                       </th>
-                      <th className="py-2.5 px-3 text-right min-w-[130px] bg-slate-900/95">
+                      <th className="py-2.5 px-3 text-right min-w-[130px] bg-slate-50 dark:bg-slate-900/95">
                         <div className="space-y-1 text-right">
-                          <span className="font-bold text-slate-300">{isEn ? 'Qty/Pallet (Std Qty)' : 'จำนวน/พาเลท (Std Qty)'}</span>
+                          <span className="font-bold text-slate-700 dark:text-slate-300">{isEn ? 'Qty/Pallet (Std Qty)' : 'จำนวน/พาเลท (Std Qty)'}</span>
                           {(lineFilter !== 'ALL' || typeFilter !== 'ALL' || search || toolFilter) && (
                             <button
                               onClick={() => { setSearch(''); setLineFilter('ALL'); setTypeFilter('ALL'); setToolFilter(''); }}
-                              className="block ml-auto text-[10px] text-rose-400 hover:text-rose-300 underline font-bold"
+                              className="block ml-auto text-[10px] text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 underline font-bold"
                             >
                               {isEn ? 'Clear Filters' : 'ล้างตัวกรอง'}
                             </button>
                           )}
                         </div>
                       </th>
-                      <th className="py-2.5 px-3 text-center min-w-[90px] bg-slate-900/95">{isEn ? 'Actions' : 'จัดการ'}</th>
+                      <th className="py-2.5 px-3 text-center min-w-[90px] bg-slate-50 dark:bg-slate-900/95">{isEn ? 'Actions' : 'จัดการ'}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/60 font-mono">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 font-mono bg-white dark:bg-transparent">
                     {editingId === 'new' && isDuplicatePartNo && (
-                      <tr className="bg-rose-950/80 border-y border-rose-500/70 animate-fadeIn">
-                        <td colSpan={6} className="py-2.5 px-4 text-xs font-bold text-rose-200">
+                      <tr className="bg-rose-50 dark:bg-rose-950/80 border-y border-rose-300 dark:border-rose-500/70 animate-fadeIn">
+                        <td colSpan={6} className="py-2.5 px-4 text-xs font-bold text-rose-800 dark:text-rose-200">
                           <div className="flex items-center space-x-2">
-                            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 animate-pulse" />
+                            <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 animate-pulse" />
                             <span>
                               {isEn
-                                ? <>⚠️ Alert: Part No. <strong className="text-white underline font-mono">"{cleanEditingModel}"</strong> already exists! Duplicate records are not allowed.</>
-                                : <>⚠️ แจ้งเตือน: รหัส Parts No <strong className="text-white underline font-mono">"{cleanEditingModel}"</strong> มีอยู่ในระบบแล้ว! (ข้อมูลซ้ำซ้อน ระบบไม่อนุญาตให้บันทึกซ้ำ)</>}
+                                ? <>⚠️ Alert: Part No. <strong className="text-rose-950 dark:text-white underline font-mono">"{cleanEditingModel}"</strong> already exists! Duplicate records are not allowed.</>
+                                : <>⚠️ แจ้งเตือน: รหัส Parts No <strong className="text-rose-950 dark:text-white underline font-mono">"{cleanEditingModel}"</strong> มีอยู่ในระบบแล้ว! (ข้อมูลซ้ำซ้อน ระบบไม่อนุญาตให้บันทึกซ้ำ)</>}
                             </span>
                           </div>
                         </td>
@@ -1294,22 +1294,22 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                     )}
 
                     {editingId === 'new' && editForm && (
-                      <tr className="bg-blue-950/40 animate-fadeIn">
+                      <tr className="bg-blue-50 dark:bg-blue-950/40 animate-fadeIn">
                         <td className="py-2 px-3">
                           <input
                             type="text"
                             value={editForm.modelHE}
                             onChange={(e) => setEditForm({ ...editForm, modelHE: e.target.value })}
                             placeholder={isEn ? 'Enter Part No...' : 'ระบุ Part No...'}
-                            className={`w-full bg-slate-900 border rounded px-2 py-1 text-xs uppercase focus:outline-none transition-all ${
+                            className={`w-full bg-white dark:bg-slate-900 border rounded px-2 py-1 text-xs uppercase focus:outline-none transition-all ${
                               isDuplicatePartNo 
-                                ? 'border-rose-500 text-rose-300 ring-2 ring-rose-500/40 bg-rose-950/30 font-bold' 
-                                : 'border-blue-500 text-white focus:ring-1 focus:ring-blue-400'
+                                ? 'border-rose-500 text-rose-700 dark:text-rose-300 ring-2 ring-rose-500/40 bg-rose-50 dark:bg-rose-950/30 font-bold' 
+                                : 'border-blue-500 text-slate-900 dark:text-white focus:ring-1 focus:ring-blue-400'
                             }`}
                             autoFocus
                           />
                           {isDuplicatePartNo && (
-                            <span className="text-[10px] text-rose-400 font-bold mt-0.5 block">
+                            <span className="text-[10px] text-rose-600 dark:text-rose-400 font-bold mt-0.5 block">
                               {isEn ? '⚠️ Duplicate Part No.' : '⚠️ รหัสนี้ซ้ำกับรายการที่มีอยู่'}
                             </span>
                           )}
@@ -1336,7 +1336,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                                   className={`px-1.5 py-0.5 text-[10px] font-bold rounded border transition-all ${
                                     isSelected 
                                       ? 'bg-emerald-600 text-white border-emerald-400 font-black shadow-xs' 
-                                      : 'bg-slate-900 text-slate-400 border-slate-700 hover:bg-slate-800'
+                                      : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-800'
                                   }`}
                                 >
                                   {line.id}
@@ -1349,7 +1349,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                           <select
                             value={editForm.productType || (typeFilter !== 'ALL' ? (typeFilter as any) : 'Evaporator')}
                             onChange={(e) => setEditForm({ ...editForm, productType: e.target.value as any })}
-                            className="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-white focus:outline-none"
+                            className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs text-slate-900 dark:text-white focus:outline-none"
                           >
                             <option value="Evaporator">Evaporator</option>
                             <option value="Condenser">Condenser</option>
@@ -1362,14 +1362,14 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                               value={editForm.partName}
                               onChange={(e) => setEditForm({ ...editForm, partName: e.target.value })}
                               placeholder="Tool (SK, U12)"
-                              className="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-white focus:outline-none"
+                              className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs text-slate-900 dark:text-white focus:outline-none"
                             />
                             <input
                               type="number"
                               value={editForm.pipeSize || ''}
                               onChange={(e) => setEditForm({ ...editForm, pipeSize: e.target.value ? Number(e.target.value) : undefined })}
                               placeholder="Pipe"
-                              className="w-16 bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-xs text-purple-300 font-bold focus:outline-none"
+                              className="w-16 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-1.5 py-1 text-xs text-purple-700 dark:text-purple-300 font-bold focus:outline-none"
                               title={isEn ? 'Pipe Size' : 'ขนาดท่อ (Pipe Size)'}
                             />
                           </div>
@@ -1379,7 +1379,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                             type="number"
                             value={editForm.stdQtyPerPallet || 80}
                             onChange={(e) => setEditForm({ ...editForm, stdQtyPerPallet: Number(e.target.value) })}
-                            className="w-20 text-right bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-cyan-300 font-bold focus:outline-none"
+                            className="w-20 text-right bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs text-cyan-700 dark:text-cyan-300 font-bold focus:outline-none"
                           />
                         </td>
                         <td className="py-2 px-3 text-center space-x-1">
@@ -1388,7 +1388,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                             disabled={isDuplicatePartNo || !cleanEditingModel}
                             className={`px-2.5 py-1 rounded text-[11px] font-bold transition-all ${
                               isDuplicatePartNo || !cleanEditingModel
-                                ? 'bg-slate-800 text-slate-500 cursor-not-allowed opacity-60'
+                                ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-60'
                                 : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-md active:scale-95'
                             }`}
                             title={isDuplicatePartNo ? (isEn ? 'Cannot save: duplicate Part No.' : 'ไม่สามารถบันทึกได้เนื่องจากรหัส Part No ซ้ำกัน') : (isEn ? 'Save' : 'บันทึก')}
@@ -1397,7 +1397,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                           </button>
                           <button
                             onClick={() => { setEditingId(null); setEditForm(null); }}
-                            className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[11px]"
+                            className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded text-[11px] border border-slate-300 dark:border-transparent"
                           >
                             {isEn ? 'Cancel' : 'ยกเลิก'}
                           </button>
@@ -1407,14 +1407,14 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
 
                     {filteredData.length === 0 && editingId !== 'new' && (
                       <tr>
-                        <td colSpan={6} className="py-12 text-center text-slate-400">
+                        <td colSpan={6} className="py-12 text-center text-slate-500 dark:text-slate-400">
                           <div className="flex flex-col items-center justify-center space-y-2">
-                            <Box className="w-8 h-8 text-slate-600" />
+                            <Box className="w-8 h-8 text-slate-400 dark:text-slate-600" />
                             <span className="text-xs font-medium">{isEn ? 'No Master Parts match your search or filters' : 'ไม่พบรายการ Master Parts No ตามเงื่อนไขการค้นหา/ฟิลเตอร์'}</span>
                             {(search || lineFilter !== 'ALL' || typeFilter !== 'ALL' || toolFilter) && (
                               <button
                                 onClick={() => { setSearch(''); setLineFilter('ALL'); setTypeFilter('ALL'); setToolFilter(''); }}
-                                className="text-xs text-blue-400 hover:text-blue-300 underline font-bold mt-1"
+                                className="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 underline font-bold mt-1"
                               >
                                 {isEn ? 'Clear All Filters' : 'ล้างตัวกรองทั้งหมด'}
                               </button>
@@ -1440,10 +1440,10 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                             key={origKey}
                             className={`transition-colors ${
                               isInvalid
-                                ? 'bg-rose-950/45 ring-1 ring-inset ring-rose-500/60'
+                                ? 'bg-rose-50 dark:bg-rose-950/45 ring-1 ring-inset ring-rose-400 dark:ring-rose-500/60'
                                 : isModified
-                                ? 'bg-sky-950/40 ring-1 ring-inset ring-sky-400/45'
-                                : 'bg-slate-900/35 hover:bg-slate-900/65'
+                                ? 'bg-sky-50 dark:bg-sky-950/40 ring-1 ring-inset ring-sky-400 dark:ring-sky-400/45'
+                                : 'bg-white dark:bg-slate-900/35 hover:bg-slate-50 dark:hover:bg-slate-900/65'
                             }`}
                           >
                             <td className="py-2 px-3 align-top">
@@ -1458,16 +1458,16 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                                   }));
                                 }}
                                 placeholder={isEn ? 'Enter Part No...' : 'ระบุ Part No...'}
-                                className={`w-full bg-slate-950 border rounded-lg px-2 py-1 text-xs uppercase font-bold focus:outline-none transition-all ${
+                                className={`w-full bg-white dark:bg-slate-950 border rounded-lg px-2 py-1 text-xs uppercase font-bold focus:outline-none transition-all ${
                                   isInvalid
-                                    ? 'border-rose-500 text-rose-200 ring-1 ring-rose-500/40'
+                                    ? 'border-rose-500 text-rose-700 dark:text-rose-200 ring-1 ring-rose-500/40'
                                     : isModified
-                                    ? 'border-sky-400/70 text-cyan-200'
-                                    : 'border-slate-700 text-cyan-300 focus:border-blue-500'
+                                    ? 'border-sky-500 dark:border-sky-400/70 text-cyan-800 dark:text-cyan-200'
+                                    : 'border-slate-300 dark:border-slate-700 text-cyan-700 dark:text-cyan-300 focus:border-blue-500'
                                 }`}
                               />
                               {(isEmptyModel || isDupModel) && (
-                                <span className="text-[10px] text-rose-300 font-bold mt-0.5 block font-sans">
+                                <span className="text-[10px] text-rose-600 dark:text-rose-300 font-bold mt-0.5 block font-sans">
                                   {isEmptyModel
                                     ? (isEn ? 'Part No. required' : 'ห้ามเว้นว่าง Part NO')
                                     : (isEn ? 'Duplicate Part No.' : 'รหัส Part NO ซ้ำในระบบ')}
@@ -1498,7 +1498,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                                       className={`px-1.5 py-0.5 text-[10px] font-bold rounded border transition-all cursor-pointer ${
                                         isSelected
                                           ? 'bg-emerald-600 text-white border-emerald-400 font-black shadow-xs'
-                                          : 'bg-slate-950 text-slate-400 border-slate-700 hover:bg-slate-800 hover:text-slate-200'
+                                          : 'bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-200'
                                       }`}
                                     >
                                       {line.id}
@@ -1517,7 +1517,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                                     productType: nextType,
                                   }));
                                 }}
-                                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white focus:outline-none focus:border-blue-500 cursor-pointer"
+                                className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 cursor-pointer"
                               >
                                 <option value="Evaporator">Evaporator</option>
                                 <option value="Condenser">Condenser</option>
@@ -1536,7 +1536,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                                     }));
                                   }}
                                   placeholder="Tool (SK, U12)"
-                                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white focus:outline-none focus:border-amber-500"
+                                  className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-amber-500"
                                 />
                                 <input
                                   type="number"
@@ -1550,7 +1550,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                                     }));
                                   }}
                                   placeholder="Pipe"
-                                  className="w-16 bg-slate-950 border border-slate-700 rounded-lg px-1.5 py-1 text-xs text-purple-300 font-bold focus:outline-none focus:border-purple-500 tabular-nums"
+                                  className="w-16 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-1.5 py-1 text-xs text-purple-700 dark:text-purple-300 font-bold focus:outline-none focus:border-purple-500 tabular-nums"
                                   title="ขนาดท่อ (Pipe Size)"
                                 />
                               </div>
@@ -1567,28 +1567,28 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                                     stdQtyPerPallet: nextQty,
                                   }));
                                 }}
-                                className="w-20 text-right bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs text-cyan-300 font-bold focus:outline-none focus:border-cyan-500 tabular-nums"
+                                className="w-20 text-right bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-xs text-cyan-700 dark:text-cyan-300 font-bold focus:outline-none focus:border-cyan-500 tabular-nums"
                               />
                             </td>
                             <td className="py-2 px-3 text-center align-top font-sans">
                               {isInvalid ? (
-                                <span className="text-[11px] font-extrabold text-rose-300">
+                                <span className="text-[11px] font-extrabold text-rose-600 dark:text-rose-300">
                                   {isEmptyModel ? (isEn ? 'Empty!' : 'ว่าง!') : (isEn ? 'Dup!' : 'ซ้ำ!')}
                                 </span>
                               ) : isModified ? (
                                 <div className="flex items-center justify-center gap-1">
-                                  <span className="text-[11px] font-extrabold text-sky-300">{isEn ? 'Edited' : 'แก้ไขแล้ว'}</span>
+                                  <span className="text-[11px] font-extrabold text-sky-700 dark:text-sky-300">{isEn ? 'Edited' : 'แก้ไขแล้ว'}</span>
                                   <button
                                     type="button"
                                     onClick={() => handleRevertBulkRow(origKey, item)}
-                                    className="p-1 rounded-md text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer"
+                                    className="p-1 rounded-md text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 cursor-pointer"
                                     title={isEn ? 'Revert row changes' : 'คืนค่าเดิมของแถวนี้'}
                                   >
                                     <RotateCcw className="w-3.5 h-3.5" />
                                   </button>
                                 </div>
                               ) : (
-                                <span className="text-[11px] font-medium text-slate-500">{isEn ? 'Unchanged' : 'เดิม'}</span>
+                                <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">{isEn ? 'Unchanged' : 'เดิม'}</span>
                               )}
                             </td>
                           </tr>
@@ -1598,8 +1598,8 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                       const isEditing = editingId === item.modelHE;
                       if (isEditing && editForm) {
                         return (
-                          <tr key={`${item.modelHE}-${item.useLine || ''}-${idx}`} className="bg-blue-950/40 animate-fadeIn">
-                            <td className="py-2 px-3 font-bold text-cyan-300">{item.modelHE}</td>
+                          <tr key={`${item.modelHE}-${item.useLine || ''}-${idx}`} className="bg-blue-50 dark:bg-blue-950/40 animate-fadeIn">
+                            <td className="py-2 px-3 font-bold text-cyan-700 dark:text-cyan-300">{item.modelHE}</td>
                             <td className="py-2 px-3">
                               <div className="flex flex-wrap gap-1 max-w-[220px]">
                                 {useLines.map(line => {
@@ -1622,7 +1622,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                                       className={`px-1.5 py-0.5 text-[10px] font-bold rounded border transition-all ${
                                         isSelected 
                                           ? 'bg-emerald-600 text-white border-emerald-400 font-black shadow-xs' 
-                                          : 'bg-slate-900 text-slate-400 border-slate-700 hover:bg-slate-800'
+                                          : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-800'
                                       }`}
                                     >
                                       {line.id}
@@ -1635,7 +1635,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                               <select
                                 value={editForm.productType || 'Evaporator'}
                                 onChange={(e) => setEditForm({ ...editForm, productType: e.target.value as any })}
-                                className="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-white focus:outline-none"
+                                className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs text-slate-900 dark:text-white focus:outline-none"
                               >
                                 <option value="Evaporator">Evaporator</option>
                                 <option value="Condenser">Condenser</option>
@@ -1648,14 +1648,14 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                                   value={editForm.partName}
                                   onChange={(e) => setEditForm({ ...editForm, partName: e.target.value })}
                                   placeholder="Tool (SK, U12)"
-                                  className="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-white focus:outline-none"
+                                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs text-slate-900 dark:text-white focus:outline-none"
                                 />
                                 <input
                                   type="number"
                                   value={editForm.pipeSize || ''}
                                   onChange={(e) => setEditForm({ ...editForm, pipeSize: e.target.value ? Number(e.target.value) : undefined })}
                                   placeholder="Pipe"
-                                  className="w-16 bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-xs text-purple-300 font-bold focus:outline-none"
+                                  className="w-16 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-1.5 py-1 text-xs text-purple-700 dark:text-purple-300 font-bold focus:outline-none"
                                   title={isEn ? 'Pipe Size' : 'ขนาดท่อ (Pipe Size)'}
                                 />
                               </div>
@@ -1665,7 +1665,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                                 type="number"
                                 value={editForm.stdQtyPerPallet || 80}
                                 onChange={(e) => setEditForm({ ...editForm, stdQtyPerPallet: Number(e.target.value) })}
-                                className="w-20 text-right bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-cyan-300 font-bold focus:outline-none"
+                                className="w-20 text-right bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs text-cyan-700 dark:text-cyan-300 font-bold focus:outline-none"
                               />
                             </td>
                             <td className="py-2 px-3 text-center space-x-1">
@@ -1677,7 +1677,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                               </button>
                               <button
                                 onClick={() => { setEditingId(null); setEditForm(null); }}
-                                className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[11px]"
+                                className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded text-[11px] border border-slate-300 dark:border-transparent"
                               >
                                 {isEn ? 'Cancel' : 'ยกเลิก'}
                               </button>
@@ -1689,16 +1689,16 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                       const linesList = getItemLines(item);
 
                       return (
-                        <tr key={`${item.modelHE}-${item.useLine || ''}-${idx}`} className="hover:bg-slate-800/40 transition-colors group">
+                        <tr key={`${item.modelHE}-${item.useLine || ''}-${idx}`} className="hover:bg-sky-50/60 dark:hover:bg-slate-800/40 transition-colors group">
                           <td className="py-2 px-3">
-                            <span className="font-bold text-cyan-400 group-hover:text-cyan-300">{item.modelHE}</span>
+                            <span className="font-bold text-cyan-700 dark:text-cyan-400 group-hover:text-cyan-900 dark:group-hover:text-cyan-300">{item.modelHE}</span>
                           </td>
                           <td className="py-2 px-3">
                             <div className="flex flex-wrap gap-1 items-center">
                               {linesList.map((lineId, lIdx) => (
                                 <span
                                   key={`${lineId}-${lIdx}`}
-                                  className="px-2 py-0.5 rounded text-[10px] font-black border bg-emerald-950/80 text-emerald-300 border-emerald-500/40 shadow-xs"
+                                  className="px-2 py-0.5 rounded text-[10px] font-black border bg-emerald-50 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/40 shadow-xs"
                                 >
                                   {lineId}
                                 </span>
@@ -1708,30 +1708,30 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                           <td className="py-2 px-3">
                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                               item.productType === 'Condenser' 
-                                ? 'bg-amber-500/10 text-amber-400 border-amber-500/30' 
-                                : 'bg-blue-500/10 text-blue-400 border-blue-500/30'
+                                ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-300 dark:border-amber-500/30' 
+                                : 'bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-300 dark:border-blue-500/30'
                             }`}>
                               {item.productType || 'Evaporator'}
                             </span>
                           </td>
-                          <td className="py-2 px-3 text-slate-300" title={item.partName}>
+                          <td className="py-2 px-3 text-slate-700 dark:text-slate-300" title={item.partName}>
                             <div className="flex items-center space-x-1.5 flex-wrap">
-                              <span className="font-semibold text-slate-200">{item.partName}</span>
+                              <span className="font-semibold text-slate-800 dark:text-slate-200">{item.partName}</span>
                               {item.pipeSize && (
-                                <span className="px-1.5 py-0.5 rounded text-[10px] font-black bg-purple-950/80 text-purple-300 border border-purple-500/40 shadow-2xs">
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-black bg-purple-50 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300 border border-purple-300 dark:border-purple-500/40 shadow-2xs">
                                   Ø{item.pipeSize}
                                 </span>
                               )}
                             </div>
                           </td>
-                          <td className="py-2 px-3 text-right font-black text-cyan-300 text-sm">
-                            {item.stdQtyPerPallet} <span className="text-[10px] text-slate-300 font-bold">{isEn ? 'pcs' : 'ชิ้น'}</span>
+                          <td className="py-2 px-3 text-right font-black text-cyan-700 dark:text-cyan-300 text-sm">
+                            {item.stdQtyPerPallet} <span className="text-[10px] text-slate-600 dark:text-slate-300 font-bold">{isEn ? 'pcs' : 'ชิ้น'}</span>
                           </td>
                           <td className="py-2 px-3 text-center">
                             <div className="flex items-center justify-center space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
                               <button
                                 onClick={() => handleEdit(item)}
-                                className="p-1.5 text-blue-400 hover:text-white hover:bg-blue-600 rounded-lg transition-all"
+                                className="p-1.5 text-blue-600 dark:text-blue-400 hover:text-white hover:bg-blue-600 rounded-lg transition-all"
                                 title={isEn ? 'Edit item' : 'แก้ไขข้อมูล'}
                               >
                                 <Edit2 className="w-3.5 h-3.5" />
@@ -1749,7 +1749,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                                     }
                                   });
                                 }}
-                                className="p-1.5 text-rose-400 hover:text-white hover:bg-rose-600 rounded-lg transition-all"
+                                className="p-1.5 text-rose-600 dark:text-rose-400 hover:text-white hover:bg-rose-600 rounded-lg transition-all"
                                 title={isEn ? 'Delete item' : 'ลบข้อมูล'}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -1770,9 +1770,9 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
         {activeTab === 'LINES' && (
           <div className="animate-fadeIn flex-1 flex flex-col min-h-0 space-y-3">
             {lineSuccessMsg && (
-              <div className="p-3 bg-emerald-950/80 border border-emerald-500/50 text-emerald-200 rounded-xl text-xs font-bold animate-fadeIn flex items-center justify-between shadow-md">
+              <div className="p-3 bg-emerald-50 dark:bg-emerald-950/80 border border-emerald-200 dark:border-emerald-500/50 text-emerald-800 dark:text-emerald-200 rounded-xl text-xs font-bold animate-fadeIn flex items-center justify-between shadow-md">
                 <div className="flex items-center space-x-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span>{lineSuccessMsg}</span>
                 </div>
                 <div className="flex items-center space-x-2">
@@ -1780,7 +1780,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                     <button
                       type="button"
                       onClick={handleUndoDeleteLine}
-                      className="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg text-xs font-bold shadow-xs transition-all active:scale-95 flex items-center space-x-1"
+                      className="px-2.5 py-1 bg-emerald-600 dark:bg-emerald-700 hover:bg-emerald-500 dark:hover:bg-emerald-600 text-white rounded-lg text-xs font-bold shadow-xs transition-all active:scale-95 flex items-center space-x-1"
                       title={isEn ? 'Restore last deleted line' : 'กู้คืนไลน์ที่เพิ่งลบ'}
                     >
                       <RefreshCw className="w-3 h-3" />
@@ -1790,7 +1790,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                   <button 
                     type="button"
                     onClick={() => setLineSuccessMsg(null)} 
-                    className="text-emerald-400 hover:text-white font-bold text-xs p-1"
+                    className="text-emerald-700 dark:text-emerald-400 hover:text-emerald-950 dark:hover:text-white font-bold text-xs p-1"
                   >
                     ✕
                   </button>
@@ -1800,24 +1800,24 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
 
             {/* Add / Edit Line Form Card */}
             {editingLineId !== null && editLineForm && (
-              <form onSubmit={handleSaveLine} className="p-4 bg-slate-950 border-2 border-emerald-500/50 rounded-2xl shadow-xl space-y-3.5 animate-scaleUp">
+              <form onSubmit={handleSaveLine} className="p-4 bg-white dark:bg-slate-950 border-2 border-emerald-500/50 rounded-2xl shadow-xl space-y-3.5 animate-scaleUp">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2.5">
                     <div className="p-2 bg-emerald-600 text-white rounded-xl shadow-xs">
                       {editingLineId === 'new' ? <Plus className="w-4 h-4" /> : <Edit2 className="w-4 h-4" />}
                     </div>
                     <div>
-                      <h3 className="text-sm font-black text-white flex items-center space-x-2">
+                      <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center space-x-2">
                         <span>
                           {editingLineId === 'new'
                             ? (isEn ? '➕ Add New Production Line' : '➕ เพิ่มไลน์ผลิตใหม่ (Add New Line)')
                             : (isEn ? `✏️ Edit Production Line [${editingLineId}]` : `✏️ แก้ไขข้อมูลไลน์ผลิต [${editingLineId}]`)}
                         </span>
-                        <span className="px-2 py-0.5 rounded bg-emerald-900/60 text-emerald-300 font-mono text-[10px] font-bold border border-emerald-500/40">
+                        <span className="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 font-mono text-[10px] font-bold border border-emerald-300 dark:border-emerald-500/40">
                           {editingLineId === 'new' ? 'NEW RECORD' : 'EDIT MODE'}
                         </span>
                       </h3>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
                         {editingLineId === 'new' 
                           ? (isEn ? 'Specify Line ID, display name, and details for picking and QR labeling' : 'ระบุรหัสไลน์ ชื่อเรียกสายการผลิต และรายละเอียดเพื่อใช้ในการเบิก-จ่ายและพิมพ์ฉลาก QR')
                           : (isEn ? 'Update Line ID, name, and description (linked pallets update automatically)' : 'สามารถแก้ไขรหัสไลน์ ชื่อเรียก และคำอธิบายสายการผลิต (ระบบจะอัปเดตข้อมูลพาเลทที่เกี่ยวข้องอัตโนมัติ)')}
@@ -1827,7 +1827,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                   <button
                     type="button"
                     onClick={handleCancelLine}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                    className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                     title={isEn ? 'Cancel' : 'ยกเลิก'}
                   >
                     ✕
@@ -1836,12 +1836,12 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-1">
                   <div className="sm:col-span-3">
-                    <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                      {isEn ? 'Line ID' : 'รหัสไลน์ผลิต (Line ID)'} <span className="text-rose-400">*</span>:
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      {isEn ? 'Line ID' : 'รหัสไลน์ผลิต (Line ID)'} <span className="text-rose-600 dark:text-rose-400">*</span>:
                     </label>
                     <input
                       type="text"
-                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono font-black uppercase text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs"
+                      className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-mono font-black uppercase text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs"
                       placeholder="e.g. HE1, HE6, REPAIR"
                       value={editLineForm.id}
                       onChange={e => setEditLineForm({ ...editLineForm, id: e.target.value.toUpperCase() })}
@@ -1851,12 +1851,12 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                   </div>
 
                   <div className="sm:col-span-4">
-                    <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                      {isEn ? 'Line Name' : 'ชื่อไลน์ผลิต (Line Name)'} <span className="text-rose-400">*</span>:
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      {isEn ? 'Line Name' : 'ชื่อไลน์ผลิต (Line Name)'} <span className="text-rose-600 dark:text-rose-400">*</span>:
                     </label>
                     <input
                       type="text"
-                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs"
+                      className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs"
                       placeholder="e.g. Line HE6 (Export Zone)"
                       value={editLineForm.name}
                       onChange={e => setEditLineForm({ ...editLineForm, name: e.target.value })}
@@ -1866,12 +1866,12 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                   </div>
 
                   <div className="sm:col-span-5">
-                    <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
                       {isEn ? 'Description:' : 'คำอธิบาย / สายงาน (Description):'}
                     </label>
                     <input
                       type="text"
-                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs"
+                      className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs"
                       placeholder={isEn ? 'e.g. Heat exchanger line HE6 (Plant A2/A4)' : 'e.g. สายการผลิตเครื่องทำความร้อน HE6 (โรง A2/A4)'}
                       value={editLineForm.description || ''}
                       onChange={e => setEditLineForm({ ...editLineForm, description: e.target.value })}
@@ -1880,11 +1880,11 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end space-x-2 pt-2 border-t border-slate-800">
+                <div className="flex items-center justify-end space-x-2 pt-2 border-t border-slate-200 dark:border-slate-800">
                   <button
                     type="button"
                     onClick={handleCancelLine}
-                    className="px-3.5 py-1.5 rounded-lg border border-slate-700 text-xs font-bold text-slate-400 hover:text-white hover:bg-slate-850 transition-colors"
+                    className="px-3.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-850 transition-colors"
                   >
                     {isEn ? 'Cancel' : 'ยกเลิก (Cancel)'}
                   </button>
@@ -1904,9 +1904,9 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
             )}
 
             {/* Table */}
-            <div className="overflow-auto flex-1 min-h-0 rounded-xl border border-slate-800 bg-slate-950 shadow-md">
-              <table className="w-full text-left text-xs text-slate-200">
-                <thead className="bg-slate-900/90 text-slate-300 font-bold uppercase text-[11px] border-b border-slate-800">
+            <div className="overflow-auto flex-1 min-h-0 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 shadow-md">
+              <table className="w-full text-left text-xs text-slate-700 dark:text-slate-200">
+                <thead className="bg-slate-50 dark:bg-slate-900/90 text-slate-700 dark:text-slate-300 font-bold uppercase text-[11px] border-b border-slate-200 dark:border-slate-800">
                   <tr>
                     <th className="px-3.5 py-3">#</th>
                     <th className="px-3.5 py-3">{isEn ? 'Line ID' : 'รหัสไลน์ (Line ID)'}</th>
@@ -1916,7 +1916,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                     <th className="px-3.5 py-3 text-right">{isEn ? 'Actions' : 'จัดการรายการ'}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/80">
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800/80">
                   {filteredLines.map((line, idx) => {
                     const allocatedItemsCount = items.filter(it => it.useLine === line.id).length;
                     const isEditingThis = editingLineId === line.id;
@@ -1924,23 +1924,23 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                       <tr 
                         key={line.id} 
                         className={`transition-colors ${
-                          isEditingThis ? 'bg-emerald-950/40 ring-1 ring-emerald-500/40' : 'hover:bg-slate-900/60'
+                          isEditingThis ? 'bg-emerald-50 dark:bg-emerald-950/40 ring-1 ring-emerald-500/40' : 'hover:bg-slate-50 dark:hover:bg-slate-900/60'
                         }`}
                       >
                         <td className="px-3.5 py-2.5 text-slate-500 font-mono">{idx + 1}</td>
                         <td className="px-3.5 py-2.5">
-                          <span className="px-2.5 py-1 rounded-md bg-emerald-950/60 text-emerald-300 font-mono font-black text-xs border border-emerald-500/30 inline-flex items-center space-x-1 shadow-2xs">
-                            <Factory className="w-3 h-3 text-emerald-400" />
+                          <span className="px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-mono font-black text-xs border border-emerald-300 dark:border-emerald-500/30 inline-flex items-center space-x-1 shadow-2xs">
+                            <Factory className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                             <span>{line.id}</span>
                           </span>
                         </td>
-                        <td className="px-3.5 py-2.5 font-bold text-white">{line.name}</td>
-                        <td className="px-3.5 py-2.5 text-slate-400">{line.description || '-'}</td>
+                        <td className="px-3.5 py-2.5 font-bold text-slate-900 dark:text-white">{line.name}</td>
+                        <td className="px-3.5 py-2.5 text-slate-600 dark:text-slate-400">{line.description || '-'}</td>
                         <td className="px-3.5 py-2.5 text-center">
                           <span className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-mono font-bold ${
                             allocatedItemsCount > 0 
-                              ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30' 
-                              : 'bg-slate-800 text-slate-400'
+                              ? 'bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-300 dark:border-blue-500/30' 
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                           }`}>
                             {allocatedItemsCount} {isEn ? 'Pallets' : 'พาเลท'}
                           </span>
@@ -1949,7 +1949,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                           <div className="inline-flex items-center space-x-1.5">
                             <button
                               onClick={() => handleEditLine(line)}
-                              className="px-2.5 py-1.5 rounded-lg text-emerald-300 hover:text-white bg-emerald-950/60 hover:bg-emerald-600 border border-emerald-500/30 transition-all font-bold text-[11px] flex items-center space-x-1 shadow-2xs"
+                              className="px-2.5 py-1.5 rounded-lg text-emerald-700 dark:text-emerald-300 hover:text-white bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-600 border border-emerald-300 dark:border-emerald-500/30 transition-all font-bold text-[11px] flex items-center space-x-1 shadow-2xs"
                               title={isEn ? 'Edit production line' : 'แก้ไขข้อมูลไลน์ผลิตนี้'}
                             >
                               <Edit2 className="w-3 h-3" />
@@ -1957,7 +1957,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                             </button>
                             <button 
                               onClick={() => handleDeleteLine(line.id)} 
-                              className="p-1.5 rounded-lg text-rose-400 hover:text-rose-200 hover:bg-rose-950/60 border border-transparent hover:border-rose-800/50 transition-all" 
+                              className="p-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-200 hover:bg-rose-50 dark:hover:bg-rose-950/60 border border-transparent hover:border-rose-300 dark:hover:border-rose-800/50 transition-all" 
                               title={isEn ? 'Delete line' : 'ลบไลน์นี้'}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1984,9 +1984,9 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
         {activeTab === 'TARGET_LINES' && (
           <div className="animate-fadeIn flex-1 flex flex-col min-h-0 space-y-3">
             {targetLineSuccessMsg && (
-              <div className="p-3 bg-orange-950/80 border border-orange-500/50 text-amber-200 rounded-xl text-xs font-bold animate-fadeIn flex items-center justify-between shadow-md">
+              <div className="p-3 bg-orange-50 dark:bg-orange-950/80 border border-orange-300 dark:border-orange-500/50 text-amber-800 dark:text-amber-200 rounded-xl text-xs font-bold animate-fadeIn flex items-center justify-between shadow-md">
                 <div className="flex items-center space-x-2">
-                  <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
                   <span>{targetLineSuccessMsg}</span>
                 </div>
                 <div className="flex items-center space-x-2">
@@ -1994,7 +1994,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                     <button
                       type="button"
                       onClick={handleUndoDeleteTargetLine}
-                      className="px-2.5 py-1 bg-orange-700 hover:bg-orange-600 text-white rounded-lg text-xs font-bold shadow-xs transition-all active:scale-95 flex items-center space-x-1"
+                      className="px-2.5 py-1 bg-orange-600 dark:bg-orange-700 hover:bg-orange-500 dark:hover:bg-orange-600 text-white rounded-lg text-xs font-bold shadow-xs transition-all active:scale-95 flex items-center space-x-1"
                       title={isEn ? 'Restore last deleted target line' : 'กู้คืนไลน์ที่เพิ่งลบ'}
                     >
                       <RefreshCw className="w-3 h-3" />
@@ -2004,7 +2004,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                   <button 
                     type="button"
                     onClick={() => setTargetLineSuccessMsg(null)} 
-                    className="text-amber-400 hover:text-white font-bold text-xs p-1"
+                    className="text-amber-700 dark:text-amber-400 hover:text-amber-950 dark:hover:text-white font-bold text-xs p-1"
                   >
                     ✕
                   </button>
@@ -2014,24 +2014,24 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
 
             {/* Add / Edit Target Line Form Card */}
             {editingTargetLineId !== null && editTargetLineForm && (
-              <form onSubmit={handleSaveTargetLine} className="p-4 bg-slate-950 border-2 border-orange-500/60 rounded-2xl shadow-xl space-y-3.5 animate-scaleUp">
+              <form onSubmit={handleSaveTargetLine} className="p-4 bg-white dark:bg-slate-950 border-2 border-orange-500/60 rounded-2xl shadow-xl space-y-3.5 animate-scaleUp">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2.5">
                     <div className="p-2 bg-orange-600 text-white rounded-xl shadow-xs">
                       {editingTargetLineId === 'new' ? <Plus className="w-4 h-4" /> : <Edit2 className="w-4 h-4" />}
                     </div>
                     <div>
-                      <h3 className="text-sm font-black text-white flex items-center space-x-2">
+                      <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center space-x-2">
                         <span>
                           {editingTargetLineId === 'new'
                             ? (isEn ? '🎯 Add New Target Line' : '🎯 เพิ่มไลน์ที่นำไปใช้ใหม่ (Add Target Line)')
                             : (isEn ? `✏️ Edit Target Line [${editingTargetLineId}]` : `✏️ แก้ไขข้อมูลไลน์ที่นำไปใช้ [${editingTargetLineId}]`)}
                         </span>
-                        <span className="px-2 py-0.5 rounded bg-orange-950/80 text-amber-300 font-mono text-[10px] font-bold border border-orange-500/40">
+                        <span className="px-2 py-0.5 rounded bg-orange-50 dark:bg-orange-950/80 text-orange-700 dark:text-amber-300 font-mono text-[10px] font-bold border border-orange-300 dark:border-orange-500/40">
                           {editingTargetLineId === 'new' ? 'NEW TARGET RECORD' : 'EDIT TARGET LINE'}
                         </span>
                       </h3>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
                         {editingTargetLineId === 'new' 
                           ? (isEn ? 'Specify target Line ID (e.g. A2, A4, A6, A7, A8, A9, SUB_LINE) for outbound destinations' : 'ระบุรหัสไลน์ที่นำไปใช้ (เช่น A2, A4, A6, A7, A8, A9, SUB_LINE) เพื่ออ้างอิงสายการผลิตเป้าหมาย')
                           : (isEn ? 'Update target Line ID, name, and description' : 'สามารถแก้ไขรหัสไลน์ที่นำไปใช้ ชื่อเรียก และรายละเอียดสายงาน')}
@@ -2041,7 +2041,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                   <button
                     type="button"
                     onClick={handleCancelTargetLine}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                    className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                     title={isEn ? 'Cancel' : 'ยกเลิก'}
                   >
                     ✕
@@ -2050,12 +2050,12 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-1">
                   <div className="sm:col-span-3">
-                    <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                      {isEn ? 'Target Line ID' : 'รหัสไลน์ที่นำไปใช้ (LINE ID)'} <span className="text-rose-400">*</span>:
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      {isEn ? 'Target Line ID' : 'รหัสไลน์ที่นำไปใช้ (LINE ID)'} <span className="text-rose-600 dark:text-rose-400">*</span>:
                     </label>
                     <input
                       type="text"
-                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono font-black uppercase text-amber-300 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-2xs"
+                      className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-mono font-black uppercase text-amber-700 dark:text-amber-300 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-2xs"
                       placeholder="e.g. A2, A4, A6, A8, SUB_LINE"
                       value={editTargetLineForm.id}
                       onChange={e => setEditTargetLineForm({ ...editTargetLineForm, id: e.target.value.toUpperCase() })}
@@ -2065,12 +2065,12 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                   </div>
 
                   <div className="sm:col-span-4">
-                    <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                      {isEn ? 'Target Line Name' : 'ชื่อไลน์ที่นำไปใช้ (LINE NAME)'} <span className="text-rose-400">*</span>:
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      {isEn ? 'Target Line Name' : 'ชื่อไลน์ที่นำไปใช้ (LINE NAME)'} <span className="text-rose-600 dark:text-rose-400">*</span>:
                     </label>
                     <input
                       type="text"
-                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-white focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-2xs"
+                      className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-2xs"
                       placeholder="e.g. Line A2 (Main Assembly)"
                       value={editTargetLineForm.name}
                       onChange={e => setEditTargetLineForm({ ...editTargetLineForm, name: e.target.value })}
@@ -2080,12 +2080,12 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                   </div>
 
                   <div className="sm:col-span-5">
-                    <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
                       {isEn ? 'Description:' : 'คำอธิบาย / รายละเอียด (Description):'}
                     </label>
                     <input
                       type="text"
-                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-2xs"
+                      className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-2xs"
                       placeholder={isEn ? 'e.g. Main assembly line A2' : 'e.g. สายการประกอบหลัก A2 โรงงานเตรียมชิ้นส่วน'}
                       value={editTargetLineForm.description || ''}
                       onChange={e => setEditTargetLineForm({ ...editTargetLineForm, description: e.target.value })}
@@ -2094,11 +2094,11 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end space-x-2 pt-2 border-t border-slate-800">
+                <div className="flex items-center justify-end space-x-2 pt-2 border-t border-slate-200 dark:border-slate-800">
                   <button
                     type="button"
                     onClick={handleCancelTargetLine}
-                    className="px-3.5 py-1.5 rounded-lg border border-slate-700 text-xs font-bold text-slate-400 hover:text-white hover:bg-slate-850 transition-colors"
+                    className="px-3.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-850 transition-colors"
                   >
                     {isEn ? 'Cancel' : 'ยกเลิก (Cancel)'}
                   </button>
@@ -2118,9 +2118,9 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
             )}
 
             {/* Table matching Screenshot image_9155bb7d.png but in Red-Orange Theme */}
-            <div className="overflow-auto flex-1 min-h-0 rounded-xl border border-slate-800 bg-slate-950 shadow-md">
-              <table className="w-full text-left text-xs text-slate-200">
-                <thead className="bg-slate-900/90 text-slate-300 font-bold uppercase text-[11px] border-b border-slate-800">
+            <div className="overflow-auto flex-1 min-h-0 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 shadow-md">
+              <table className="w-full text-left text-xs text-slate-700 dark:text-slate-200">
+                <thead className="bg-slate-50 dark:bg-slate-900/90 text-slate-700 dark:text-slate-300 font-bold uppercase text-[11px] border-b border-slate-200 dark:border-slate-800">
                   <tr>
                     <th className="px-3.5 py-3">#</th>
                     <th className="px-3.5 py-3">{isEn ? 'Target Line ID' : 'รหัสไลน์ที่นำไปใช้ (LINE ID)'}</th>
@@ -2130,7 +2130,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                     <th className="px-3.5 py-3 text-right">{isEn ? 'Actions' : 'จัดการรายการ'}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/80">
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800/80">
                   {filteredTargetLines.map((line, idx) => {
                     const allocatedItemsCount = items.filter(it => it.useLine === line.id).length;
                     const isEditingThis = editingTargetLineId === line.id;
@@ -2138,23 +2138,23 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                       <tr 
                         key={line.id} 
                         className={`transition-colors ${
-                          isEditingThis ? 'bg-orange-950/40 ring-1 ring-orange-500/40' : 'hover:bg-slate-900/60'
+                          isEditingThis ? 'bg-orange-50 dark:bg-orange-950/40 ring-1 ring-orange-500/40' : 'hover:bg-slate-50 dark:hover:bg-slate-900/60'
                         }`}
                       >
                         <td className="px-3.5 py-2.5 text-slate-500 font-mono">{idx + 1}</td>
                         <td className="px-3.5 py-2.5">
-                          <span className="px-2.5 py-1 rounded-md bg-orange-950/80 text-amber-300 font-mono font-black text-xs border border-orange-500/40 inline-flex items-center space-x-1 shadow-2xs">
-                            <Target className="w-3 h-3 text-amber-400" />
+                          <span className="px-2.5 py-1 rounded-md bg-orange-50 dark:bg-orange-950/80 text-orange-700 dark:text-amber-300 font-mono font-black text-xs border border-orange-300 dark:border-orange-500/40 inline-flex items-center space-x-1 shadow-2xs">
+                            <Target className="w-3 h-3 text-orange-600 dark:text-amber-400" />
                             <span>{line.id}</span>
                           </span>
                         </td>
-                        <td className="px-3.5 py-2.5 font-bold text-white">{line.name}</td>
-                        <td className="px-3.5 py-2.5 text-slate-400">{line.description || '-'}</td>
+                        <td className="px-3.5 py-2.5 font-bold text-slate-900 dark:text-white">{line.name}</td>
+                        <td className="px-3.5 py-2.5 text-slate-600 dark:text-slate-400">{line.description || '-'}</td>
                         <td className="px-3.5 py-2.5 text-center">
                           <span className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-mono font-bold ${
                             allocatedItemsCount > 0 
-                              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' 
-                              : 'bg-slate-800 text-slate-400'
+                              ? 'bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40' 
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                           }`}>
                             {allocatedItemsCount} {isEn ? 'Pallets' : 'พาเลท'}
                           </span>
@@ -2163,7 +2163,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                           <div className="inline-flex items-center space-x-1.5">
                             <button
                               onClick={() => handleEditTargetLine(line)}
-                              className="px-2.5 py-1.5 rounded-lg text-amber-300 hover:text-white bg-orange-950/70 hover:bg-orange-600 border border-orange-500/40 transition-all font-bold text-[11px] flex items-center space-x-1 shadow-2xs"
+                              className="px-2.5 py-1.5 rounded-lg text-orange-700 dark:text-amber-300 hover:text-white bg-orange-50 dark:bg-orange-950/70 hover:bg-orange-600 border border-orange-300 dark:border-orange-500/40 transition-all font-bold text-[11px] flex items-center space-x-1 shadow-2xs"
                               title={isEn ? 'Edit target line' : 'แก้ไขข้อมูลไลน์ที่นำไปใช้'}
                             >
                               <Edit2 className="w-3 h-3" />
@@ -2171,7 +2171,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                             </button>
                             <button 
                               onClick={() => handleDeleteTargetLine(line.id)} 
-                              className="p-1.5 rounded-lg text-rose-400 hover:text-rose-200 hover:bg-rose-950/60 border border-transparent hover:border-rose-800/50 transition-all" 
+                              className="p-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-200 hover:bg-rose-50 dark:hover:bg-rose-950/60 border border-transparent hover:border-rose-300 dark:hover:border-rose-800/50 transition-all" 
                               title={isEn ? 'Delete line' : 'ลบไลน์นี้'}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -2215,34 +2215,34 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
 
       {/* In-app Custom Delete Confirmation Modal */}
       {confirmDeleteModal && confirmDeleteModal.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs animate-fadeIn">
-          <div className="bg-slate-900 border-2 border-rose-500/50 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 text-white animate-scaleUp">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-black/80 backdrop-blur-xs animate-fadeIn">
+          <div className="bg-white dark:bg-slate-900 border-2 border-rose-300 dark:border-rose-500/50 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 text-slate-900 dark:text-white animate-scaleUp">
             <div className="flex items-center space-x-3">
-              <div className="p-3 bg-rose-500/20 text-rose-400 rounded-xl border border-rose-500/30">
+              <div className="p-3 bg-rose-50 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 rounded-xl border border-rose-200 dark:border-rose-500/30">
                 <Trash2 className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="text-base font-black text-white">{confirmDeleteModal.title}</h3>
-                <p className="text-xs text-rose-300 font-mono font-bold mt-0.5">{confirmDeleteModal.itemName}</p>
+                <h3 className="text-base font-black text-slate-900 dark:text-white">{confirmDeleteModal.title}</h3>
+                <p className="text-xs text-rose-600 dark:text-rose-300 font-mono font-bold mt-0.5">{confirmDeleteModal.itemName}</p>
               </div>
             </div>
 
             {confirmDeleteModal.warningText && (
-              <div className="p-3 bg-amber-950/40 border border-amber-500/40 rounded-xl text-xs text-amber-200 flex items-start space-x-2">
-                <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+              <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-500/40 rounded-xl text-xs text-amber-800 dark:text-amber-200 flex items-start space-x-2">
+                <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                 <span>{confirmDeleteModal.warningText}</span>
               </div>
             )}
 
-            <p className="text-xs text-slate-300">
+            <p className="text-xs text-slate-600 dark:text-slate-300">
               {isEn ? 'Are you sure you want to permanently delete this item?' : 'คุณแน่ใจหรือไม่ว่าต้องการลบรายการนี้ออกจากระบบอย่างถาวร?'}
             </p>
 
-            <div className="flex items-center justify-end space-x-2.5 pt-2 border-t border-slate-800">
+            <div className="flex items-center justify-end space-x-2.5 pt-2 border-t border-slate-200 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setConfirmDeleteModal(null)}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 transition-colors"
+                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors border border-slate-200 dark:border-transparent"
               >
                 {isEn ? 'Cancel' : 'ยกเลิก (Cancel)'}
               </button>

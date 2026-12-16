@@ -6,6 +6,7 @@ import { A5CanopyTents3DView } from './zone-3d/A5CanopyTents3DView';
 import { ZoneKpiFormalDashboard } from './ZoneKpiFormalDashboard';
 import { useTranslation } from '../i18n/i18nContext';
 import { LanguageToggle } from './common/LanguageToggle';
+import { ThemeToggle } from './common/ThemeToggle';
 import { parseA5TentLocator } from '../utils/a5TentLocatorParser';
 import { matchesInventorySearch, summarizeSearchMatches } from '../utils/searchHighlight';
 import { SearchMatchCountBadge, SlotSearchPinBadge } from './common/SearchHighlightBadge';
@@ -54,6 +55,7 @@ interface A5TentFloorStagingMapProps {
     item?: InventoryItem | null
   ) => void;
   onRelocateItem?: (item: InventoryItem) => void;
+  onEditItem?: (item: InventoryItem) => void;
   onNavigateToCampus?: () => void;
   initialTentNumber?: number; // 1, 2, 3, or 4
 }
@@ -112,6 +114,7 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
   onSelectSlot,
   onOpenScanner,
   onRelocateItem,
+  onEditItem,
   onNavigateToCampus,
   initialTentNumber
 }) => {
@@ -312,28 +315,28 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
       {/* ========================================================================= */}
       {/* UNIFIED ENTERPRISE TOOLBAR: STANDARD ORDER ACROSS ALL ZONES                */}
       {/* ========================================================================= */}
-      <header className="h-11 sm:h-12 border-b border-slate-800 bg-slate-900/95 px-3 sm:px-4 flex items-center justify-between gap-3 shrink-0 backdrop-blur-md z-30 text-slate-100">
+      <header className="h-11 sm:h-12 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 px-3 sm:px-4 flex items-center justify-between gap-3 shrink-0 backdrop-blur-md z-30 text-slate-900 dark:text-slate-100">
         
         {/* ด้านซ้าย: ปุ่มย้อนกลับผังรวมและชื่อโซน */}
         <div className="flex items-center gap-2 min-w-0">
           {onNavigateToCampus ? (
             <button
               onClick={onNavigateToCampus}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-bold border border-slate-700/80 transition-all shadow-sm shrink-0 active:scale-95"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 dark:bg-slate-800/90 dark:hover:bg-slate-700 dark:text-slate-300 dark:hover:text-white rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700/80 transition-all shadow-sm shrink-0 active:scale-95"
               title={isEn ? 'Back to Master Blueprint' : 'กลับสู่ผังรวมแคมปัส'}
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-emerald-400" />
+              <ArrowLeft className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               <span className="hidden sm:inline">{isEn ? 'Zone A5 Tents (DA5T)' : 'โซน A5 เต็นท์ผ้าใบ (DA5T)'}</span>
               <span className="sm:hidden">{isEn ? 'A5 Tents' : 'A5 เต็นท์'}</span>
-              <span className="px-1.5 py-0.2 rounded-full bg-emerald-600/30 text-emerald-300 font-mono text-[10px] border border-emerald-500/30">
+              <span className="px-1.5 py-0.2 rounded-full bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-600/30 dark:text-emerald-300 font-mono text-[10px] border dark:border-emerald-500/30">
                 784P
               </span>
             </button>
           ) : (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800/90 text-slate-200 rounded-xl text-xs font-bold border border-slate-700/80 shadow-sm shrink-0">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 text-slate-800 dark:bg-slate-800/90 dark:text-slate-200 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700/80 shadow-sm shrink-0">
               <span className="hidden sm:inline">{isEn ? 'Zone A5 Tents (DA5T)' : 'โซน A5 เต็นท์ผ้าใบ (DA5T)'}</span>
               <span className="sm:hidden">{isEn ? 'A5 Tents' : 'A5 เต็นท์'}</span>
-              <span className="px-1.5 py-0.2 rounded-full bg-emerald-600/30 text-emerald-300 font-mono text-[10px] border border-emerald-500/30">
+              <span className="px-1.5 py-0.2 rounded-full bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-600/30 dark:text-emerald-300 font-mono text-[10px] border dark:border-emerald-500/30">
                 784P
               </span>
             </div>
@@ -343,23 +346,23 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
         {/* ตรงกลาง: View Switcher + Tent Selector */}
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
           {/* 1. View Switcher */}
-          <div className="inline-flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800 text-xs font-bold shrink-0">
+          <div className="inline-flex items-center bg-slate-100 dark:bg-slate-950 p-0.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold shrink-0">
             <button
               onClick={() => setViewMode('3D_CANOPY_TENTS')}
               className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all whitespace-nowrap ${
                 viewMode === '3D_CANOPY_TENTS'
                   ? 'bg-emerald-600 text-white shadow-md ring-1 ring-emerald-400/50'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-900'
               }`}
               title={isEn ? 'Show 3D Canopy Tents (784P)' : 'แสดงโมเดล 3D เต็นท์ผ้าใบ (784P)'}
             >
-              <Box className="w-3.5 h-3.5 text-emerald-200" />
+              <Box className={`w-3.5 h-3.5 ${viewMode === '3D_CANOPY_TENTS' ? 'text-emerald-100' : 'text-emerald-600 dark:text-emerald-200'}`} />
               <span>{isEn ? '3D View' : '3D ผัง 3 มิติ'}</span>
             </button>
           </div>
 
           {/* 2. Sub-Zone Selector: Tent 1 - 4 */}
-          <div className="inline-flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800 text-xs font-bold shrink-0">
+          <div className="inline-flex items-center bg-slate-100 dark:bg-slate-950 p-0.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold shrink-0">
             {TENTS.map((tent) => {
               const hitCount = tentMatchCounts[tent.number] || 0;
               const isActiveTent = viewMode === 'TENT_DETAIL' && selectedTent === tent.number;
@@ -374,10 +377,10 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                     hitCount > 0
                       ? isActiveTent
                         ? 'bg-emerald-600 text-white font-black ring-2 ring-emerald-300 shadow-xs'
-                        : 'bg-emerald-950/80 text-emerald-200 border border-emerald-500/60'
+                        : 'bg-emerald-50 text-emerald-800 border border-emerald-400 dark:bg-emerald-950/80 dark:text-emerald-200 dark:border-emerald-500/60'
                       : isActiveTent
                       ? 'bg-emerald-600 text-white font-black shadow-xs'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
                   }`}
                 >
                   <span>Tent {tent.number}</span>
@@ -401,18 +404,19 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
               placeholder={isEn ? 'Search Model, Locator...' : 'ค้นหา Model, Locator...'}
               value={localSearch}
               onChange={(e) => handleSearchChange(e.target.value)}
-              className="w-full h-8 bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-7 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/50 transition-colors shadow-inner"
+              className="w-full h-8 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl pl-8 pr-7 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/50 transition-colors shadow-inner"
             />
             {localSearch && (
               <button
                 onClick={() => handleSearchChange('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white"
                 title={isEn ? 'Clear search' : 'ล้างคำค้นหา'}
               >
                 ×
               </button>
             )}
           </div>
+          <ThemeToggle variant="compact" size="xs" />
           <LanguageToggle size="xs" />
         </div>
       </header>
@@ -420,7 +424,7 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
       {/* MAIN CONTAINER: Layout on Top (flex-1) + Ultra-compact KPI Cards at Bottom (shrink-0) */}
       <div className="flex-1 min-h-0 flex flex-col gap-1.5 overflow-hidden">
         {/* TOP: 3D Twin or 2D Site / Tent Detail Plan */}
-        <div className="flex-1 min-h-0 overflow-hidden bg-slate-950 rounded-xl border border-slate-800">
+        <div className="flex-1 min-h-0 overflow-hidden bg-white dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800">
           {/* VIEW 1: 3D CANOPY TENTS FULL VIEWPORT */}
           {viewMode === '3D_CANOPY_TENTS' && (
             <A5CanopyTents3DView
@@ -440,17 +444,17 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
       {/* VIEW 1: OVERVIEW OF ALL 4 TENTS (SITE LAYOUT MATCHING IMAGE 1)             */}
       {/* ========================================================================= */}
       {viewMode === 'OVERVIEW_4_TENTS' && (
-        <div className="w-full h-full min-h-0 overflow-y-auto p-3 sm:p-4">
+        <div className="w-full h-full min-h-0 overflow-y-auto p-3 sm:p-4 bg-slate-50 dark:bg-transparent">
           {/* 4 Tents Grid Layout matching Image 1: Tent 2 (top-left), Tent 4 (top-right), Tent 1 (bottom-left), Tent 3 (bottom-right) */}
-          <div className="relative p-6 bg-slate-900 rounded-xl border border-slate-800 max-w-5xl mx-auto shadow-xl">
+          <div className="relative p-6 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 max-w-5xl mx-auto shadow-sm dark:shadow-xl">
             {/* Forklift Way / Central Cross Aisle */}
-            <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-8 bg-slate-800/80 flex items-center justify-center pointer-events-none border-y border-dashed border-slate-700">
-              <span className="text-[10px] font-black tracking-widest text-slate-400 uppercase">
+            <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-8 bg-slate-100/90 dark:bg-slate-800/80 flex items-center justify-center pointer-events-none border-y border-dashed border-slate-300 dark:border-slate-700">
+              <span className="text-[10px] font-black tracking-widest text-slate-500 dark:text-slate-400 uppercase">
                 {isEn ? '◂ FORKLIFT MAIN AISLE ▸' : '◂ ทางวิ่งโฟล์คลิฟต์หลัก / FORKLIFT MAIN AISLE ▸'}
               </span>
             </div>
-            <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-8 bg-slate-800/80 flex items-center justify-center pointer-events-none border-x border-dashed border-slate-700">
-              <span className="text-[10px] font-black tracking-widest text-slate-400 uppercase rotate-90 whitespace-nowrap">
+            <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-8 bg-slate-100/90 dark:bg-slate-800/80 flex items-center justify-center pointer-events-none border-x border-dashed border-slate-300 dark:border-slate-700">
+              <span className="text-[10px] font-black tracking-widest text-slate-500 dark:text-slate-400 uppercase rotate-90 whitespace-nowrap">
                 CROSS AISLE
               </span>
             </div>
@@ -462,17 +466,17 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                   setSelectedTent(2);
                   setViewMode('TENT_DETAIL');
                 }}
-                className="bg-amber-50/10 hover:bg-amber-50/20 border-4 border-red-600 rounded-md p-4 transition-all cursor-pointer group shadow-lg hover:border-red-400 text-left relative overflow-hidden"
+                className="bg-amber-50/70 dark:bg-amber-50/10 hover:bg-amber-100/60 dark:hover:bg-amber-50/20 border-4 border-red-600 rounded-md p-4 transition-all cursor-pointer group shadow-md dark:shadow-lg hover:border-red-500 dark:hover:border-red-400 text-left relative overflow-hidden"
               >
                 {/* 8 Structural Pillars on Top & 8 on Bottom (matching Blueprint Image 2) */}
                 {[0, 14.3, 28.6, 42.9, 57.1, 71.4, 85.7, 100].map((pct, idx) => (
                   <React.Fragment key={`t2-pillar-${idx}`}>
                     <div 
-                      className="absolute top-0 w-3 h-3 bg-slate-800 border border-slate-400 -translate-x-1/2 z-20 shadow-xs" 
+                      className="absolute top-0 w-3 h-3 bg-slate-700 dark:bg-slate-800 border border-slate-400 -translate-x-1/2 z-20 shadow-xs" 
                       style={{ left: `${pct}%` }} 
                     />
                     <div 
-                      className="absolute bottom-0 w-3 h-3 bg-slate-800 border border-slate-400 -translate-x-1/2 z-20 shadow-xs" 
+                      className="absolute bottom-0 w-3 h-3 bg-slate-700 dark:bg-slate-800 border border-slate-400 -translate-x-1/2 z-20 shadow-xs" 
                       style={{ left: `${pct}%` }} 
                     />
                   </React.Fragment>
@@ -482,15 +486,15 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                   <div className="px-4 py-1.5 bg-purple-200 text-purple-900 border-2 border-purple-400 rounded font-black text-sm shadow-sm group-hover:scale-105 transition-transform">
                     A5 Tent No. 2
                   </div>
-                  <div className="px-3 py-1 bg-slate-900 text-blue-400 border border-blue-500 font-mono text-xs font-black rounded shadow">
+                  <div className="px-3 py-1 bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 border border-blue-500 font-mono text-xs font-black rounded shadow">
                     DA5T-2.01
                   </div>
                 </div>
 
                 {/* 7 Columns Miniature Representation */}
-                <div className="relative grid grid-cols-7 gap-1.5 bg-amber-200/30 p-2 rounded border border-amber-300/40 z-10">
+                <div className="relative grid grid-cols-7 gap-1.5 bg-amber-200/40 dark:bg-amber-200/30 p-2 rounded border border-amber-300/60 dark:border-amber-300/40 z-10">
                   {GROUP_NUMBERS.map(grp => (
-                    <div key={grp} className="bg-amber-100/80 hover:bg-amber-200 border border-amber-400/80 rounded py-3 text-center transition-colors">
+                    <div key={grp} className="bg-amber-100/90 dark:bg-amber-100/80 hover:bg-amber-200 border border-amber-400/80 rounded py-3 text-center transition-colors">
                       <span className="text-[9px] font-black text-slate-800 block">0{grp}</span>
                       <span className="text-[8px] font-semibold text-slate-600">28P</span>
                     </div>
@@ -498,15 +502,15 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                   
                   {/* Center Blueprint Badge */}
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div className="px-3 py-0.5 bg-sky-50/90 border border-slate-700 text-slate-800 font-mono text-[10px] font-bold rounded shadow-sm">
+                    <div className="px-3 py-0.5 bg-sky-50/95 border border-slate-700 text-slate-800 font-mono text-[10px] font-bold rounded shadow-sm">
                       (7 x 4) x 7 = 196 Pallet
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between text-xs text-slate-300 relative z-10">
-                  <span>{t('legends.occupiedSlot')}: <strong className="text-white">{stats.perTent[2].occupied} / 196</strong> Pallets</span>
-                  <span className="text-blue-400 group-hover:underline flex items-center space-x-1 font-bold">
+                <div className="mt-3 flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 relative z-10">
+                  <span>{t('legends.occupiedSlot')}: <strong className="text-slate-900 dark:text-white">{stats.perTent[2].occupied} / 196</strong> Pallets</span>
+                  <span className="text-blue-600 dark:text-blue-400 group-hover:underline flex items-center space-x-1 font-bold">
                     <span>{t('common.details')}</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </span>
@@ -519,24 +523,24 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                   setSelectedTent(4);
                   setViewMode('TENT_DETAIL');
                 }}
-                className="bg-amber-50/10 hover:bg-amber-50/20 border-4 border-red-600 rounded-md p-4 transition-all cursor-pointer group shadow-lg hover:border-red-400 text-left relative overflow-hidden"
+                className="bg-amber-50/70 dark:bg-amber-50/10 hover:bg-amber-100/60 dark:hover:bg-amber-50/20 border-4 border-red-600 rounded-md p-4 transition-all cursor-pointer group shadow-md dark:shadow-lg hover:border-red-500 dark:hover:border-red-400 text-left relative overflow-hidden"
               >
                 {/* 8 Structural Pillars on Top & 8 on Bottom */}
                 {[0, 14.3, 28.6, 42.9, 57.1, 71.4, 85.7, 100].map((pct, idx) => (
                   <React.Fragment key={`t4-pillar-${idx}`}>
                     <div 
-                      className="absolute top-0 w-3 h-3 bg-slate-800 border border-slate-400 -translate-x-1/2 z-20 shadow-xs" 
+                      className="absolute top-0 w-3 h-3 bg-slate-700 dark:bg-slate-800 border border-slate-400 -translate-x-1/2 z-20 shadow-xs" 
                       style={{ left: `${pct}%` }} 
                     />
                     <div 
-                      className="absolute bottom-0 w-3 h-3 bg-slate-800 border border-slate-400 -translate-x-1/2 z-20 shadow-xs" 
+                      className="absolute bottom-0 w-3 h-3 bg-slate-700 dark:bg-slate-800 border border-slate-400 -translate-x-1/2 z-20 shadow-xs" 
                       style={{ left: `${pct}%` }} 
                     />
                   </React.Fragment>
                 ))}
 
                 <div className="flex items-center justify-between mb-3 relative z-10">
-                  <div className="px-3 py-1 bg-slate-900 text-blue-400 border border-blue-500 font-mono text-xs font-black rounded shadow">
+                  <div className="px-3 py-1 bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 border border-blue-500 font-mono text-xs font-black rounded shadow">
                     DA5T-4.01
                   </div>
                   <div className="px-4 py-1.5 bg-purple-200 text-purple-900 border-2 border-purple-400 rounded font-black text-sm shadow-sm group-hover:scale-105 transition-transform">
@@ -545,9 +549,9 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                 </div>
 
                 {/* 7 Columns Miniature */}
-                <div className="relative grid grid-cols-7 gap-1.5 bg-amber-200/30 p-2 rounded border border-amber-300/40 z-10">
+                <div className="relative grid grid-cols-7 gap-1.5 bg-amber-200/40 dark:bg-amber-200/30 p-2 rounded border border-amber-300/60 dark:border-amber-300/40 z-10">
                   {GROUP_NUMBERS.map(grp => (
-                    <div key={grp} className="bg-amber-100/80 hover:bg-amber-200 border border-amber-400/80 rounded py-3 text-center transition-colors">
+                    <div key={grp} className="bg-amber-100/90 dark:bg-amber-100/80 hover:bg-amber-200 border border-amber-400/80 rounded py-3 text-center transition-colors">
                       <span className="text-[9px] font-black text-slate-800 block">0{grp}</span>
                       <span className="text-[8px] font-semibold text-slate-600">28P</span>
                     </div>
@@ -555,15 +559,15 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
 
                   {/* Center Blueprint Badge */}
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div className="px-3 py-0.5 bg-sky-50/90 border border-slate-700 text-slate-800 font-mono text-[10px] font-bold rounded shadow-sm">
+                    <div className="px-3 py-0.5 bg-sky-50/95 border border-slate-700 text-slate-800 font-mono text-[10px] font-bold rounded shadow-sm">
                       (7 x 4) x 7 = 196 Pallet
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between text-xs text-slate-300 relative z-10">
-                  <span>{t('legends.occupiedSlot')}: <strong className="text-white">{stats.perTent[4].occupied} / 196</strong> Pallets</span>
-                  <span className="text-blue-400 group-hover:underline flex items-center space-x-1 font-bold">
+                <div className="mt-3 flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 relative z-10">
+                  <span>{t('legends.occupiedSlot')}: <strong className="text-slate-900 dark:text-white">{stats.perTent[4].occupied} / 196</strong> Pallets</span>
+                  <span className="text-blue-600 dark:text-blue-400 group-hover:underline flex items-center space-x-1 font-bold">
                     <span>{t('common.details')}</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </span>
@@ -576,17 +580,17 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                   setSelectedTent(1);
                   setViewMode('TENT_DETAIL');
                 }}
-                className="bg-amber-50/10 hover:bg-amber-50/20 border-4 border-red-600 rounded-md p-4 transition-all cursor-pointer group shadow-lg hover:border-red-400 text-left relative overflow-hidden"
+                className="bg-amber-50/70 dark:bg-amber-50/10 hover:bg-amber-100/60 dark:hover:bg-amber-50/20 border-4 border-red-600 rounded-md p-4 transition-all cursor-pointer group shadow-md dark:shadow-lg hover:border-red-500 dark:hover:border-red-400 text-left relative overflow-hidden"
               >
                 {/* 8 Structural Pillars on Top & 8 on Bottom */}
                 {[0, 14.3, 28.6, 42.9, 57.1, 71.4, 85.7, 100].map((pct, idx) => (
                   <React.Fragment key={`t1-pillar-${idx}`}>
                     <div 
-                      className="absolute top-0 w-3 h-3 bg-slate-800 border border-slate-400 -translate-x-1/2 z-20 shadow-xs" 
+                      className="absolute top-0 w-3 h-3 bg-slate-700 dark:bg-slate-800 border border-slate-400 -translate-x-1/2 z-20 shadow-xs" 
                       style={{ left: `${pct}%` }} 
                     />
                     <div 
-                      className="absolute bottom-0 w-3 h-3 bg-slate-800 border border-slate-400 -translate-x-1/2 z-20 shadow-xs" 
+                      className="absolute bottom-0 w-3 h-3 bg-slate-700 dark:bg-slate-800 border border-slate-400 -translate-x-1/2 z-20 shadow-xs" 
                       style={{ left: `${pct}%` }} 
                     />
                   </React.Fragment>
@@ -596,15 +600,15 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                   <div className="px-4 py-1.5 bg-purple-200 text-purple-900 border-2 border-purple-400 rounded font-black text-sm shadow-sm group-hover:scale-105 transition-transform">
                     A5 Tent No. 1
                   </div>
-                  <div className="px-3 py-1 bg-slate-900 text-blue-400 border border-blue-500 font-mono text-xs font-black rounded shadow">
+                  <div className="px-3 py-1 bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 border border-blue-500 font-mono text-xs font-black rounded shadow">
                     DA5T-1.01
                   </div>
                 </div>
 
                 {/* 7 Columns Miniature */}
-                <div className="relative grid grid-cols-7 gap-1.5 bg-amber-200/30 p-2 rounded border border-amber-300/40 z-10">
+                <div className="relative grid grid-cols-7 gap-1.5 bg-amber-200/40 dark:bg-amber-200/30 p-2 rounded border border-amber-300/60 dark:border-amber-300/40 z-10">
                   {GROUP_NUMBERS.map(grp => (
-                    <div key={grp} className="bg-amber-100/80 hover:bg-amber-200 border border-amber-400/80 rounded py-3 text-center transition-colors">
+                    <div key={grp} className="bg-amber-100/90 dark:bg-amber-100/80 hover:bg-amber-200 border border-amber-400/80 rounded py-3 text-center transition-colors">
                       <span className="text-[9px] font-black text-slate-800 block">0{grp}</span>
                       <span className="text-[8px] font-semibold text-slate-600">28P</span>
                     </div>
@@ -612,15 +616,15 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
 
                   {/* Center Blueprint Badge */}
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div className="px-3 py-0.5 bg-sky-50/90 border border-slate-700 text-slate-800 font-mono text-[10px] font-bold rounded shadow-sm">
+                    <div className="px-3 py-0.5 bg-sky-50/95 border border-slate-700 text-slate-800 font-mono text-[10px] font-bold rounded shadow-sm">
                       (7 x 4) x 7 = 196 Pallet
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between text-xs text-slate-300 relative z-10">
-                  <span>{t('legends.occupiedSlot')}: <strong className="text-white">{stats.perTent[1].occupied} / 196</strong> Pallets</span>
-                  <span className="text-blue-400 group-hover:underline flex items-center space-x-1 font-bold">
+                <div className="mt-3 flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 relative z-10">
+                  <span>{t('legends.occupiedSlot')}: <strong className="text-slate-900 dark:text-white">{stats.perTent[1].occupied} / 196</strong> Pallets</span>
+                  <span className="text-blue-600 dark:text-blue-400 group-hover:underline flex items-center space-x-1 font-bold">
                     <span>{t('common.details')}</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </span>
@@ -633,24 +637,24 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                   setSelectedTent(3);
                   setViewMode('TENT_DETAIL');
                 }}
-                className="bg-amber-50/10 hover:bg-amber-50/20 border-4 border-red-600 rounded-md p-4 transition-all cursor-pointer group shadow-lg hover:border-red-400 text-left relative overflow-hidden"
+                className="bg-amber-50/70 dark:bg-amber-50/10 hover:bg-amber-100/60 dark:hover:bg-amber-50/20 border-4 border-red-600 rounded-md p-4 transition-all cursor-pointer group shadow-md dark:shadow-lg hover:border-red-500 dark:hover:border-red-400 text-left relative overflow-hidden"
               >
                 {/* 8 Structural Pillars on Top & 8 on Bottom */}
                 {[0, 14.3, 28.6, 42.9, 57.1, 71.4, 85.7, 100].map((pct, idx) => (
                   <React.Fragment key={`t3-pillar-${idx}`}>
                     <div 
-                      className="absolute top-0 w-3 h-3 bg-slate-800 border border-slate-400 -translate-x-1/2 z-20 shadow-xs" 
+                      className="absolute top-0 w-3 h-3 bg-slate-700 dark:bg-slate-800 border border-slate-400 -translate-x-1/2 z-20 shadow-xs" 
                       style={{ left: `${pct}%` }} 
                     />
                     <div 
-                      className="absolute bottom-0 w-3 h-3 bg-slate-800 border border-slate-400 -translate-x-1/2 z-20 shadow-xs" 
+                      className="absolute bottom-0 w-3 h-3 bg-slate-700 dark:bg-slate-800 border border-slate-400 -translate-x-1/2 z-20 shadow-xs" 
                       style={{ left: `${pct}%` }} 
                     />
                   </React.Fragment>
                 ))}
 
                 <div className="flex items-center justify-between mb-3 relative z-10">
-                  <div className="px-3 py-1 bg-slate-900 text-blue-400 border border-blue-500 font-mono text-xs font-black rounded shadow">
+                  <div className="px-3 py-1 bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 border border-blue-500 font-mono text-xs font-black rounded shadow">
                     DA5T-3.01
                   </div>
                   <div className="px-4 py-1.5 bg-purple-200 text-purple-900 border-2 border-purple-400 rounded font-black text-sm shadow-sm group-hover:scale-105 transition-transform">
@@ -659,9 +663,9 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                 </div>
 
                 {/* 7 Columns Miniature */}
-                <div className="relative grid grid-cols-7 gap-1.5 bg-amber-200/30 p-2 rounded border border-amber-300/40 z-10">
+                <div className="relative grid grid-cols-7 gap-1.5 bg-amber-200/40 dark:bg-amber-200/30 p-2 rounded border border-amber-300/60 dark:border-amber-300/40 z-10">
                   {GROUP_NUMBERS.map(grp => (
-                    <div key={grp} className="bg-amber-100/80 hover:bg-amber-200 border border-amber-400/80 rounded py-3 text-center transition-colors">
+                    <div key={grp} className="bg-amber-100/90 dark:bg-amber-100/80 hover:bg-amber-200 border border-amber-400/80 rounded py-3 text-center transition-colors">
                       <span className="text-[9px] font-black text-slate-800 block">0{grp}</span>
                       <span className="text-[8px] font-semibold text-slate-600">28P</span>
                     </div>
@@ -669,15 +673,15 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
 
                   {/* Center Blueprint Badge */}
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div className="px-3 py-0.5 bg-sky-50/90 border border-slate-700 text-slate-800 font-mono text-[10px] font-bold rounded shadow-sm">
+                    <div className="px-3 py-0.5 bg-sky-50/95 border border-slate-700 text-slate-800 font-mono text-[10px] font-bold rounded shadow-sm">
                       (7 x 4) x 7 = 196 Pallet
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between text-xs text-slate-300 relative z-10">
-                  <span>{t('legends.occupiedSlot')}: <strong className="text-white">{stats.perTent[3].occupied} / 196</strong> Pallets</span>
-                  <span className="text-blue-400 group-hover:underline flex items-center space-x-1 font-bold">
+                <div className="mt-3 flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 relative z-10">
+                  <span>{t('legends.occupiedSlot')}: <strong className="text-slate-900 dark:text-white">{stats.perTent[3].occupied} / 196</strong> Pallets</span>
+                  <span className="text-blue-600 dark:text-blue-400 group-hover:underline flex items-center space-x-1 font-bold">
                     <span>{t('common.details')}</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </span>
@@ -692,10 +696,10 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
       {/* VIEW 2: DETAILED TENT GRID VIEW (FULL HEIGHT RESPONSIVE 2D BLUEPRINT)      */}
       {/* ========================================================================= */}
       {viewMode === 'TENT_DETAIL' && (
-        <div className="w-full h-full min-h-0 flex flex-col p-2 sm:p-2.5 overflow-hidden gap-1.5">
+        <div className="w-full h-full min-h-0 flex flex-col p-2 sm:p-2.5 overflow-hidden gap-1.5 bg-slate-50/60 dark:bg-transparent">
           {activeSearch.trim() && (
             <div className="flex items-center justify-between px-1 shrink-0">
-              <span className="text-[11px] font-bold text-slate-300">
+              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
                 {isEn ? `A5 Tent #${selectedTent} 2D Grid` : `ผัง 2D เต็นท์ A5 #${selectedTent}`}
               </span>
               <SearchMatchCountBadge
@@ -706,23 +710,23 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
             </div>
           )}
           {/* Interactive Blueprint Canvas - Flex to fill container */}
-          <div className="bg-[#080B10] rounded-xl p-2 sm:p-3 shadow-md border border-slate-800 flex-1 flex flex-col min-h-0 overflow-auto text-left">
+          <div className="bg-white dark:bg-[#080B10] rounded-xl p-2 sm:p-3 shadow-sm dark:shadow-md border border-slate-200 dark:border-slate-800 flex-1 flex flex-col min-h-0 overflow-auto text-left">
             <div className="min-w-[840px] flex-1 flex flex-col justify-between">
               {/* Group Headers */}
               <div className="flex items-center shrink-0 pb-1">
                 {/* Column Y-Axis label placeholder */}
                 <div className="w-14 sm:w-16 shrink-0 text-center">
-                  <span className="text-[10px] sm:text-[11px] font-black text-slate-300 uppercase tracking-wider">Column</span>
+                  <span className="text-[10px] sm:text-[11px] font-black text-slate-600 dark:text-slate-300 uppercase tracking-wider">Column</span>
                 </div>
 
                 {/* 7 Group Titles */}
                 <div className="grid grid-cols-7 gap-1.5 sm:gap-2 flex-1">
                   {GROUP_NUMBERS.map((grp) => (
-                    <div key={grp} className="text-center py-0.5 rounded bg-slate-900/60 border border-slate-800/80">
-                      <span className="text-xs sm:text-sm font-black text-blue-400 tracking-tight block">
+                    <div key={grp} className="text-center py-0.5 rounded bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80">
+                      <span className="text-xs sm:text-sm font-black text-blue-700 dark:text-blue-400 tracking-tight block">
                         A5 Tent {selectedTent} -0{grp}
                       </span>
-                      <span className="text-[9px] sm:text-[10px] font-mono text-slate-400 font-semibold">
+                      <span className="text-[9px] sm:text-[10px] font-mono text-slate-500 dark:text-slate-400 font-semibold">
                         DA5T-{selectedTent}-0{grp}
                       </span>
                     </div>
@@ -731,12 +735,12 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
               </div>
 
               {/* Main Grid: Rows 07 down to 01 (Flex-1 to utilize full vertical space) */}
-              <div className="flex-1 flex flex-col justify-between py-1 border-t border-b border-slate-800 gap-1 min-h-0">
+              <div className="flex-1 flex flex-col justify-between py-1 border-t border-b border-slate-200 dark:border-slate-800 gap-1 min-h-0">
                 {COLUMN_NUMBERS.map((colNum) => (
                   <div key={colNum} className="flex items-stretch flex-1 min-h-[38px] sm:min-h-[44px]">
                     {/* Y-Axis Label: 07, 06, 05 ... */}
                     <div className="w-14 sm:w-16 shrink-0 flex items-center justify-center">
-                      <span className="font-mono text-xs sm:text-sm font-black text-slate-300 bg-slate-900/80 px-2 py-1 rounded border border-slate-800">
+                      <span className="font-mono text-xs sm:text-sm font-black text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-900/80 px-2 py-1 rounded border border-slate-200 dark:border-slate-800">
                         {String(colNum).padStart(2, '0')}
                       </span>
                     </div>
@@ -746,7 +750,7 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                       {GROUP_NUMBERS.map((grpNum) => (
                         <div
                           key={grpNum}
-                          className="grid grid-cols-4 gap-0.5 border border-slate-800/90 bg-slate-950 p-0.5 shadow-xs rounded items-stretch"
+                          className="grid grid-cols-4 gap-0.5 border border-slate-200 dark:border-slate-800/90 bg-slate-50 dark:bg-slate-950 p-0.5 shadow-xs rounded items-stretch"
                         >
                           {ROW_CODES.map((rowCode) => {
                             const { isVisible, isSearchHit, item, locator } = checkSlotMatch(
@@ -769,7 +773,7 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                                selectedSlotData.colNum === colNum);
 
                             // Standard Color Tokens
-                            let cellBg = 'bg-[#0B1017] hover:bg-[#151D2A] border-[#273244] text-slate-400 hover:border-slate-500';
+                            let cellBg = 'bg-white hover:bg-blue-50/50 border-slate-300 text-slate-600 hover:border-blue-400 dark:bg-[#0B1017] dark:hover:bg-[#151D2A] dark:border-[#273244] dark:text-slate-400 dark:hover:border-slate-500';
 
                             if (item) {
                               if (item.agingDays > 30 || item.agingStatus === 'OVERDUE') {
@@ -869,7 +873,7 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                   {GROUP_NUMBERS.map((grpNum) => (
                     <div key={grpNum} className="grid grid-cols-4 text-center">
                       {ROW_CODES.map((rowCode) => (
-                        <span key={rowCode} className="text-[9px] sm:text-[10px] font-bold text-slate-400">
+                        <span key={rowCode} className="text-[9px] sm:text-[10px] font-bold text-slate-600 dark:text-slate-400">
                           {rowCode}
                         </span>
                       ))}
@@ -885,20 +889,29 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
 
         {/* ACTIVE SLOT SELECTION PREVIEW (NO POPUP MODAL ON SINGLE CLICK) */}
         {activeSlotPreview && (
-          <div className="shrink-0 bg-slate-900/95 border border-blue-500/50 rounded-xl px-3 py-1.5 flex items-center justify-between text-xs backdrop-blur-md shadow-md animate-fadeIn">
+          <div className="shrink-0 bg-white/95 dark:bg-slate-900/95 border border-blue-300 dark:border-blue-500/50 rounded-xl px-3 py-1.5 flex items-center justify-between text-xs backdrop-blur-md shadow-md animate-fadeIn">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse shrink-0" />
-              <span className="font-mono font-bold text-amber-300 shrink-0">{activeSlotPreview.locator}</span>
-              <span className="text-slate-400 text-[11px] truncate">
+              <span className="w-2 h-2 rounded-full bg-blue-500 dark:bg-blue-400 animate-pulse shrink-0" />
+              <span className="font-mono font-bold text-amber-700 dark:text-amber-300 shrink-0">{activeSlotPreview.locator}</span>
+              <span className="text-slate-600 dark:text-slate-400 text-[11px] truncate">
                 {activeSlotPreview.item
                   ? `${activeSlotPreview.item.modelHE} (${activeSlotPreview.item.quantity}U)`
                   : (isEn ? 'Empty slot, ready for IN' : 'ตำแหน่งว่าง พร้อมรับเข้า')}
               </span>
-              <span className="hidden sm:inline text-[10px] text-blue-300/80 bg-blue-950/60 px-2 py-0.5 rounded-full border border-blue-500/30">
+              <span className="hidden sm:inline text-[10px] text-blue-700 dark:text-blue-300/80 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-full border border-blue-200 dark:border-blue-500/30">
                 {isEn ? 'Double-click for IN/OUT/Move' : 'ดับเบิ้ลคลิก เพื่อทำรายการ (รับเข้า/เบิก/ย้าย)'}
               </span>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
+              {activeSlotPreview.item && onEditItem && (
+                <button
+                  type="button"
+                  onClick={() => onEditItem(activeSlotPreview.item!)}
+                  className="px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-lg text-[11px] shadow-sm transition-all"
+                >
+                  {isEn ? 'Edit' : 'แก้ไข'}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => handleCellDoubleClick(activeSlotPreview.tentNum, activeSlotPreview.groupNum, activeSlotPreview.rowCode, activeSlotPreview.colNum)}
@@ -909,7 +922,7 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveSlotPreview(null)}
-                className="text-slate-400 hover:text-white text-xs px-1"
+                className="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white text-xs px-1"
                 title={isEn ? 'Close' : 'ปิด'}
               >
                 ✕
@@ -964,6 +977,7 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
           }
         }}
         onRelocateItem={onRelocateItem}
+        onEditItem={onEditItem}
       />
     </div>
   );

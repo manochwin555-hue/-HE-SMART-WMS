@@ -1697,8 +1697,8 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
 
         {/* Individual Row & Floor Zone Isolator Pills Bar + Search Match Badge (Top Left) */}
         <div className="absolute top-3 left-3 z-20 pointer-events-none flex flex-col items-start gap-1.5 max-w-[60vw]">
-          <div className="pointer-events-auto bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-xl p-2 shadow-lg flex flex-row items-center gap-1.5 text-[11px] font-bold flex-wrap">
-            <span className="text-slate-400 px-1 shrink-0">{isEn ? 'Rack Row:' : 'แถวแร็ค:'}</span>
+          <div className="pointer-events-auto bg-white/92 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200/90 dark:border-slate-800 rounded-xl p-2 shadow-lg flex flex-row items-center gap-1.5 text-[11px] font-bold flex-wrap">
+            <span className="text-slate-500 dark:text-slate-400 px-1 shrink-0">{isEn ? 'Rack Row:' : 'แถวแร็ค:'}</span>
             {(['B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'] as const).map(rowKey => {
               const presetKey = `ROW_${rowKey}` as CameraPresetKey;
               return (
@@ -1708,7 +1708,7 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
                   className={`px-2 py-1 rounded transition-all shrink-0 ${
                     cameraFocus === presetKey
                       ? 'bg-blue-600 text-white font-black'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
                   }`}
                 >
                   {rowKey}
@@ -1716,9 +1716,9 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
               );
             })}
 
-            <div className="w-[1px] h-4 bg-slate-700 mx-1 shrink-0" />
+            <div className="w-[1px] h-4 bg-slate-200 dark:bg-slate-700 mx-1 shrink-0" />
 
-            <span className="text-slate-400 px-1 shrink-0">{isEn ? 'Floor:' : 'ลานพื้น:'}</span>
+            <span className="text-slate-500 dark:text-slate-400 px-1 shrink-0">{isEn ? 'Floor:' : 'ลานพื้น:'}</span>
             {(['X1', 'X2', 'X3', 'X4', 'X5', 'X6', 'X7', 'X8'] as const).map(zoneKey => {
               const presetKey = `ZONE_${zoneKey}` as CameraPresetKey;
               return (
@@ -1728,7 +1728,7 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
                   className={`px-2 py-1 rounded transition-all shrink-0 ${
                     cameraFocus === presetKey
                       ? 'bg-amber-600 text-white font-black'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
                   }`}
                 >
                   {zoneKey}

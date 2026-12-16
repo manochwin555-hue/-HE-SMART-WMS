@@ -7,6 +7,7 @@ import { ZoneKpiFormalDashboard } from './ZoneKpiFormalDashboard';
 import { UnifiedSlotModal, UnifiedSlotData } from './UnifiedSlotModal';
 import { useTranslation } from '../i18n/i18nContext';
 import { LanguageToggle } from './common/LanguageToggle';
+import { ThemeToggle } from './common/ThemeToggle';
 import { resolveCanonicalCoordinate } from '../utils/locatorUtils';
 import { matchesInventorySearch, summarizeSearchMatches } from '../utils/searchHighlight';
 import { SearchMatchCountBadge, SlotSearchPinBadge } from './common/SearchHighlightBadge';
@@ -42,6 +43,7 @@ interface DA4D1FloorStagingMapProps {
   onUpdateSearchQuery?: (query: string) => void;
   onOpenScanner?: (zone: StorageZone, bay: number, level: ShelfLevel, mode: MovementType, locatorCode?: string, palletPosition?: string, item?: InventoryItem) => void;
   onRelocateItem?: (item: InventoryItem) => void;
+  onEditItem?: (item: InventoryItem) => void;
   onNavigateToRack?: () => void;
   onNavigateToCampus?: () => void;
   onToggleFullscreen?: () => void;
@@ -150,6 +152,7 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
   onUpdateSearchQuery,
   onOpenScanner,
   onRelocateItem,
+  onEditItem,
   onNavigateToRack,
   onNavigateToCampus,
   onToggleFullscreen,
@@ -315,28 +318,28 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
       {/* ========================================================================= */}
       {/* UNIFIED ENTERPRISE TOOLBAR: STANDARD ORDER ACROSS ALL ZONES                */}
       {/* ========================================================================= */}
-      <header className="h-11 sm:h-12 border-b border-slate-800 bg-slate-900/95 px-3 sm:px-4 flex items-center justify-between gap-3 shrink-0 backdrop-blur-md z-30 text-slate-100">
+      <header className="h-11 sm:h-12 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 px-3 sm:px-4 flex items-center justify-between gap-3 shrink-0 backdrop-blur-md z-30 text-slate-900 dark:text-slate-100">
         
         {/* ด้านซ้าย: ปุ่มย้อนกลับผังรวมและชื่อโซน */}
         <div className="flex items-center gap-2 min-w-0">
           {onNavigateToCampus ? (
             <button
               onClick={onNavigateToCampus}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-bold border border-slate-700/80 transition-all shadow-sm shrink-0 active:scale-95"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 dark:bg-slate-800/90 dark:hover:bg-slate-700 dark:text-slate-300 dark:hover:text-white rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700/80 transition-all shadow-sm shrink-0 active:scale-95"
               title={isEn ? 'Back to Master Blueprint' : 'กลับสู่ผังรวมแคมปัส'}
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-amber-400" />
+              <ArrowLeft className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
               <span className="hidden sm:inline">{isEn ? 'Zone A4 Floor (DA4D-1)' : 'โซน A4 วางพื้น (DA4D-1)'}</span>
               <span className="sm:hidden">{isEn ? 'A4 Floor' : 'A4 วางพื้น'}</span>
-              <span className="px-1.5 py-0.2 rounded-full bg-amber-600/30 text-amber-300 font-mono text-[10px] border border-amber-500/30">
+              <span className="px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-600/30 dark:text-amber-300 font-mono text-[10px] border dark:border-amber-500/30">
                 432P
               </span>
             </button>
           ) : (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800/90 text-slate-200 rounded-xl text-xs font-bold border border-slate-700/80 shadow-sm shrink-0">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800/90 dark:text-slate-200 rounded-xl text-xs font-bold border dark:border-slate-700/80 shadow-sm shrink-0">
               <span className="hidden sm:inline">{isEn ? 'Zone A4 Floor (DA4D-1)' : 'โซน A4 วางพื้น (DA4D-1)'}</span>
               <span className="sm:hidden">{isEn ? 'A4 Floor' : 'A4 วางพื้น'}</span>
-              <span className="px-1.5 py-0.2 rounded-full bg-amber-600/30 text-amber-300 font-mono text-[10px] border border-amber-500/30">
+              <span className="px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-600/30 dark:text-amber-300 font-mono text-[10px] border dark:border-amber-500/30">
                 432P
               </span>
             </div>
@@ -346,17 +349,17 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
         {/* ตรงกลาง: View Switcher + Group Selector */}
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
           {/* 1. View Switcher */}
-          <div className="inline-flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800 text-xs font-bold shrink-0">
+          <div className="inline-flex items-center bg-slate-100 dark:bg-slate-950 p-0.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold shrink-0">
             <button
               onClick={() => setViewMode('3D')}
               className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all whitespace-nowrap ${
                 viewMode === '3D'
                   ? 'bg-amber-600 text-white shadow-md ring-1 ring-amber-400/50'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-900'
               }`}
               title={isEn ? '3D Digital Twin View' : 'แสดงผัง 3 มิติ (3D Twin)'}
             >
-              <Box className="w-3.5 h-3.5 text-amber-200" />
+              <Box className={`w-3.5 h-3.5 ${viewMode === '3D' ? 'text-amber-100' : 'text-amber-600 dark:text-amber-400'}`} />
               <span>{isEn ? '3D View' : 'ผัง 3 มิติ'}</span>
             </button>
             <button
@@ -364,23 +367,23 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
               className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all whitespace-nowrap ${
                 viewMode === '2D'
                   ? 'bg-amber-600 text-white shadow-md ring-1 ring-amber-400/50'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-900'
               }`}
               title={isEn ? '2D Top Floor Plan' : 'แสดงแปลนพื้น 2 มิติ (2D Matrix)'}
             >
-              <Grid className="w-3.5 h-3.5 text-amber-200" />
+              <Grid className={`w-3.5 h-3.5 ${viewMode === '2D' ? 'text-amber-100' : 'text-amber-600 dark:text-amber-400'}`} />
               <span>{isEn ? 'Top 2D Plan' : 'แปลนพื้น (Top 2D)'}</span>
             </button>
           </div>
 
           {/* 2. Sub-Zone Selector: X1-X8 */}
-          <div className="inline-flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800 text-xs font-bold shrink-0">
+          <div className="inline-flex items-center bg-slate-100 dark:bg-slate-950 p-0.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold shrink-0">
             <button
               onClick={() => setSelectedGroupFilter('ALL')}
               className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${
                 selectedGroupFilter === 'ALL'
                   ? 'bg-amber-500 text-slate-950 font-black shadow-xs'
-                  : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
               }`}
             >
               {t('common.all')} (X1-X8)
@@ -390,7 +393,7 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
               className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${
                 selectedGroupFilter === 'TOP'
                   ? 'bg-amber-500 text-slate-950 font-black shadow-xs'
-                  : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
               }`}
             >
               {isEn ? 'North (X5-X8)' : 'บน (X5-X8)'}
@@ -400,7 +403,7 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
               className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${
                 selectedGroupFilter === 'BOTTOM'
                   ? 'bg-amber-500 text-slate-950 font-black shadow-xs'
-                  : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
               }`}
             >
               {isEn ? 'South (X1-X4)' : 'ล่าง (X1-X4)'}
@@ -408,7 +411,7 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
           </div>
         </div>
 
-        {/* ด้านขวา: Search + Fullscreen + LanguageToggle */}
+        {/* ด้านขวา: Search + ThemeToggle + LanguageToggle + Fullscreen */}
         <div className="flex items-center gap-1.5 shrink-0">
           <div className="relative w-36 sm:w-52 h-8">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -417,12 +420,12 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
               placeholder={isEn ? 'Search Model, Locator...' : 'ค้นหา Model, Locator...'}
               value={localSearch}
               onChange={(e) => handleSearchChange(e.target.value)}
-              className="w-full h-8 bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-7 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/50 transition-colors shadow-inner"
+              className="w-full h-8 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl pl-8 pr-7 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/50 transition-colors shadow-inner"
             />
             {localSearch && (
               <button
                 onClick={() => handleSearchChange('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white"
                 title={isEn ? 'Clear search' : 'ล้างคำค้นหา'}
               >
                 ×
@@ -430,13 +433,14 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
             )}
           </div>
 
+          <ThemeToggle variant="compact" size="xs" />
           <LanguageToggle size="xs" />
 
           {/* ปุ่มขยายเต็มจอ */}
           {onToggleFullscreen && (
             <button
               onClick={onToggleFullscreen}
-              className="h-8 w-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-all shadow-sm shrink-0"
+              className="h-8 w-8 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-600 hover:text-slate-900 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-300 dark:hover:text-white flex items-center justify-center transition-all shadow-sm shrink-0"
               title={isDashboardFullscreen ? (isEn ? 'Exit Fullscreen' : 'ย่อหน้าจอ') : (isEn ? 'Fullscreen' : 'ขยายเต็มจอ')}
             >
               {isDashboardFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
@@ -448,7 +452,7 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
       {/* MAIN CONTAINER: Layout on Top (flex-1) + Ultra-compact KPI Cards at Bottom (shrink-0) */}
       <div className="flex-1 min-h-0 flex flex-col gap-1.5 overflow-hidden">
         {/* TOP: 3D Twin or 2D Matrix Floor Plan */}
-        <div className="flex-1 min-h-0 overflow-hidden bg-slate-950 rounded-xl border border-slate-800">
+        <div className="flex-1 min-h-0 overflow-hidden bg-white dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800">
           {viewMode === '3D' && (
             <A4FloorStaging3DView
               items={items}
@@ -528,13 +532,13 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
 
         {/* VIEW 3: 2D MATRIX (TOP TO BOTTOM: X8 down to X1) */}
         {viewMode === '2D' && (
-          <div className="w-full h-full min-h-0 overflow-y-auto bg-[#080B10] border border-slate-800 rounded-xl p-2.5 sm:p-3 shadow-xs space-y-3">
+          <div className="w-full h-full min-h-0 overflow-y-auto bg-slate-50 dark:bg-[#080B10] border border-slate-200 dark:border-slate-800 rounded-xl p-2.5 sm:p-3 shadow-xs space-y-3">
         
         {/* Top 12 Columns Indicator Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-1 pb-1.5 border-b border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1 pb-1.5 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center space-x-2">
             <span className="w-2 h-2 rounded-full bg-blue-500" />
-            <span className="text-[11px] font-black text-slate-200">
+            <span className="text-[11px] font-black text-slate-800 dark:text-slate-200">
               DA4D-1 Staging Grid
             </span>
             <SearchMatchCountBadge
@@ -544,19 +548,19 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
             />
           </div>
           <div className="flex items-center space-x-3 text-[10px] font-bold">
-            <span className="flex items-center space-x-1 text-slate-400">
-              <span className="w-2.5 h-2.5 bg-[#0B1017] border border-[#273244] rounded-xs inline-block" />
+            <span className="flex items-center space-x-1 text-slate-600 dark:text-slate-400">
+              <span className="w-2.5 h-2.5 bg-slate-100 dark:bg-[#0B1017] border border-slate-300 dark:border-[#273244] rounded-xs inline-block" />
               <span>{isEn ? 'Empty' : 'ว่าง'}</span>
             </span>
-            <span className="flex items-center space-x-1 text-blue-300">
+            <span className="flex items-center space-x-1 text-blue-700 dark:text-blue-300">
               <span className="w-2.5 h-2.5 bg-[#EAF4FF] border border-[#60A5FA] rounded-xs inline-block" />
               <span>{isEn ? 'Occupied' : 'จัดเก็บ'}</span>
             </span>
-            <span className="flex items-center space-x-1 text-amber-300">
+            <span className="flex items-center space-x-1 text-amber-700 dark:text-amber-300">
               <span className="w-2.5 h-2.5 bg-[#FFF4CC] border border-[#F59E0B] rounded-xs inline-block" />
               <span>{isEn ? 'Aging' : 'เฝ้าระวัง'}</span>
             </span>
-            <span className="flex items-center space-x-1 text-rose-300">
+            <span className="flex items-center space-x-1 text-rose-700 dark:text-rose-300">
               <span className="w-2.5 h-2.5 bg-[#D9043E] border border-[#FF1744] rounded-xs inline-block" />
               <span>{isEn ? 'Critical' : 'วิกฤต'}</span>
             </span>
@@ -572,36 +576,36 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
           return (
             <div 
               key={group.id}
-              className="bg-slate-900/90 p-2.5 sm:p-3 rounded-xl border border-slate-800 shadow-2xs space-y-2"
+              className="bg-white dark:bg-slate-900/90 p-2.5 sm:p-3 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2"
             >
               {/* Group Title Bar */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
-                  <span className="px-2 py-0.5 rounded text-[11px] font-black bg-blue-950 text-blue-300 border border-blue-800 font-mono">
+                  <span className="px-2 py-0.5 rounded text-[11px] font-black bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 border dark:border-blue-800 font-mono">
                     {group.label} ({group.rowCode})
                   </span>
-                  <span className="text-[10px] font-mono text-slate-400 font-bold">
+                  <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 font-bold">
                     Rows R{group.startRow} - R{group.endRow} • {colsCount} Cols ({group.slotsPerGroup} P)
                   </span>
                   {isSevenCols && (
-                    <span className="text-[9px] font-mono font-bold text-amber-400 bg-amber-950/60 px-1.5 py-0.5 rounded border border-amber-800/60 hidden sm:inline-block">
+                    <span className="text-[9px] font-mono font-bold text-amber-700 bg-amber-50 border-amber-200 dark:text-amber-400 dark:bg-amber-950/60 px-1.5 py-0.5 rounded border dark:border-amber-800/60 hidden sm:inline-block">
                       {isEn ? '7-Col Square Pallets (3D Aligned)' : '7 ช่องพาเลทจัตุรัส (ตรงตามผัง 3D)'}
                     </span>
                   )}
                 </div>
-                <span className="text-[9.5px] font-mono font-bold text-slate-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
+                <span className="text-[9.5px] font-mono font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-950 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-800">
                   {group.locatorPrefix}
                 </span>
               </div>
 
               {/* Column Numbers Header - Uniform 12-column alignment */}
-              <div className="flex items-center pl-9.5 pr-0.5 text-center text-[9px] font-mono font-bold text-slate-400">
+              <div className="flex items-center pl-9.5 pr-0.5 text-center text-[9px] font-mono font-bold text-slate-500 dark:text-slate-400">
                 <div className="flex-1 grid grid-cols-12 gap-1 sm:gap-1.5">
                   {Array.from({ length: colsCount }, (_, i) => {
                     const colNum = String(i + 1).padStart(2, '0');
                     return (
                       <div key={colNum} className="flex justify-center">
-                        <span className="w-full py-0.5 bg-slate-950 rounded text-slate-300 border border-slate-800/90 text-center">
+                        <span className="w-full py-0.5 bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-950 rounded dark:text-slate-300 border dark:border-slate-800/90 text-center">
                           {colNum}
                         </span>
                       </div>
@@ -609,7 +613,7 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
                   })}
                   {/* For 7-column groups (X1-X4), fill the remaining 5 columns with open aisle indicator */}
                   {isSevenCols && (
-                    <div className="col-span-5 flex items-center justify-center px-2 py-0.5 bg-slate-950/60 border border-dashed border-slate-800 rounded text-[8.5px] font-mono text-slate-500">
+                    <div className="col-span-5 flex items-center justify-center px-2 py-0.5 bg-slate-50 dark:bg-slate-950/60 border border-dashed border-slate-300 dark:border-slate-800 rounded text-[8.5px] font-mono text-slate-500">
                       <span>{isEn ? 'AGV / Forklift Aisle (5 Open Bays)' : 'ทางสัญจร AGV / Forklift (พื้นที่โล่ง 5 เสา)'}</span>
                     </div>
                   )}
@@ -624,7 +628,7 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
                   return (
                     <div key={rowNum} className="flex items-center space-x-1.5">
                       {/* Row Label (Left) */}
-                      <div className="w-8 text-center font-mono font-black text-[10px] text-slate-300 bg-slate-950 py-1.5 rounded-md border border-slate-800 shrink-0 self-stretch flex items-center justify-center">
+                      <div className="w-8 text-center font-mono font-black text-[10px] text-slate-700 bg-slate-100 border-slate-200 dark:text-slate-300 dark:bg-slate-950 py-1.5 rounded-md border dark:border-slate-800 shrink-0 self-stretch flex items-center justify-center">
                         R{rowNum}
                       </div>
 
@@ -703,7 +707,7 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
                                     : item.agingDays > 30
                                     ? 'bg-[#FFF4CC] text-[#7C4A03] border-[#F59E0B] shadow-2xs'
                                     : 'bg-[#EAF4FF] text-[#0F172A] border-[#60A5FA] shadow-2xs'
-                                  : 'bg-[#0B1017] border-dashed border-[#273244] text-[#667085] hover:border-[#60A5FA] hover:bg-[#111823]'
+                                  : 'bg-slate-50 border-dashed border-slate-300 text-slate-500 hover:border-blue-400 hover:bg-blue-50/40 dark:bg-[#0B1017] dark:border-[#273244] dark:text-[#667085] dark:hover:border-[#60A5FA] dark:hover:bg-[#111823]'
                               }`}
                             >
                               {isExactItemMatch && <SlotSearchPinBadge compact />}
@@ -758,15 +762,15 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
                                 /* Empty Slot Placeholder (Square Pallet Outline) */
                                 <div className="h-full flex flex-col justify-between text-slate-500 select-none">
                                   <div className="flex items-center justify-between">
-                                    <span className="text-[8px] sm:text-[9px] font-mono font-bold text-slate-400">
+                                    <span className="text-[8px] sm:text-[9px] font-mono font-bold text-slate-600 dark:text-slate-400">
                                       {formattedCol}
                                     </span>
-                                      <span className="text-[6.5px] font-mono text-slate-600">{isEn ? 'Free' : 'ว่าง'}</span>
+                                      <span className="text-[6.5px] font-mono text-slate-400 dark:text-slate-600">{isEn ? 'Free' : 'ว่าง'}</span>
                                     </div>
                                     <div className="flex items-center justify-center my-auto">
-                                      <span className="text-[8px] font-mono text-slate-600 opacity-60">⊞</span>
+                                      <span className="text-[8px] font-mono text-slate-400 dark:text-slate-600 opacity-60">⊞</span>
                                     </div>
-                                    <div className="text-[6.5px] font-mono text-slate-600 text-right">
+                                    <div className="text-[6.5px] font-mono text-slate-400 dark:text-slate-600 text-right">
                                       -
                                     </div>
                                   </div>
@@ -777,7 +781,7 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
 
                           {/* For 7-column groups (X1-X4), fill the remaining 5 columns with open floor driveway */}
                           {isSevenCols && (
-                            <div className="col-span-5 h-full rounded-lg border border-dashed border-slate-800/40 bg-slate-950/30 flex items-center justify-center text-[8px] font-mono text-slate-600/70 select-none">
+                            <div className="col-span-5 h-full rounded-lg border border-dashed border-slate-300 dark:border-slate-800/40 bg-slate-100/70 dark:bg-slate-950/30 flex items-center justify-center text-[8px] font-mono text-slate-500 dark:text-slate-600/70 select-none">
                               <span>&larr; {isEn ? 'AGV / Forklift Driveway (5 Open Bays)' : 'ทางวิ่ง AGV / รถยก (5 ช่องว่าง)'} &rarr;</span>
                             </div>
                           )}
@@ -795,20 +799,29 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
 
         {/* ACTIVE SLOT SELECTION PREVIEW (NO POPUP MODAL ON SINGLE CLICK) */}
         {activeSlotPreview && (
-          <div className="shrink-0 bg-slate-900/95 border border-blue-500/50 rounded-xl px-3 py-1.5 flex items-center justify-between text-xs backdrop-blur-md shadow-md animate-fadeIn">
+          <div className="shrink-0 bg-white/95 dark:bg-slate-900/95 border border-blue-300 dark:border-blue-500/50 rounded-xl px-3 py-1.5 flex items-center justify-between text-xs backdrop-blur-md shadow-md animate-fadeIn">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse shrink-0" />
-              <span className="font-mono font-bold text-amber-300 shrink-0">{activeSlotPreview.locatorCode}</span>
-              <span className="text-slate-400 text-[11px] truncate">
+              <span className="w-2 h-2 rounded-full bg-blue-500 dark:bg-blue-400 animate-pulse shrink-0" />
+              <span className="font-mono font-bold text-amber-700 dark:text-amber-300 shrink-0">{activeSlotPreview.locatorCode}</span>
+              <span className="text-slate-600 dark:text-slate-400 text-[11px] truncate">
                 {activeSlotPreview.item
                   ? `${activeSlotPreview.item.modelHE} (${activeSlotPreview.item.quantity}U)`
                   : (isEn ? 'Empty slot, ready to receive' : 'ตำแหน่งว่าง พร้อมรับเข้า')}
               </span>
-              <span className="hidden sm:inline text-[10px] text-blue-300/80 bg-blue-950/60 px-2 py-0.5 rounded-full border border-blue-500/30">
+              <span className="hidden sm:inline text-[10px] text-blue-700 dark:text-blue-300/80 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-full border border-blue-200 dark:border-blue-500/30">
                 {isEn ? 'Double-click to transact (IN / OUT / Move)' : 'ดับเบิ้ลคลิก เพื่อทำธุรกรรม (รับเข้า/เบิกออก/ย้าย)'}
               </span>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
+              {activeSlotPreview.item && onEditItem && (
+                <button
+                  type="button"
+                  onClick={() => onEditItem(activeSlotPreview.item!)}
+                  className="px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-lg text-[11px] shadow-sm transition-all"
+                >
+                  {isEn ? 'Edit' : 'แก้ไข'}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -824,7 +837,7 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveSlotPreview(null)}
-                className="text-slate-400 hover:text-white text-xs px-1"
+                className="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white text-xs px-1"
                 title={isEn ? 'Close' : 'ปิด'}
               >
                 ✕
@@ -849,6 +862,7 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
         slotData={selectedSlotModal}
         onOpenScanner={onOpenScanner}
         onRelocateItem={onRelocateItem}
+        onEditItem={onEditItem}
       />
     </div>
   );

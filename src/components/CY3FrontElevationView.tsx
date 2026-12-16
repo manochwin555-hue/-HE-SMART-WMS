@@ -148,17 +148,17 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
   }, [activeRow]);
 
   return (
-    <div className="w-full h-full min-h-0 bg-slate-900 border border-slate-800 rounded-xl overflow-hidden flex flex-col shadow-2xl animate-fadeIn">
+    <div className="w-full h-full min-h-0 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden flex flex-col shadow-sm dark:shadow-2xl animate-fadeIn">
       {/* 1. Top Controls & Row Selectors */}
-      <div className="px-3 sm:px-4 py-2 bg-slate-950/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div className="px-3 sm:px-4 py-2 bg-white/95 dark:bg-slate-950/90 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-blue-600/20 text-blue-400 border border-blue-500/30">
+          <div className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-600/20 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-500/30">
             <Building2 className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="font-black text-xs sm:text-sm text-white flex items-center gap-2">
+            <h3 className="font-black text-xs sm:text-sm text-slate-900 dark:text-white flex items-center gap-2">
               <span>{isEn ? 'Front Elevation View L1-L4' : 'มุมมองหน้าตรง L1-L4 (Front Elevation)'}</span>
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30 font-bold">
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30 font-bold">
                 {isEn ? 'A/D 25 · B/C 23 Bays × 4 Levels' : 'A/D 25 • B/C 23 เสา x 4 ชั้น'}
               </span>
             </h3>
@@ -171,7 +171,7 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
         </div>
 
         {/* Row Switcher Tabs */}
-        <div className="flex items-center bg-slate-900 p-0.5 rounded-lg border border-slate-800 gap-1">
+        <div className="flex items-center bg-slate-100 dark:bg-slate-900 p-0.5 rounded-lg border border-slate-200 dark:border-slate-800 gap-1">
           {(['A', 'B', 'C', 'D', 'ALL'] as const).map((r) => {
             const rowHasMatch = Boolean(
               activeSearch &&
@@ -188,10 +188,10 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
                   rowHasMatch
                     ? activeRow === r
                       ? 'bg-emerald-600 text-white ring-2 ring-emerald-300 shadow-[0_0_12px_rgba(52,211,153,0.6)]'
-                      : 'bg-emerald-950/80 text-emerald-200 border border-emerald-400/80 ring-1 ring-emerald-400/60'
+                      : 'bg-emerald-50 text-emerald-800 border border-emerald-400 dark:bg-emerald-950/80 dark:text-emerald-200 dark:border-emerald-400/80 ring-1 ring-emerald-400/60'
                     : activeRow === r
                     ? 'bg-blue-600 text-white shadow-md'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800'
                 }`}
               >
                 {rowHasMatch && <span className="w-2 h-2 rounded-full bg-emerald-300 animate-ping shrink-0" />}
@@ -212,7 +212,7 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
       </div>
 
       {/* 2. Elevation Diagrams Canvas */}
-      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto p-2 sm:p-3 bg-slate-950/70 space-y-3">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto p-2 sm:p-3 bg-slate-100/70 dark:bg-slate-950/70 space-y-3">
         {rowsToRender.map((row) => {
           // Count occupied in this row
           const rowMaxCapacity = row.totalBays * 4;
@@ -225,31 +225,31 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
           }
 
           return (
-            <div key={row.rowCode} className="space-y-3 bg-slate-900/90 border border-slate-800 rounded-xl p-4 shadow-xl">
+            <div key={row.rowCode} className="space-y-3 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm dark:shadow-xl">
               
               {/* Row Header Banner */}
-              <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+              <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800/80 pb-2.5">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-lg bg-[#002060] border border-blue-400/80 flex items-center justify-center text-white font-black text-sm shadow-md">
                     {row.rowCode}
                   </div>
                   <div>
-                    <div className="font-black text-xs sm:text-sm text-white flex items-center gap-2">
+                    <div className="font-black text-xs sm:text-sm text-slate-900 dark:text-white flex items-center gap-2">
                       <span>{isEn ? row.nameEn : row.name}</span>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-900/60 text-blue-200 border border-blue-700/50">
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-900/60 text-blue-700 dark:text-blue-200 border border-blue-200 dark:border-blue-700/50">
                         {row.locatorSign}
                       </span>
                     </div>
-                    <div className="text-[10.5px] text-slate-400">{isEn ? row.descriptionEn : row.description}</div>
+                    <div className="text-[10.5px] text-slate-500 dark:text-slate-400">{isEn ? row.descriptionEn : row.description}</div>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3 text-xs font-mono">
-                  <span className="text-slate-400">
+                  <span className="text-slate-500 dark:text-slate-400">
                     {isEn ? 'Stored: ' : 'จัดเก็บจริง: '}
-                    <strong className="text-emerald-400">{rowOccupied}</strong> / {rowMaxCapacity} {isEn ? 'Pallets' : 'พาเลท'}
+                    <strong className="text-emerald-600 dark:text-emerald-400">{rowOccupied}</strong> / {rowMaxCapacity} {isEn ? 'Pallets' : 'พาเลท'}
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 font-bold border border-blue-500/30">
+                  <span className="px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 font-bold border border-blue-200 dark:border-blue-500/30">
                     {Math.round((rowOccupied / rowMaxCapacity) * 100)}% Occupancy
                   </span>
                 </div>
@@ -268,7 +268,7 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
                           return (
                             <div
                               key={bayNum}
-                              className="text-center font-mono text-[9px] text-slate-600/60 py-0.5 rounded border border-dashed border-slate-800/60"
+                              className="text-center font-mono text-[9px] text-slate-400 dark:text-slate-600/60 py-0.5 rounded border border-dashed border-slate-300 dark:border-slate-800/60"
                               title={isEn ? 'Open tail clearance' : 'พื้นที่โล่งท้ายแถว'}
                             >
                               —
@@ -278,7 +278,7 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
                         return (
                           <div
                             key={bayNum}
-                            className="text-center font-mono text-[10px] font-bold text-slate-400 bg-slate-950 py-0.5 rounded border border-slate-800"
+                            className="text-center font-mono text-[10px] font-bold text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-950 py-0.5 rounded border border-slate-200 dark:border-slate-800"
                           >
                             Bay {bayNum}
                           </div>
@@ -295,7 +295,7 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
                         
                         {/* Left Level Indicator & Height Marker */}
                         <div className="w-16 shrink-0 flex flex-col items-end pr-2 text-right">
-                          <span className="text-xs font-mono font-black text-blue-400">
+                          <span className="text-xs font-mono font-black text-blue-600 dark:text-blue-400">
                             L{lvl}
                           </span>
                           <span className="text-[9px] font-mono text-slate-500 leading-tight">
@@ -310,7 +310,7 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
                               return (
                                 <div
                                   key={bayNum}
-                                  className="flex-1 rounded-sm border border-dashed border-slate-800/40 bg-slate-950/20"
+                                  className="flex-1 rounded-sm border border-dashed border-slate-300 dark:border-slate-800/40 bg-slate-100/60 dark:bg-slate-950/20"
                                 />
                               );
                             }
@@ -399,7 +399,7 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
                                 {lvl > 1 ? (
                                   <div className="absolute -bottom-[2px] left-0 right-0 h-[3px] bg-orange-500 rounded-full shadow-xs z-10" />
                                 ) : (
-                                  <div className="absolute -bottom-[2px] left-0 right-0 h-[1px] bg-slate-700 rounded-full z-10" />
+                                  <div className="absolute -bottom-[2px] left-0 right-0 h-[1px] bg-slate-400 dark:bg-slate-700 rounded-full z-10" />
                                 )}
                               </div>
                             );
@@ -411,7 +411,7 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
 
                   {/* Floor Level Foundation Concrete Slab */}
                   <div className="flex items-center pl-16 pr-2 pt-1 gap-1">
-                    <div className="w-full h-2 bg-slate-800 border-t border-slate-700 rounded-b flex items-center justify-center">
+                    <div className="w-full h-2 bg-slate-200 dark:bg-slate-800 border-t border-slate-300 dark:border-slate-700 rounded-b flex items-center justify-center">
                       <span className="text-[7.5px] font-mono text-slate-500 uppercase tracking-widest">
                         Concrete Floor Level &bull; CY3 Tent Slab
                       </span>
@@ -427,35 +427,35 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
       </div>
 
       {/* 3. Footer Legend */}
-      <div className="px-4 py-2.5 bg-slate-950 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-300">
+      <div className="px-4 py-2.5 bg-white dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-700 dark:text-slate-300">
         <div className="flex items-center gap-4 flex-wrap text-[11px]">
           <div className="flex items-center gap-1.5">
             <div className="w-3.5 h-3.5 rounded border" style={{ backgroundColor: COLOR_TOKENS.EMPTY.bg, borderColor: COLOR_TOKENS.EMPTY.border }} />
-            <span className="text-slate-400">{isEn ? COLOR_TOKENS.EMPTY.labelEn : COLOR_TOKENS.EMPTY.label}</span>
+            <span className="text-slate-600 dark:text-slate-400">{isEn ? COLOR_TOKENS.EMPTY.labelEn : COLOR_TOKENS.EMPTY.label}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3.5 h-3.5 rounded border" style={{ backgroundColor: COLOR_TOKENS.OCCUPIED.bg, borderColor: COLOR_TOKENS.OCCUPIED.border }} />
-            <span className="text-slate-200">{isEn ? COLOR_TOKENS.OCCUPIED.labelEn : COLOR_TOKENS.OCCUPIED.label}</span>
+            <span className="text-slate-800 dark:text-slate-200">{isEn ? COLOR_TOKENS.OCCUPIED.labelEn : COLOR_TOKENS.OCCUPIED.label}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3.5 h-3.5 rounded border" style={{ backgroundColor: COLOR_TOKENS.AGING_WARNING.bg, borderColor: COLOR_TOKENS.AGING_WARNING.border }} />
-            <span className="text-amber-300">{isEn ? COLOR_TOKENS.AGING_WARNING.labelEn : COLOR_TOKENS.AGING_WARNING.label}</span>
+            <span className="text-amber-700 dark:text-amber-300">{isEn ? COLOR_TOKENS.AGING_WARNING.labelEn : COLOR_TOKENS.AGING_WARNING.label}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3.5 h-3.5 rounded border" style={{ backgroundColor: COLOR_TOKENS.URGENT.bg, borderColor: COLOR_TOKENS.URGENT.border }} />
-            <span className="text-orange-300">{isEn ? COLOR_TOKENS.URGENT.labelEn : COLOR_TOKENS.URGENT.label}</span>
+            <span className="text-orange-700 dark:text-orange-300">{isEn ? COLOR_TOKENS.URGENT.labelEn : COLOR_TOKENS.URGENT.label}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3.5 h-3.5 rounded border" style={{ backgroundColor: COLOR_TOKENS.OVERDUE_CRITICAL.bg, borderColor: COLOR_TOKENS.OVERDUE_CRITICAL.border }} />
-            <span className="text-rose-300">{isEn ? COLOR_TOKENS.OVERDUE_CRITICAL.labelEn : COLOR_TOKENS.OVERDUE_CRITICAL.label}</span>
+            <span className="text-rose-700 dark:text-rose-300">{isEn ? COLOR_TOKENS.OVERDUE_CRITICAL.labelEn : COLOR_TOKENS.OVERDUE_CRITICAL.label}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3.5 h-3.5 rounded border-2" style={{ backgroundColor: COLOR_TOKENS.OCCUPIED.bg, borderColor: COLOR_TOKENS.SEARCH_MATCH.border }} />
-            <span className="text-emerald-300">{isEn ? COLOR_TOKENS.SEARCH_MATCH.labelEn : COLOR_TOKENS.SEARCH_MATCH.label}</span>
+            <span className="text-emerald-700 dark:text-emerald-300">{isEn ? COLOR_TOKENS.SEARCH_MATCH.labelEn : COLOR_TOKENS.SEARCH_MATCH.label}</span>
           </div>
         </div>
 
-        <div className="font-mono text-slate-400 text-[10.5px]">
+        <div className="font-mono text-slate-500 dark:text-slate-400 text-[10.5px]">
           {isEn ? 'Click any slot to open 4-level inspector (Unified Modal)' : 'คลิกช่องใดก็ได้เพื่อเปิดหน้าต่างตรวจสอบ 4 ชั้น (Unified Modal)'}
         </div>
       </div>

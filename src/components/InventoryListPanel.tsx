@@ -5,7 +5,6 @@ import {
   ShieldAlert, 
   AlertTriangle, 
   CheckCircle2, 
-  Layers, 
   ArrowUpRight, 
   ArrowDownRight, 
   SlidersHorizontal,
@@ -31,7 +30,8 @@ import {
   Check,
   AlertCircle,
   Loader2,
-  Table2
+  Table2,
+  Pencil
 } from 'lucide-react';
 import { HighlightText } from './GlobalSearchZoneLookup';
 import { useTranslation } from '../i18n/i18nContext';
@@ -53,7 +53,7 @@ interface InventoryListPanelProps {
   setActiveFacilityId?: (id: string) => void;
   globalSearchQuery?: string;
   onUpdateSearchQuery?: (q: string) => void;
-  onOpen3DForLocator: (zone: StorageZone, bayNumber: number) => void;
+  onOpen3DForLocator?: (zone: StorageZone, bayNumber: number) => void;
   onOpenScanForLevel: (
     zone: StorageZone,
     bayNumber: number,
@@ -64,6 +64,7 @@ interface InventoryListPanelProps {
     item?: InventoryItem
   ) => void;
   onOpenVinylAction?: (item: InventoryItem) => void;
+  onEditItem?: (item: InventoryItem) => void;
   agingConfig?: AgingThresholdConfig;
   onQuickPickItem?: (item: InventoryItem) => void;
 }
@@ -89,9 +90,9 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
   setActiveFacilityId,
   globalSearchQuery = '',
   onUpdateSearchQuery,
-  onOpen3DForLocator,
   onOpenScanForLevel,
   onOpenVinylAction,
+  onEditItem,
   agingConfig,
   onQuickPickItem,
 }) => {
@@ -573,18 +574,18 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
         return (
           <div
             data-testid="slot-conflict-banner"
-            className="bg-rose-950 border-2 border-rose-500 rounded-xl p-3 text-rose-100 shadow-md space-y-1.5"
+            className="bg-rose-50 dark:bg-rose-950 border-2 border-rose-300 dark:border-rose-500 rounded-xl p-3 text-rose-900 dark:text-rose-100 shadow-md space-y-1.5"
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs sm:text-sm font-black text-rose-200">
-                <AlertOctagon className="w-4 h-4 text-rose-400 shrink-0" />
+              <div className="flex items-center gap-2 text-xs sm:text-sm font-black text-rose-800 dark:text-rose-200">
+                <AlertOctagon className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                 <span>
                   {isEn
                     ? `Locator Conflict Detected (${slotConflicts.length} slot${slotConflicts.length > 1 ? 's' : ''}) — Original records & HOLD statuses preserved`
                     : `ตรวจพบพิกัดจัดเก็บซ้ำซ้อน (Conflict ${slotConflicts.length} ช่อง) — ระบบเก็บยอดและสถานะ HOLD เดิมไว้ครบทุกก้อน`}
                 </span>
               </div>
-              <span className="text-[10px] font-mono bg-rose-900/90 border border-rose-400/50 px-2 py-0.5 rounded font-bold text-rose-200 shrink-0">
+              <span className="text-[10px] font-mono bg-rose-100 dark:bg-rose-900/90 border border-rose-300 dark:border-rose-400/50 px-2 py-0.5 rounded font-bold text-rose-700 dark:text-rose-200 shrink-0">
                 AUD-05 CONFLICT
               </span>
             </div>
@@ -592,15 +593,15 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
               {slotConflicts.map((c) => (
                 <div
                   key={c.locatorKey}
-                  className="bg-slate-950/70 border border-rose-500/40 rounded-lg px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-1.5"
+                  className="bg-white dark:bg-slate-950/70 border border-rose-200 dark:border-rose-500/40 rounded-lg px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-1.5"
                 >
                   <div>
-                    <span className="font-mono font-black text-amber-300">{c.locatorKey}</span>
-                    <span className="text-rose-200 ml-1.5">
+                    <span className="font-mono font-black text-amber-700 dark:text-amber-300">{c.locatorKey}</span>
+                    <span className="text-rose-700 dark:text-rose-200 ml-1.5">
                       ({c.items.length} {isEn ? 'records' : 'รายการ'} · {c.models.join(' / ')})
                     </span>
                   </div>
-                  <div className="font-mono font-bold text-white flex items-center gap-1.5">
+                  <div className="font-mono font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                     <span>{c.totalQty.toLocaleString()} {isEn ? 'pcs' : 'ชิ้น'}</span>
                     {c.hasHoldItem && (
                       <span className="px-1.5 py-0.2 rounded bg-rose-600 text-white text-[9.5px] font-black">HOLD</span>
@@ -614,12 +615,12 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
       })()}
 
       {/* 📊 UNIFIED COMPACT STATUS TABS BAR (Stock & Aging Status Tabs) */}
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-2 sm:p-2.5 shadow-sm space-y-2">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-2 sm:p-2.5 shadow-sm space-y-2">
         <div className="flex items-center justify-between px-1">
-          <div className="flex items-center space-x-2 text-xs font-bold text-slate-300">
-            <ClockAlert className="w-3.5 h-3.5 text-amber-400" />
+          <div className="flex items-center space-x-2 text-xs font-bold text-slate-700 dark:text-slate-300">
+            <ClockAlert className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
             <span>{isEn ? 'Stock Status & Storage Age (5-Level Aging + Safety Stock)' : 'สถานะสต็อก & อายุจัดเก็บ (เฝ้าระวัง 5 ระดับ + Safety Stock)'}</span>
-            <span className="text-[10px] text-slate-400 hidden sm:inline">{isEn ? '(Click tab to filter)' : '(คลิกแท็บเพื่อกรองทันที)'}</span>
+            <span className="text-[10px] text-slate-500 dark:text-slate-400 hidden sm:inline">{isEn ? '(Click tab to filter)' : '(คลิกแท็บเพื่อกรองทันที)'}</span>
           </div>
           {(agingFilter !== 'ALL' || filterMode !== 'ALL') && (
             <button
@@ -627,7 +628,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                 setAgingFilter('ALL');
                 setFilterMode('ALL');
               }}
-              className="text-[11px] font-bold text-blue-400 hover:text-blue-300 inline-flex items-center space-x-1"
+              className="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 inline-flex items-center space-x-1"
             >
               <span>{isEn ? 'Reset Status Filter' : 'รีเซ็ตตัวกรองสถานะ'}</span>
               <X className="w-3 h-3 ml-0.5" />
@@ -646,19 +647,19 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
             }}
             className={`p-1.5 sm:p-2 rounded-lg border text-left transition-all relative overflow-hidden flex flex-col justify-between ${
               filterMode === 'ALL' && agingFilter === 'ALL'
-                ? 'bg-blue-600/20 border-blue-500 text-white ring-1 ring-blue-500'
-                : 'bg-slate-800/80 border-slate-700/80 text-slate-300 hover:bg-slate-800 hover:border-slate-600'
+                ? 'bg-blue-50 dark:bg-blue-600/20 border-blue-500 text-blue-900 dark:text-white ring-1 ring-blue-500'
+                : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600'
             }`}
           >
-            <div className="flex items-center justify-between text-[10px] font-bold text-slate-400">
+            <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-slate-400">
               <span className="truncate">{isEn ? 'ALL' : 'ทั้งหมด (ALL)'}</span>
-              <Boxes className="w-3 h-3 text-slate-400" />
+              <Boxes className="w-3 h-3 text-slate-500 dark:text-slate-400" />
             </div>
             <div className="mt-1 flex items-baseline justify-between">
-              <span className="text-base sm:text-lg font-black font-mono text-white leading-none">
+              <span className="text-base sm:text-lg font-black font-mono text-slate-900 dark:text-white leading-none">
                 {items.length}
               </span>
-              <span className="text-[10px] text-slate-400 font-mono">100%</span>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">100%</span>
             </div>
           </button>
 
@@ -671,22 +672,22 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
             }}
             className={`p-1.5 sm:p-2 rounded-lg border text-left transition-all relative overflow-hidden flex flex-col justify-between ${
               agingFilter === 'NORMAL'
-                ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 ring-1 ring-emerald-500'
-                : 'bg-slate-800/80 border-slate-700/80 text-slate-300 hover:bg-emerald-950/30 hover:border-emerald-700/60'
+                ? 'bg-emerald-50 dark:bg-emerald-500/20 border-emerald-500 text-emerald-800 dark:text-emerald-300 ring-1 ring-emerald-500'
+                : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-300 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/30 hover:border-emerald-300 dark:hover:border-emerald-700/60'
             }`}
           >
             <div className="flex items-center justify-between text-[10px] font-bold">
-              <span className="flex items-center gap-1 text-emerald-400 truncate">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+              <span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-400 truncate">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 shrink-0"></span>
                 1. NORMAL
               </span>
-              <span className="text-[9px] text-slate-400 font-mono">0-{agingConfig?.safeDaysMax ?? 21}d</span>
+              <span className="text-[9px] text-slate-500 dark:text-slate-400 font-mono">0-{agingConfig?.safeDaysMax ?? 21}d</span>
             </div>
             <div className="mt-1 flex items-baseline justify-between">
-              <span className="text-base sm:text-lg font-black font-mono text-emerald-400 leading-none">
+              <span className="text-base sm:text-lg font-black font-mono text-emerald-700 dark:text-emerald-400 leading-none">
                 {agingSummaryStats.normal}
               </span>
-              <span className="text-[10px] text-emerald-400/80 font-mono">{agingSummaryStats.normalPct}%</span>
+              <span className="text-[10px] text-emerald-600 dark:text-emerald-400/80 font-mono">{agingSummaryStats.normalPct}%</span>
             </div>
           </button>
 
@@ -699,22 +700,22 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
             }}
             className={`p-1.5 sm:p-2 rounded-lg border text-left transition-all relative overflow-hidden flex flex-col justify-between ${
               agingFilter === 'WARNING'
-                ? 'bg-yellow-500/20 border-yellow-500 text-yellow-300 ring-1 ring-yellow-500'
-                : 'bg-slate-800/80 border-slate-700/80 text-slate-300 hover:bg-yellow-950/30 hover:border-yellow-700/60'
+                ? 'bg-yellow-50 dark:bg-yellow-500/20 border-yellow-500 text-yellow-800 dark:text-yellow-300 ring-1 ring-yellow-500'
+                : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-300 hover:bg-yellow-50/70 dark:hover:bg-yellow-950/30 hover:border-yellow-300 dark:hover:border-yellow-700/60'
             }`}
           >
             <div className="flex items-center justify-between text-[10px] font-bold">
-              <span className="flex items-center gap-1 text-yellow-400 truncate">
-                <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 shrink-0"></span>
+              <span className="flex items-center gap-1 text-yellow-700 dark:text-yellow-400 truncate">
+                <span className="w-1.5 h-1.5 rounded-full bg-yellow-500 dark:bg-yellow-400 shrink-0"></span>
                 {isEn ? '2. AGING' : '2. เฝ้าระวัง'}
               </span>
-              <span className="text-[9px] text-slate-400 font-mono">{agingConfig?.warningDaysMin ?? 22}-{agingConfig?.warningDaysMax ?? 24}d</span>
+              <span className="text-[9px] text-slate-500 dark:text-slate-400 font-mono">{agingConfig?.warningDaysMin ?? 22}-{agingConfig?.warningDaysMax ?? 24}d</span>
             </div>
             <div className="mt-1 flex items-baseline justify-between">
-              <span className="text-base sm:text-lg font-black font-mono text-yellow-400 leading-none">
+              <span className="text-base sm:text-lg font-black font-mono text-yellow-700 dark:text-yellow-400 leading-none">
                 {agingSummaryStats.warning}
               </span>
-              <span className="text-[10px] text-yellow-400/80 font-mono">{agingSummaryStats.warningPct}%</span>
+              <span className="text-[10px] text-yellow-700/80 dark:text-yellow-400/80 font-mono">{agingSummaryStats.warningPct}%</span>
             </div>
           </button>
 
@@ -727,22 +728,22 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
             }}
             className={`p-1.5 sm:p-2 rounded-lg border text-left transition-all relative overflow-hidden flex flex-col justify-between ${
               agingFilter === 'URGENT'
-                ? 'bg-amber-500/20 border-amber-500 text-amber-300 ring-1 ring-amber-500'
-                : 'bg-slate-800/80 border-slate-700/80 text-slate-300 hover:bg-amber-950/30 hover:border-amber-700/60'
+                ? 'bg-amber-50 dark:bg-amber-500/20 border-amber-500 text-amber-800 dark:text-amber-300 ring-1 ring-amber-500'
+                : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-300 hover:bg-amber-50/70 dark:hover:bg-amber-950/30 hover:border-amber-300 dark:hover:border-amber-700/60'
             }`}
           >
             <div className="flex items-center justify-between text-[10px] font-bold">
-              <span className="flex items-center gap-1 text-amber-400 truncate">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
+              <span className="flex items-center gap-1 text-amber-700 dark:text-amber-400 truncate">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400 shrink-0"></span>
                 3. URGENT
               </span>
-              <span className="text-[9px] text-slate-400 font-mono">{agingConfig?.urgentDaysMin ?? 25}-{agingConfig?.urgentDaysMax ?? 27}d</span>
+              <span className="text-[9px] text-slate-500 dark:text-slate-400 font-mono">{agingConfig?.urgentDaysMin ?? 25}-{agingConfig?.urgentDaysMax ?? 27}d</span>
             </div>
             <div className="mt-1 flex items-baseline justify-between">
-              <span className="text-base sm:text-lg font-black font-mono text-amber-400 leading-none">
+              <span className="text-base sm:text-lg font-black font-mono text-amber-700 dark:text-amber-400 leading-none">
                 {agingSummaryStats.urgent}
               </span>
-              <span className="text-[10px] text-amber-400/80 font-mono">{agingSummaryStats.urgentPct}%</span>
+              <span className="text-[10px] text-amber-600 dark:text-amber-400/80 font-mono">{agingSummaryStats.urgentPct}%</span>
             </div>
           </button>
 
@@ -755,22 +756,22 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
             }}
             className={`p-1.5 sm:p-2 rounded-lg border text-left transition-all relative overflow-hidden flex flex-col justify-between ${
               agingFilter === 'DUE_TODAY'
-                ? 'bg-red-500/20 border-red-500 text-red-300 ring-1 ring-red-500'
-                : 'bg-slate-800/80 border-slate-700/80 text-slate-300 hover:bg-red-950/30 hover:border-red-700/60'
+                ? 'bg-red-50 dark:bg-red-500/20 border-red-500 text-red-800 dark:text-red-300 ring-1 ring-red-500'
+                : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-300 hover:bg-red-50/70 dark:hover:bg-red-950/30 hover:border-red-300 dark:hover:border-red-700/60'
             }`}
           >
             <div className="flex items-center justify-between text-[10px] font-bold">
-              <span className="flex items-center gap-1 text-red-400 truncate">
-                <span className="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0"></span>
+              <span className="flex items-center gap-1 text-red-600 dark:text-red-400 truncate">
+                <span className="w-1.5 h-1.5 rounded-full bg-red-500 dark:bg-red-400 shrink-0"></span>
                 4. DUE TODAY
               </span>
-              <span className="text-[9px] text-slate-400 font-mono">{agingConfig?.dueDay ?? 28}d</span>
+              <span className="text-[9px] text-slate-500 dark:text-slate-400 font-mono">{agingConfig?.dueDay ?? 28}d</span>
             </div>
             <div className="mt-1 flex items-baseline justify-between">
-              <span className="text-base sm:text-lg font-black font-mono text-red-400 leading-none">
+              <span className="text-base sm:text-lg font-black font-mono text-red-600 dark:text-red-400 leading-none">
                 {agingSummaryStats.dueToday}
               </span>
-              <span className="text-[10px] text-red-400/80 font-mono">{agingSummaryStats.dueTodayPct}%</span>
+              <span className="text-[10px] text-red-600/80 dark:text-red-400/80 font-mono">{agingSummaryStats.dueTodayPct}%</span>
             </div>
           </button>
 
@@ -783,23 +784,23 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
             }}
             className={`p-1.5 sm:p-2 rounded-lg border text-left transition-all relative overflow-hidden flex flex-col justify-between ${
               agingFilter === 'EXPIRED'
-                ? 'bg-rose-500/20 border-rose-500 text-rose-300 ring-1 ring-rose-500'
-                : 'bg-slate-800/80 border-slate-700/80 text-slate-300 hover:bg-rose-950/30 hover:border-rose-700/60'
+                ? 'bg-rose-50 dark:bg-rose-500/20 border-rose-500 text-rose-800 dark:text-rose-300 ring-1 ring-rose-500'
+                : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-300 hover:bg-rose-50/70 dark:hover:bg-rose-950/30 hover:border-rose-300 dark:hover:border-rose-700/60'
             }`}
           >
             <div className="flex items-center justify-between text-[10px] font-bold">
-              <span className="flex items-center gap-1 text-rose-400 truncate">
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0 animate-pulse"></span>
+              <span className="flex items-center gap-1 text-rose-600 dark:text-rose-400 truncate">
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-500 dark:bg-rose-400 shrink-0 animate-pulse"></span>
                 5. EXPIRED
               </span>
-              <span className="text-[9px] text-slate-400 font-mono">&gt;{agingConfig?.criticalDays ?? 28}d</span>
+              <span className="text-[9px] text-slate-500 dark:text-slate-400 font-mono">&gt;{agingConfig?.criticalDays ?? 28}d</span>
             </div>
             <div className="mt-1 flex items-baseline justify-between">
-              <span className="text-base sm:text-lg font-black font-mono text-rose-400 leading-none flex items-center gap-1">
+              <span className="text-base sm:text-lg font-black font-mono text-rose-600 dark:text-rose-400 leading-none flex items-center gap-1">
                 {agingSummaryStats.expired}
-                {agingSummaryStats.expired > 0 && <Flame className="w-3 h-3 text-rose-400 animate-pulse" />}
+                {agingSummaryStats.expired > 0 && <Flame className="w-3 h-3 text-rose-500 dark:text-rose-400 animate-pulse" />}
               </span>
-              <span className="text-[10px] text-rose-400/80 font-mono">{agingSummaryStats.expiredPct}%</span>
+              <span className="text-[10px] text-rose-600/80 dark:text-rose-400/80 font-mono">{agingSummaryStats.expiredPct}%</span>
             </div>
           </button>
 
@@ -812,22 +813,22 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
             }}
             className={`p-1.5 sm:p-2 rounded-lg border text-left transition-all relative overflow-hidden flex flex-col justify-between ${
               filterMode === 'LOW_STOCK'
-                ? 'bg-red-500/20 border-red-500 text-red-300 ring-1 ring-red-500'
-                : 'bg-slate-800/80 border-slate-700/80 text-slate-300 hover:bg-red-950/30 hover:border-red-700/60'
+                ? 'bg-red-50 dark:bg-red-500/20 border-red-500 text-red-800 dark:text-red-300 ring-1 ring-red-500'
+                : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-300 hover:bg-red-50/70 dark:hover:bg-red-950/30 hover:border-red-300 dark:hover:border-red-700/60'
             }`}
           >
             <div className="flex items-center justify-between text-[10px] font-bold">
-              <span className="flex items-center gap-1 text-red-400 truncate">
-                <AlertTriangle className="w-3 h-3 text-red-400 shrink-0" />
+              <span className="flex items-center gap-1 text-red-600 dark:text-red-400 truncate">
+                <AlertTriangle className="w-3 h-3 text-red-600 dark:text-red-400 shrink-0" />
                 {isEn ? 'Low Safety' : 'ขาด Safety'}
               </span>
-              <span className="text-[9px] text-slate-400 font-mono">&lt;Deficit</span>
+              <span className="text-[9px] text-slate-500 dark:text-slate-400 font-mono">&lt;Deficit</span>
             </div>
             <div className="mt-1 flex items-baseline justify-between">
-              <span className="text-base sm:text-lg font-black font-mono text-red-400 leading-none">
+              <span className="text-base sm:text-lg font-black font-mono text-red-600 dark:text-red-400 leading-none">
                 {lowStockItems.length}
               </span>
-              <span className="text-[10px] text-red-400/80 font-mono">
+              <span className="text-[10px] text-red-600/80 dark:text-red-400/80 font-mono">
                 {Math.round((lowStockItems.length / (items.length || 1)) * 100)}%
               </span>
             </div>
@@ -842,29 +843,29 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
             }}
             className={`p-1.5 sm:p-2 rounded-lg border text-left transition-all relative overflow-hidden flex flex-col justify-between ${
               agingFilter === 'RUBBER_CAP'
-                ? 'bg-indigo-500/20 border-indigo-500 text-indigo-300 ring-1 ring-indigo-500'
-                : 'bg-slate-800/80 border-slate-700/80 text-slate-300 hover:bg-indigo-950/30 hover:border-indigo-700/60'
+                ? 'bg-indigo-50 dark:bg-indigo-500/20 border-indigo-500 text-indigo-800 dark:text-indigo-300 ring-1 ring-indigo-500'
+                : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-300 hover:bg-indigo-50/70 dark:hover:bg-indigo-950/30 hover:border-indigo-300 dark:hover:border-indigo-700/60'
             }`}
           >
             <div className="flex items-center justify-between text-[10px] font-bold">
-              <span className="flex items-center gap-1 text-indigo-400 truncate">
-                <Wrench className="w-2.5 h-2.5 text-indigo-400 shrink-0" />
+              <span className="flex items-center gap-1 text-indigo-600 dark:text-indigo-400 truncate">
+                <Wrench className="w-2.5 h-2.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
                 {isEn ? 'Rubber Cap' : 'จุกยาง'}
               </span>
-              <span className="text-[9px] text-slate-400 font-mono">&gt;{agingConfig?.indoorRubberCapDays ?? 28}d</span>
+              <span className="text-[9px] text-slate-500 dark:text-slate-400 font-mono">&gt;{agingConfig?.indoorRubberCapDays ?? 28}d</span>
             </div>
             <div className="mt-1 flex items-baseline justify-between">
-              <span className="text-base sm:text-lg font-black font-mono text-indigo-400 leading-none">
+              <span className="text-base sm:text-lg font-black font-mono text-indigo-600 dark:text-indigo-400 leading-none">
                 {agingSummaryStats.rubberCapCount}
               </span>
-              <span className="text-[10px] text-indigo-400/80 font-mono">{agingSummaryStats.rubberCapPct}%</span>
+              <span className="text-[10px] text-indigo-600/80 dark:text-indigo-400/80 font-mono">{agingSummaryStats.rubberCapPct}%</span>
             </div>
           </button>
         </div>
       </div>
 
       {/* Compact Main Search Bar & Filter Toolbar */}
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-2.5 sm:p-3 text-white shadow-xs space-y-2.5">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5 sm:p-3 text-slate-800 dark:text-white shadow-xs space-y-2.5">
         {/* Row 1: Global Search + Safety Threshold + Multi Dropdowns */}
         <div className="flex flex-wrap items-center gap-2">
           {/* Global Input Search */}
@@ -875,12 +876,12 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
               value={searchTerm}
               onChange={(e) => handleSearchChange(e.target.value)}
               placeholder={isEn ? 'Search P/No, Model, Locator, Zone, Line, QR...' : 'ค้นหา P/No, Model, Locator, Zone, Line, QR...'}
-              className="w-full bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-lg pl-8 pr-7 py-1 text-xs text-white placeholder-slate-400 focus:outline-none"
+              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:border-blue-500 rounded-lg pl-8 pr-7 py-1 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none"
             />
             {searchTerm && (
               <button
                 onClick={() => handleSearchChange('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-white"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-white"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -888,14 +889,14 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
           </div>
 
           {/* Safety Stock Threshold Input */}
-          <div className="flex items-center space-x-1.5 bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700 text-xs shrink-0">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-amber-400" />
-            <span className="text-slate-300 font-semibold text-[11px]">Safety:</span>
+          <div className="flex items-center space-x-1.5 bg-slate-50 dark:bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 text-xs shrink-0">
+            <SlidersHorizontal className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+            <span className="text-slate-700 dark:text-slate-300 font-semibold text-[11px]">Safety:</span>
             <input
               type="number"
               value={globalSafetyThreshold}
               onChange={(e) => setGlobalSafetyThreshold(Math.max(10, Number(e.target.value)))}
-              className="w-14 bg-slate-900 border border-slate-600 rounded px-1.5 py-0.5 text-xs font-bold text-amber-300 text-center focus:outline-none focus:border-amber-400"
+              className="w-14 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded px-1.5 py-0.5 text-xs font-bold text-amber-700 dark:text-amber-300 text-center focus:outline-none focus:border-amber-500 dark:focus:border-amber-400"
             />
           </div>
 
@@ -909,7 +910,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                   setActiveFacilityId(e.target.value);
                 }
               }}
-              className="bg-slate-800 border border-slate-700 text-blue-300 font-bold px-2 py-1 rounded-lg text-xs focus:outline-none focus:border-blue-500"
+              className="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-blue-700 dark:text-blue-300 font-bold px-2 py-1 rounded-lg text-xs focus:outline-none focus:border-blue-500"
             >
               <option value="ALL">{isEn ? '🌐 All Warehouses' : '🌐 ทุกคลัง'}</option>
               {facilities.map((fac) => (
@@ -924,7 +925,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
           <select
             value={zoneFilter}
             onChange={(e) => setZoneFilter(e.target.value)}
-            className="bg-slate-800 border border-slate-700 text-slate-200 font-bold px-2 py-1 rounded-lg text-xs focus:outline-none focus:border-blue-500"
+            className="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold px-2 py-1 rounded-lg text-xs focus:outline-none focus:border-blue-500"
           >
             <option value="ALL">{isEn ? '🌐 All Zones' : '🌐 ทุกโซน/ทุกคลัง'}</option>
             <optgroup label={isEn ? '📍 Main Campus Zones' : '📍 โซนหลัก (Main Campus Zones)'}>
@@ -954,7 +955,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
           <select
             value={lineFilter}
             onChange={(e) => setLineFilter(e.target.value)}
-            className="bg-slate-800 border border-slate-700 text-slate-200 font-bold px-2 py-1 rounded-lg text-xs focus:outline-none focus:border-blue-500"
+            className="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold px-2 py-1 rounded-lg text-xs focus:outline-none focus:border-blue-500"
           >
             <option value="ALL">{isEn ? 'All Lines' : 'ทุก Line'}</option>
             {['HE1', 'HE2', 'HE3', 'REPAIR'].map((line) => (
@@ -968,7 +969,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
           <select
             value={levelFilter}
             onChange={(e) => setLevelFilter(e.target.value)}
-            className="bg-slate-800 border border-slate-700 text-slate-200 font-bold px-2 py-1 rounded-lg text-xs focus:outline-none focus:border-blue-500"
+            className="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold px-2 py-1 rounded-lg text-xs focus:outline-none focus:border-blue-500"
           >
             <option value="ALL">{isEn ? 'All Levels' : 'ทุกชั้น'}</option>
             <option value="1">{isEn ? 'Level 1' : 'ชั้น 1'}</option>
@@ -983,8 +984,8 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
             onChange={(e) => setAgingFilter(e.target.value)}
             className={`border font-bold px-2.5 py-1 rounded-lg text-xs focus:outline-none ${
               agingFilter !== 'ALL'
-                ? 'bg-amber-950 border-amber-500 text-amber-300'
-                : 'bg-slate-800 border-slate-700 text-slate-200 focus:border-blue-500'
+                ? 'bg-amber-50 dark:bg-amber-950 border-amber-400 dark:border-amber-500 text-amber-800 dark:text-amber-300'
+                : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 focus:border-blue-500'
             }`}
           >
             <option value="ALL">{isEn ? 'All Aging Statuses' : 'ทุกสถานะเฝ้าระวัง (ทั้งหมด)'}</option>
@@ -998,8 +999,8 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
           </select>
 
           {/* Sort By Dropdown Selector */}
-          <div className="flex items-center space-x-1 shrink-0 bg-slate-800 border border-slate-700 rounded-lg px-2 py-0.5">
-            <ArrowUpDown className="w-3 h-3 text-slate-400" />
+          <div className="flex items-center space-x-1 shrink-0 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-0.5">
+            <ArrowUpDown className="w-3 h-3 text-slate-500 dark:text-slate-400" />
             <select
               value={`${sortField}_${sortDirection}`}
               onChange={(e) => {
@@ -1023,7 +1024,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                   }
                 }
               }}
-              className="bg-transparent text-slate-200 font-bold text-xs focus:outline-none cursor-pointer"
+              className="bg-transparent text-slate-700 dark:text-slate-200 font-bold text-xs focus:outline-none cursor-pointer"
             >
               <option value="AGING_DAYS_DESC">{isEn ? '⏰ FIFO (Oldest First)' : '⏰ FIFO (เก่าสุดไปใหม่สุด)'}</option>
               <option value="AGING_DAYS_ASC">{isEn ? '🆕 LIFO (Newest First)' : '🆕 LIFO (ใหม่สุดไปเก่าสุด)'}</option>
@@ -1038,11 +1039,11 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
         </div>
 
         {/* Row 2: Quick Priority Sorters & Result Count */}
-        <div className="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
           {/* Quick Sorters */}
           <div className="flex items-center flex-wrap gap-1.5 font-bold">
-            <span className="text-slate-400 text-[11px] font-semibold flex items-center gap-1 mr-0.5">
-              <ArrowUpDown className="w-3 h-3 text-slate-400" />
+            <span className="text-slate-500 dark:text-slate-400 text-[11px] font-semibold flex items-center gap-1 mr-0.5">
+              <ArrowUpDown className="w-3 h-3 text-slate-500 dark:text-slate-400" />
               {isEn ? 'Quick Sort:' : 'เรียงด่วน:'}
             </span>
 
@@ -1052,7 +1053,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
               className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-all flex items-center space-x-1 ${
                 sortField === 'AGING_DAYS' && sortDirection === 'DESC'
                   ? 'bg-amber-400 text-slate-950 border-amber-300 font-black shadow-xs ring-1 ring-amber-300'
-                  : 'bg-slate-800/90 text-amber-300 border-amber-600/40 hover:bg-amber-950/40'
+                  : 'bg-amber-50 dark:bg-slate-800/90 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-600/40 hover:bg-amber-100 dark:hover:bg-amber-950/40'
               }`}
               title={isEn ? 'Sort by FIFO (oldest pallets first for priority picking)' : 'จัดเรียงสินค้าตามหลัก FIFO (ค้างนานสุด/เข้าก่อน อยู่บนสุดเพื่อเบิกจ่ายก่อน)'}
             >
@@ -1064,8 +1065,8 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
               onClick={() => applyPresetSort('AGING_DAYS', 'ASC')}
               className={`px-2 py-1 rounded-lg border text-[11px] font-bold transition-all ${
                 sortField === 'AGING_DAYS' && sortDirection === 'ASC'
-                  ? 'bg-slate-100 text-slate-900 border-white font-black shadow-xs'
-                  : 'bg-slate-800/90 text-slate-300 border-slate-700 hover:bg-slate-700'
+                  ? 'bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-white font-black shadow-xs'
+                  : 'bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
               title={isEn ? 'Sort newest pallets first' : 'จัดเรียงสินค้าใหม่สุดก่อน'}
             >
@@ -1077,7 +1078,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
               className={`px-2 py-1 rounded-lg border text-[11px] font-bold transition-all ${
                 sortField === 'STATUS'
                   ? 'bg-rose-600 text-white border-rose-500 font-black shadow-xs'
-                  : 'bg-slate-800/90 text-slate-300 border-slate-700 hover:bg-slate-700'
+                  : 'bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
               title={isEn ? 'Most Safety Stock deficit' : 'ขาด Safety Stock มากสุด'}
             >
@@ -1089,7 +1090,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
               className={`px-2 py-1 rounded-lg border text-[11px] font-bold transition-all ${
                 sortField === 'QTY' && sortDirection === 'ASC'
                   ? 'bg-rose-600 text-white border-rose-500 font-black shadow-xs'
-                  : 'bg-slate-800/90 text-slate-300 border-slate-700 hover:bg-slate-700'
+                  : 'bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
             >
               {isEn ? '📉 Lowest Qty' : '📉 ยอดน้อยสุด'}
@@ -1100,7 +1101,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
               className={`px-2 py-1 rounded-lg border text-[11px] font-bold transition-all ${
                 sortField === 'LOCATOR'
                   ? 'bg-blue-600 text-white border-blue-500 font-black shadow-xs'
-                  : 'bg-slate-800/90 text-slate-300 border-slate-700 hover:bg-slate-700'
+                  : 'bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
             >
               {isEn ? '🏢 Locator' : '🏢 พิกัดจัดเก็บ'}
@@ -1109,11 +1110,11 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
 
           {/* Reset Filters / Showing stats */}
           <div className="flex items-center gap-2 ml-auto">
-            <span className="text-[11px] font-mono text-slate-400">
+            <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
               {isEn ? (
-                <>Showing <strong className="text-white font-bold">{filteredAndSortedItems.length}</strong> of {items.length}</>
+                <>Showing <strong className="text-slate-900 dark:text-white font-bold">{filteredAndSortedItems.length}</strong> of {items.length}</>
               ) : (
-                <>แสดง <strong className="text-white font-bold">{filteredAndSortedItems.length}</strong> จาก {items.length} รายการ</>
+                <>แสดง <strong className="text-slate-900 dark:text-white font-bold">{filteredAndSortedItems.length}</strong> จาก {items.length} รายการ</>
               )}
             </span>
 
@@ -1130,7 +1131,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                   if (setActiveFacilityId) setActiveFacilityId('ALL');
                   handleSearchChange('');
                 }}
-                className="px-2 py-1 bg-red-900/40 hover:bg-red-900/60 text-red-300 rounded-lg text-[11px] font-bold transition-all border border-red-800 flex items-center gap-1"
+                className="px-2 py-1 bg-red-50 dark:bg-red-900/40 hover:bg-red-100 dark:hover:bg-red-900/60 text-red-700 dark:text-red-300 rounded-lg text-[11px] font-bold transition-all border border-red-200 dark:border-red-800 flex items-center gap-1"
               >
                 <X className="w-3 h-3" />
                 <span>{isEn ? 'Clear All Filters' : 'ล้างตัวกรองทั้งหมด'}</span>
@@ -1144,26 +1145,26 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
       {searchTerm.trim() && partZoneMatrix && (
         <div
           data-testid="part-zone-matrix"
-          className="bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/60 border-2 border-emerald-500/40 rounded-xl p-3 sm:p-4 text-white shadow-md space-y-3"
+          className="bg-gradient-to-br from-white via-slate-50 to-emerald-50/70 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/60 border-2 border-emerald-400/60 dark:border-emerald-500/40 rounded-xl p-3 sm:p-4 text-slate-900 dark:text-white shadow-md space-y-3"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/90 pb-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800/90 pb-2.5">
             <div className="flex items-center space-x-2.5">
-              <div className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+              <div className="p-1.5 rounded-lg bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40">
                 <Table2 className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-xs sm:text-sm font-black text-white flex flex-wrap items-center gap-1.5">
+                <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white flex flex-wrap items-center gap-1.5">
                   <span>
                     {isEn
                       ? 'Part No. × Zone Stock Matrix'
                       : 'ตารางสรุปยอด Part No. แยกตามโซนจัดเก็บ (Stock Matrix)'}
                   </span>
-                  <span className="text-[11px] font-normal text-slate-300">
+                  <span className="text-[11px] font-normal text-slate-600 dark:text-slate-300">
                     — {isEn ? 'Query:' : 'คำค้น:'}{' '}
-                    <span className="font-mono font-bold text-emerald-300">"{searchTerm.trim()}"</span>
+                    <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300">"{searchTerm.trim()}"</span>
                   </span>
                 </h3>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   {isEn
                     ? 'Click any zone cell or Part No. row to cross-filter the detail table below'
                     : 'คลิกที่ช่องตัวเลขในแต่ละโซน หรือชื่อ Part No. เพื่อกรองดูพิกัดในตารางด้านล่างได้ทันที'}
@@ -1172,10 +1173,10 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-mono text-slate-200 tabular-nums">
-                <strong className="text-emerald-300">{partZoneMatrix.rows.length}</strong>{' '}
+              <span className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-mono text-slate-700 dark:text-slate-200 tabular-nums">
+                <strong className="text-emerald-700 dark:text-emerald-300">{partZoneMatrix.rows.length}</strong>{' '}
                 {isEn ? 'Parts' : 'Part'} ·{' '}
-                <strong className="text-white">{partZoneMatrix.grandTotalQty.toLocaleString()}</strong>{' '}
+                <strong className="text-slate-900 dark:text-white">{partZoneMatrix.grandTotalQty.toLocaleString()}</strong>{' '}
                 {isEn ? 'pcs' : 'ชิ้น'} ({partZoneMatrix.grandTotalPallets}P / {partZoneMatrix.grandTotalSlots}{' '}
                 {isEn ? 'slots' : 'ช่อง'})
               </span>
@@ -1204,11 +1205,11 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
           </div>
 
           {partZoneMatrix.rows.length > 0 ? (
-            <div className="overflow-x-auto max-h-72 rounded-lg border border-slate-700/80 bg-slate-950/90">
+            <div className="overflow-x-auto max-h-72 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-950/90">
               <table className="w-full text-xs text-left border-collapse">
-                <thead className="sticky top-0 z-10 bg-slate-900 text-slate-200 border-b border-slate-700 select-none">
+                <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700 select-none">
                   <tr>
-                    <th className="px-3 py-2 font-bold min-w-[180px] border-r border-slate-800">
+                    <th className="px-3 py-2 font-bold min-w-[180px] border-r border-slate-200 dark:border-slate-800">
                       {isEn ? 'Part No. / Part Name' : 'Part No. / ชื่อชิ้นส่วน'}
                     </th>
                     {MATRIX_ZONE_COLUMNS.map((col) => {
@@ -1220,40 +1221,40 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                             setSelectedMatrixModel(null);
                             setZoneFilter((prev) => (prev === col.key ? 'ALL' : col.key));
                           }}
-                          className={`px-2.5 py-2 text-right font-bold min-w-[108px] cursor-pointer transition-colors border-r border-slate-800/80 ${
-                            isColActive ? 'bg-emerald-900/50 text-emerald-200' : `${col.headerBg} hover:bg-slate-800`
+                          className={`px-2.5 py-2 text-right font-bold min-w-[108px] cursor-pointer transition-colors border-r border-slate-200 dark:border-slate-800/80 ${
+                            isColActive ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200' : `${col.headerBg} hover:bg-slate-100 dark:hover:bg-slate-800`
                           }`}
                           title={isEn ? `Click to filter all parts in ${col.labelEn}` : `คลิกเพื่อกรองเฉพาะโซน ${col.labelTh}`}
                         >
                           <div className={`text-[11px] font-black ${col.accentText}`}>
                             {isEn ? col.labelEn : col.labelTh}
                           </div>
-                          <div className="text-[9.5px] font-normal text-slate-400">
+                          <div className="text-[9.5px] font-normal text-slate-500 dark:text-slate-400">
                             {isEn ? 'Qty (P / Slots)' : 'จำนวน (P / ช่อง)'}
                           </div>
                         </th>
                       );
                     })}
-                    <th className="px-3 py-2 text-right font-black min-w-[118px] bg-emerald-950/60 text-emerald-300">
+                    <th className="px-3 py-2 text-right font-black min-w-[118px] bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
                       <div>{isEn ? 'Total' : 'รวมทั้งหมด'}</div>
-                      <div className="text-[9.5px] font-normal text-emerald-200/70">
+                      <div className="text-[9.5px] font-normal text-emerald-600/80 dark:text-emerald-200/70">
                         {isEn ? 'Qty (P / Slots)' : 'จำนวน (P / ช่อง)'}
                       </div>
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/80">
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800/80">
                   {partZoneMatrix.rows.map((row) => {
                     const isRowSelected = selectedMatrixModel === row.modelHE;
                     return (
                       <tr
                         key={row.modelHE}
                         className={`transition-colors ${
-                          isRowSelected ? 'bg-emerald-950/35' : 'hover:bg-slate-900/80'
+                          isRowSelected ? 'bg-emerald-50 dark:bg-emerald-950/35' : 'hover:bg-slate-50 dark:hover:bg-slate-900/80'
                         }`}
                       >
                         {/* Part No. + Name */}
-                        <td className="px-3 py-2 border-r border-slate-800/80">
+                        <td className="px-3 py-2 border-r border-slate-200 dark:border-slate-800/80">
                           <button
                             type="button"
                             onClick={() => {
@@ -1267,7 +1268,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                             className="text-left w-full group"
                             title={isEn ? `Filter table for ${row.modelHE}` : `คลิกเพื่อกรองเฉพาะ ${row.modelHE}`}
                           >
-                            <div className="font-mono font-black text-xs text-emerald-300 group-hover:text-emerald-200 flex items-center gap-1.5">
+                            <div className="font-mono font-black text-xs text-emerald-700 dark:text-emerald-300 group-hover:text-emerald-600 dark:group-hover:text-emerald-200 flex items-center gap-1.5">
                               <HighlightText text={row.modelHE} search={searchTerm} />
                               {isRowSelected && zoneFilter === 'ALL' && (
                                 <span className="text-[9px] px-1 py-0.2 rounded bg-emerald-600 text-white font-bold">
@@ -1275,11 +1276,11 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                                 </span>
                               )}
                             </div>
-                            <div className="text-[10.5px] text-slate-400 truncate max-w-[220px]">
+                            <div className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate max-w-[220px]">
                               <HighlightText text={row.partName} search={searchTerm} />
                             </div>
                             {row.other.qty > 0 && (
-                              <div className="text-[9.5px] text-slate-400 mt-0.5 tabular-nums">
+                              <div className="text-[9.5px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
                                 {isEn ? 'Other:' : 'อื่นๆ:'} {row.other.qty.toLocaleString()} ({row.other.slots})
                               </div>
                             )}
@@ -1295,7 +1296,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                           return (
                             <td
                               key={col.key}
-                              className="px-2 py-1.5 text-right border-r border-slate-800/60 tabular-nums"
+                              className="px-2 py-1.5 text-right border-r border-slate-200 dark:border-slate-800/60 tabular-nums"
                             >
                               {cell.qty > 0 ? (
                                 <button
@@ -1311,8 +1312,8 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                                   }}
                                   className={`w-full text-right px-2 py-1 rounded-md border transition-all ${
                                     isCellActive
-                                      ? 'bg-emerald-500/25 border-emerald-400 ring-2 ring-emerald-400/50 text-white'
-                                      : 'bg-slate-900/90 border-slate-700/70 hover:border-emerald-400/70 hover:bg-slate-800 text-slate-100'
+                                      ? 'bg-emerald-100 dark:bg-emerald-500/25 border-emerald-500 dark:border-emerald-400 ring-2 ring-emerald-400/50 text-emerald-950 dark:text-white'
+                                      : 'bg-slate-50 dark:bg-slate-900/90 border-slate-200 dark:border-slate-700/70 hover:border-emerald-500 dark:hover:border-emerald-400/70 hover:bg-emerald-50/70 dark:hover:bg-slate-800 text-slate-900 dark:text-slate-100'
                                   }`}
                                   title={
                                     isEn
@@ -1320,22 +1321,22 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                                       : `คลิกเพื่อดูพิกัด ${row.modelHE} ในโซน ${col.labelTh}`
                                   }
                                 >
-                                  <div className="font-mono font-black text-xs text-white leading-tight">
+                                  <div className="font-mono font-black text-xs text-slate-900 dark:text-white leading-tight">
                                     {cell.qty.toLocaleString()}
                                   </div>
-                                  <div className="text-[9.5px] text-slate-400 leading-tight mt-0.5">
+                                  <div className="text-[9.5px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">
                                     {cell.pallets}P · {cell.slots} {isEn ? 'sl' : 'ช่อง'}
                                   </div>
                                 </button>
                               ) : (
-                                <span className="text-slate-600 font-mono select-none">—</span>
+                                <span className="text-slate-400 dark:text-slate-600 font-mono select-none">—</span>
                               )}
                             </td>
                           );
                         })}
 
                         {/* Row Total */}
-                        <td className="px-2.5 py-1.5 text-right bg-emerald-950/20 tabular-nums">
+                        <td className="px-2.5 py-1.5 text-right bg-emerald-50/60 dark:bg-emerald-950/20 tabular-nums">
                           <button
                             type="button"
                             onClick={() => {
@@ -1348,14 +1349,14 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                             }}
                             className={`w-full text-right px-2 py-1 rounded-md border transition-all ${
                               isRowSelected && zoneFilter === 'ALL'
-                                ? 'bg-emerald-600/40 border-emerald-400 text-white'
-                                : 'border-transparent hover:border-emerald-500/40 hover:bg-emerald-950/40'
+                                ? 'bg-emerald-100 dark:bg-emerald-600/40 border-emerald-500 dark:border-emerald-400 text-emerald-950 dark:text-white'
+                                : 'border-transparent hover:border-emerald-400 dark:hover:border-emerald-500/40 hover:bg-emerald-100/70 dark:hover:bg-emerald-950/40'
                             }`}
                           >
-                            <div className="font-mono font-black text-xs text-emerald-300 leading-tight">
+                            <div className="font-mono font-black text-xs text-emerald-700 dark:text-emerald-300 leading-tight">
                               {row.totalQty.toLocaleString()}
                             </div>
-                            <div className="text-[9.5px] text-emerald-200/70 leading-tight mt-0.5">
+                            <div className="text-[9.5px] text-emerald-600 dark:text-emerald-200/70 leading-tight mt-0.5">
                               {row.totalPallets}P · {row.totalSlots} {isEn ? 'sl' : 'ช่อง'}
                             </div>
                           </button>
@@ -1366,9 +1367,9 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                 </tbody>
 
                 {/* Column Totals Footer */}
-                <tfoot className="bg-slate-900 border-t-2 border-emerald-500/40 font-bold text-slate-100">
+                <tfoot className="bg-slate-50 dark:bg-slate-900 border-t-2 border-emerald-400/60 dark:border-emerald-500/40 font-bold text-slate-900 dark:text-slate-100">
                   <tr>
-                    <td className="px-3 py-2 border-r border-slate-800 text-[11px] text-emerald-300">
+                    <td className="px-3 py-2 border-r border-slate-200 dark:border-slate-800 text-[11px] text-emerald-700 dark:text-emerald-300">
                       {isEn
                         ? `Total (${partZoneMatrix.rows.length} Part Nos.)`
                         : `รวมทุก Part No. (${partZoneMatrix.rows.length} รายการ)`}
@@ -1384,30 +1385,30 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                             setSelectedMatrixModel(null);
                             setZoneFilter((prev) => (prev === col.key ? 'ALL' : col.key));
                           }}
-                          className={`px-2.5 py-2 text-right border-r border-slate-800/80 tabular-nums ${
-                            colSum.qty > 0 ? 'cursor-pointer hover:bg-slate-800' : ''
-                          } ${isColActive ? 'bg-emerald-900/40' : ''}`}
+                          className={`px-2.5 py-2 text-right border-r border-slate-200 dark:border-slate-800/80 tabular-nums ${
+                            colSum.qty > 0 ? 'cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800' : ''
+                          } ${isColActive ? 'bg-emerald-100 dark:bg-emerald-900/40' : ''}`}
                         >
                           {colSum.qty > 0 ? (
                             <>
-                              <div className="font-mono font-black text-xs text-white leading-tight">
+                              <div className="font-mono font-black text-xs text-slate-900 dark:text-white leading-tight">
                                 {colSum.qty.toLocaleString()}
                               </div>
-                              <div className="text-[9.5px] text-slate-400 leading-tight">
+                              <div className="text-[9.5px] text-slate-500 dark:text-slate-400 leading-tight">
                                 {colSum.pallets}P · {colSum.slots} {isEn ? 'sl' : 'ช่อง'}
                               </div>
                             </>
                           ) : (
-                            <span className="text-slate-600 font-mono">—</span>
+                            <span className="text-slate-400 dark:text-slate-600 font-mono">—</span>
                           )}
                         </td>
                       );
                     })}
-                    <td className="px-3 py-2 text-right bg-emerald-950/60 tabular-nums">
-                      <div className="font-mono font-black text-xs sm:text-sm text-emerald-300 leading-tight">
+                    <td className="px-3 py-2 text-right bg-emerald-50 dark:bg-emerald-950/60 tabular-nums">
+                      <div className="font-mono font-black text-xs sm:text-sm text-emerald-700 dark:text-emerald-300 leading-tight">
                         {partZoneMatrix.grandTotalQty.toLocaleString()}
                       </div>
-                      <div className="text-[9.5px] text-emerald-200/80 leading-tight">
+                      <div className="text-[9.5px] text-emerald-600 dark:text-emerald-200/80 leading-tight">
                         {partZoneMatrix.grandTotalPallets}P · {partZoneMatrix.grandTotalSlots}{' '}
                         {isEn ? 'slots' : 'ช่อง'}
                       </div>
@@ -1417,7 +1418,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
               </table>
             </div>
           ) : (
-            <div className="py-4 text-center text-xs text-slate-400 bg-slate-950/60 rounded-lg border border-slate-800">
+            <div className="py-4 text-center text-xs text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-950/60 rounded-lg border border-slate-200 dark:border-slate-800">
               {isEn
                 ? `No stocked items match "${searchTerm.trim()}" under the active filters.`
                 : `ไม่พบสินค้าที่ตรงกับคำค้น "${searchTerm.trim()}" ภายใต้ตัวกรองปัจจุบัน`}
@@ -1614,7 +1615,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
 
                     {/* Pallet Breakdown */}
                     <td className="px-3.5 py-2.5 text-center">
-                      <span className="font-mono text-[11px] font-bold text-slate-800 px-2 py-0.5 bg-blue-50 border border-blue-200 rounded">
+                      <span className="font-mono text-[11px] font-extrabold text-blue-900 px-2 py-0.5 bg-blue-50 border border-blue-200 rounded">
                         {fullP} P {loose > 0 ? `+ ${loose}` : ''}
                       </span>
                     </td>
@@ -1667,14 +1668,6 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                     <td className="px-3.5 py-2.5 text-center">
                       <div className="flex items-center justify-center space-x-1.5">
                         <button
-                          onClick={() => onOpen3DForLocator(item.zone, item.bayNumber)}
-                          className="p-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 transition-all border border-blue-200 inline-flex items-center justify-center"
-                          title={isEn ? 'View slot in 3D' : 'ส่องช่องนี้ในรูปแบบ 3D'}
-                        >
-                          <Layers className="w-4 h-4" />
-                        </button>
-
-                        <button
                           onClick={() => onOpenScanForLevel(item.zone, item.bayNumber, item.level, 'IN', item.locatorCode, item.palletPosition, item)}
                           className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center space-x-1 shadow-sm transition-all active:scale-95"
                           title={isEn ? 'Restock / Receive IN' : 'เติมสินค้าเพิ่ม'}
@@ -1682,6 +1675,18 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
                           <ArrowDownRight className="w-3.5 h-3.5" />
                           <span>{isEn ? 'IN' : 'เติม'}</span>
                         </button>
+
+                        {onEditItem && (
+                          <button
+                            type="button"
+                            onClick={() => onEditItem(item)}
+                            className="px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs inline-flex items-center space-x-1 shadow-sm transition-all active:scale-95"
+                            title={isEn ? 'Edit received stock details' : 'แก้ไขข้อมูลเดิม'}
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>{isEn ? 'Edit' : 'แก้ไข'}</span>
+                          </button>
+                        )}
                         
                         {item.protectionMethod === 'VINYL_WRAPPING' && onOpenVinylAction && (
                            <button

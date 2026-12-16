@@ -44,10 +44,10 @@ export const MiniatureRackIcon: React.FC<MiniatureRackIconProps> = ({
   }[size];
 
   return (
-    <div className={`inline-flex flex-col items-center relative ${dims.width} p-0.5 bg-slate-950/80 border border-slate-700/80 rounded ${className}`}>
+    <div className={`inline-flex flex-col items-center relative ${dims.width} p-0.5 bg-slate-100 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700/80 rounded ${className}`}>
       {/* Rack Left and Right Steel Upright lines */}
-      <div className="absolute left-[1px] top-0.5 bottom-0.5 w-[1.5px] bg-blue-400 rounded-full" />
-      <div className="absolute right-[1px] top-0.5 bottom-0.5 w-[1.5px] bg-blue-400 rounded-full" />
+      <div className="absolute left-[1px] top-0.5 bottom-0.5 w-[1.5px] bg-blue-600 dark:bg-blue-400 rounded-full" />
+      <div className="absolute right-[1px] top-0.5 bottom-0.5 w-[1.5px] bg-blue-600 dark:bg-blue-400 rounded-full" />
 
       {/* 4 Levels: L4 (Top) down to L1 (Bottom) */}
       <div className={`w-full flex flex-col justify-between ${dims.gap} my-auto z-10 px-[1.5px]`}>

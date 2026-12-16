@@ -355,22 +355,22 @@ export const WarehouseCapacityDashboard: React.FC<WarehouseCapacityDashboardProp
       {/* Summary KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         {/* Total Campus Capacity */}
-        <div className="p-4 rounded-xl bg-slate-900 text-white shadow-xs border border-slate-800 space-y-2">
-          <div className="flex items-center justify-between text-xs text-slate-400 font-bold">
+        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-800 space-y-2">
+          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-bold">
             <span>🌐 {isEn ? 'Total Campus Capacity' : 'ความจุรวมทั้งแคมปัส'}</span>
-            <span className="font-mono text-blue-400 text-sm font-black">{overallOccupancy}%</span>
+            <span className="font-mono text-blue-600 dark:text-blue-400 text-sm font-black">{overallOccupancy}%</span>
           </div>
           <div className="flex items-baseline space-x-2">
             <span className="text-2xl font-black font-mono tracking-tight">{totalCapacity.toLocaleString()}</span>
-            <span className="text-xs text-slate-400">{isEn ? 'Pallets' : 'พาเลท'}</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">{isEn ? 'Pallets' : 'พาเลท'}</span>
           </div>
-          <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+          <div className="w-full bg-slate-200 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
             <div 
               className="bg-blue-500 h-full rounded-full transition-all duration-500" 
               style={{ width: `${overallOccupancy}%` }} 
             />
           </div>
-          <div className="flex justify-between text-[10px] text-slate-400 font-mono pt-1">
+          <div className="flex justify-between text-[10px] text-slate-500 dark:text-slate-400 font-mono pt-1">
             <span>{isEn ? `Used ${totalOccupied.toLocaleString()} P` : `ใช้ไป ${totalOccupied.toLocaleString()} P`}</span>
             <span>{isEn ? `Free ${totalAvailable.toLocaleString()} P` : `ว่าง ${totalAvailable.toLocaleString()} P`}</span>
           </div>

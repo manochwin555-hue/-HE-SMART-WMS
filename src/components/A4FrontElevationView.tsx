@@ -134,13 +134,13 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
   };
 
   return (
-    <div className="space-y-3 font-sans">
+    <div className="space-y-3 font-sans p-3 sm:p-4">
       
       {/* 1. ROW SELECTOR TOOLBAR (B, C, D, E, F, G, H, I, J, K) */}
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-2.5 shadow-md flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5 shadow-sm dark:shadow-md flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-          <span className="text-xs font-bold text-slate-400 shrink-0 flex items-center gap-1">
-            <Layers className="w-3.5 h-3.5 text-blue-400" />
+          <span className="text-xs font-bold text-slate-500 dark:text-slate-400 shrink-0 flex items-center gap-1">
+            <Layers className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
             <span>{isEn ? 'Select Row:' : 'เลือกแถวแร็ค:'}</span>
           </span>
 
@@ -159,13 +159,13 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
                   rowHasMatch
                     ? isSel
                       ? 'bg-emerald-600 text-white ring-2 ring-emerald-300 shadow-[0_0_12px_rgba(52,211,153,0.6)]'
-                      : 'bg-emerald-950/80 text-emerald-200 border border-emerald-400/80 ring-1 ring-emerald-400/60'
+                      : 'bg-emerald-50 text-emerald-700 border border-emerald-400 dark:bg-emerald-950/80 dark:text-emerald-200 dark:border-emerald-400/80 ring-1 ring-emerald-400/60'
                     : isSel
                     ? 'bg-blue-600 text-white shadow-md'
-                    : 'bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700'
+                    : 'bg-slate-100 text-slate-600 hover:text-slate-900 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-700'
                 }`}
               >
-                {rowHasMatch && <span className="w-2 h-2 rounded-full bg-emerald-300 animate-ping shrink-0" />}
+                {rowHasMatch && <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-300 animate-ping shrink-0" />}
                 <span>{isEn ? `Row ${r.rowCode}` : `แถว ${r.rowCode}`}</span>
                 <span className="text-[10px] font-mono opacity-80">
                   ({count}/{cap}P)
@@ -177,32 +177,32 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
 
         {/* Row Info Badge */}
         <div className="text-right shrink-0">
-          <span className="text-[10px] text-slate-400 block font-mono leading-none">
+          <span className="text-[10px] text-slate-500 dark:text-slate-400 block font-mono leading-none">
             {currentRowConfig.locatorPrefix}
           </span>
-          <span className="text-xs font-bold text-blue-300">
+          <span className="text-xs font-bold text-blue-700 dark:text-blue-300">
             {currentRowConfig.totalBays} Bays &bull; 4 {isEn ? 'Levels' : 'Floors'} ({currentRowConfig.totalBays * 4} Pallets)
           </span>
         </div>
       </div>
 
       {/* 2. RACK ELEVATION SCHEMATIC (Front Elevation Elevation View) */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xl overflow-x-auto">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-sm dark:shadow-xl overflow-x-auto">
         
         {/* Rack Header Banner */}
-        <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3 mb-4">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-[#002060] border border-blue-400/50 flex items-center justify-center text-white font-black text-base shadow-md">
               {currentRowConfig.rowCode}
             </div>
             <div>
-              <h3 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
+              <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
                 <span>{isEn ? `Front Elevation View - Row ${currentRowConfig.rowCode}` : `มุมมองหน้าตรง (Front Elevation View) - แถว ${currentRowConfig.rowCode}`}</span>
-                <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-blue-950 text-blue-300 border border-blue-800">
+                <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">
                   L1 - L4
                 </span>
               </h3>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 {isEn ? currentRowConfig.descriptionEn : currentRowConfig.description}
               </p>
             </div>
@@ -214,7 +214,7 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
               slotCount={rackMatchSummary.slotCount}
               totalQty={rackMatchSummary.totalQty}
             />
-            <div className="text-[11px] text-slate-400 hidden md:block">
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 hidden md:block">
               {isEn ? 'Click any slot to inspect / IN / OUT / print label' : 'คลิกที่ช่องเพื่อดูประวัติ / รับเข้า / เบิกจ่าย / พิมพ์ป้าย'}
             </div>
           </div>
@@ -229,12 +229,12 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
             return (
               <div key={level} className="flex items-stretch gap-2.5">
                 {/* Level Height Axis Label */}
-                <div className="w-20 shrink-0 bg-slate-950/90 border border-blue-900/50 rounded-lg p-1.5 flex flex-col justify-center text-right pr-2.5 shadow-inner">
-                  <span className="font-mono font-black text-xs text-blue-400 flex items-center justify-end gap-1">
+                <div className="w-20 shrink-0 bg-slate-50 dark:bg-slate-950/90 border border-blue-200 dark:border-blue-900/50 rounded-lg p-1.5 flex flex-col justify-center text-right pr-2.5 shadow-inner">
+                  <span className="font-mono font-black text-xs text-blue-600 dark:text-blue-400 flex items-center justify-end gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
                     {isEn ? `Level ${level}` : `ชั้น ${level}`}
                   </span>
-                  <span className="font-mono text-[9.5px] text-slate-400">
+                  <span className="font-mono text-[9.5px] text-slate-500 dark:text-slate-400">
                     {levelHeights[level]}
                   </span>
                 </div>
@@ -322,7 +322,7 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
                                     >
                                       B{String(bayNum).padStart(2, '0')}
                                     </span>
-                                    <span className={`font-mono text-[8px] font-bold ${isPalletMatch ? 'text-emerald-200' : 'text-slate-400'}`}>
+                                    <span className={`font-mono text-[8px] font-bold ${isPalletMatch ? 'text-emerald-200' : 'text-slate-500 dark:text-slate-400'}`}>
                                       {pPos}
                                     </span>
                                   </div>
@@ -345,7 +345,7 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
                                         </span>
                                       </div>
                                     ) : (
-                                      <span className="text-[9px] font-bold text-slate-500 italic block">
+                                      <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 italic block">
                                         {isEn ? 'Free' : 'ว่าง'}
                                       </span>
                                     )}
@@ -356,16 +356,20 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
                                     {palletItem ? (
                                       <>
                                         <span className={`px-1 py-0.2 rounded font-bold ${
-                                          palletItem.agingDays > 28 ? 'bg-rose-950 text-rose-300 border border-rose-800' : isPalletMatch ? 'bg-emerald-950 text-emerald-200 border border-emerald-500/40' : 'bg-slate-800 text-slate-300'
+                                          palletItem.agingDays > 28
+                                            ? 'bg-rose-100 text-rose-800 border border-rose-300 dark:bg-rose-950 dark:text-rose-300 dark:border-rose-800'
+                                            : isPalletMatch
+                                            ? 'bg-emerald-950 text-emerald-200 border border-emerald-500/40'
+                                            : 'bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                                         }`}>
                                           {palletItem.agingDays}d
                                         </span>
-                                        <span className={`truncate max-w-[32px] ${isPalletMatch ? 'text-emerald-100' : 'text-slate-400'}`}>
+                                        <span className={`truncate max-w-[32px] ${isPalletMatch ? 'text-emerald-100' : 'text-slate-600 dark:text-slate-400'}`}>
                                           {palletItem.partName || 'Part'}
                                         </span>
                                       </>
                                     ) : (
-                                      <span className="text-slate-600 block w-full text-center">
+                                      <span className="text-slate-400 dark:text-slate-600 block w-full text-center">
                                         L{level}
                                       </span>
                                     )}
@@ -382,7 +386,7 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
                               <span className="w-1 h-1 rounded-full bg-orange-200" title="Beam Connector Lock" />
                             </div>
                           ) : (
-                            <div className="h-0.5 bg-slate-700 mt-0.5" />
+                            <div className="h-0.5 bg-slate-300 dark:bg-slate-700 mt-0.5" />
                           )}
                         </div>
 
@@ -404,8 +408,8 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
           })}
 
           {/* Concrete Floor Level Line with Yellow Post Base Protectors */}
-          <div className="flex items-center gap-2.5 pt-1.5 border-t-2 border-slate-700">
-            <div className="w-20 text-right pr-2.5 text-[10px] font-mono text-slate-400 font-bold">
+          <div className="flex items-center gap-2.5 pt-1.5 border-t-2 border-slate-300 dark:border-slate-700">
+            <div className="w-20 text-right pr-2.5 text-[10px] font-mono text-slate-500 dark:text-slate-400 font-bold">
               0.0m Concrete
             </div>
             <div className="flex-1 flex items-center">
@@ -413,7 +417,7 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
                 <div key={b} className="flex-1 flex justify-start items-center">
                   {/* Yellow Corner Base Protector Guard (การ์ดกันกระแทกสีเหลือง) */}
                   <div 
-                    className="w-3.5 h-4 bg-yellow-400 border border-yellow-200 rounded-t-xs shadow-md flex items-center justify-center -mt-1"
+                    className="w-3.5 h-4 bg-yellow-400 border border-yellow-500 dark:border-yellow-200 rounded-t-xs shadow-md flex items-center justify-center -mt-1"
                     title={`Yellow Base Guard - Pillar ${b}`}
                   >
                     <span className="w-1 h-1 rounded-full bg-slate-900" />
@@ -424,26 +428,26 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
           </div>
 
           {/* Architectural Rack Components Legend */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800 text-[11px] text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
             <div className="flex items-center gap-4">
               <span className="flex items-center gap-1.5">
                 <span className="w-2.5 h-3 bg-blue-600 border border-blue-400 rounded-xs inline-block" />
-                <span className="text-slate-300 font-bold">{isEn ? 'Blue Uprights' : 'เสาแร็คสีน้ำเงิน (Blue Uprights)'}</span>
+                <span className="text-slate-700 dark:text-slate-300 font-bold">{isEn ? 'Blue Uprights' : 'เสาแร็คสีน้ำเงิน (Blue Uprights)'}</span>
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="w-4 h-1.5 bg-orange-600 border border-orange-400 rounded-xs inline-block" />
-                <span className="text-slate-300 font-bold">{isEn ? 'Orange Load Beams' : 'คานรับน้ำหนักสีส้ม (Orange Beams)'}</span>
+                <span className="text-slate-700 dark:text-slate-300 font-bold">{isEn ? 'Orange Load Beams' : 'คานรับน้ำหนักสีส้ม (Orange Beams)'}</span>
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 border border-dashed border-blue-400 rounded-xs inline-flex items-center justify-center text-[8px] text-blue-300">✕</span>
-                <span className="text-slate-300 font-bold">{isEn ? 'Steel Bracing' : 'โครงถักค้ำยัน (Steel Bracing)'}</span>
+                <span className="w-3 h-3 border border-dashed border-blue-500 dark:border-blue-400 rounded-xs inline-flex items-center justify-center text-[8px] text-blue-600 dark:text-blue-300">✕</span>
+                <span className="text-slate-700 dark:text-slate-300 font-bold">{isEn ? 'Steel Bracing' : 'โครงถักค้ำยัน (Steel Bracing)'}</span>
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-3 bg-yellow-400 border border-yellow-200 rounded-t-xs inline-block" />
-                <span className="text-slate-300 font-bold">{isEn ? 'Yellow Base Guards' : 'การ์ดกันกระแทกสีเหลือง (Base Guards)'}</span>
+                <span className="w-2.5 h-3 bg-yellow-400 border border-yellow-500 dark:border-yellow-200 rounded-t-xs inline-block" />
+                <span className="text-slate-700 dark:text-slate-300 font-bold">{isEn ? 'Yellow Base Guards' : 'การ์ดกันกระแทกสีเหลือง (Base Guards)'}</span>
               </span>
             </div>
-            <div className="font-mono text-[10px] text-blue-400">
+            <div className="font-mono text-[10px] text-blue-600 dark:text-blue-400">
               Selective Pallet Rack Structural Standard
             </div>
           </div>

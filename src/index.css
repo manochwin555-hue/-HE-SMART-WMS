@@ -3,9 +3,63 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* =======================================================
-   PREMIUM DARK ENTERPRISE WMS DESIGN SYSTEM TOKENS
+   DUAL-THEME DESIGN SYSTEM TOKENS (LIGHT + ENTERPRISE DARK)
    ======================================================= */
-:root {
+:root,
+html.light {
+  --bg-app: #F1F5F9;
+  --bg-sidebar: #0F1F2E;
+  --bg-panel: #FFFFFF;
+  --bg-card: #F8FAFC;
+  --bg-card-hover: #EEF2F6;
+  --bg-input: #FFFFFF;
+  --bg-table: #F8FAFC;
+
+  /* WAREHOUSE STATUS DESIGN TOKENS */
+  --status-empty-bg: #F8FAFC;
+  --status-empty-border: #CBD5E1;
+  --status-empty-text: #64748B;
+
+  --status-occupied-bg: #EAF4FF;
+  --status-occupied-border: #60A5FA;
+  --status-occupied-text: #0F172A;
+
+  --status-aging-bg: #FFF4CC;
+  --status-aging-border: #F59E0B;
+  --status-aging-text: #7C4A03;
+
+  --status-urgent-bg: #FFF0D6;
+  --status-urgent-border: #F97316;
+  --status-urgent-text: #9A3412;
+
+  --status-critical-bg: #D9043E;
+  --status-critical-border: #FF1744;
+  --status-critical-text: #FFFFFF;
+
+  --status-selected-border: #10B981;
+
+  --border-subtle: #E2E8F0;
+  --border-default: #CBD5E1;
+  --border-strong: #94A3B8;
+
+  --text-primary: #0F172A;
+  --text-secondary: #334155;
+  --text-muted: #64748B;
+  --text-disabled: #94A3B8;
+
+  --accent-blue: #2563EB;
+  --accent-blue-light: #3B82F6;
+  --success: #10B981;
+  --warning: #F59E0B;
+  --danger: #EF4444;
+  --info: #06B6D4;
+  --aging-orange: #F97316;
+  --purple: #8B5CF6;
+
+  color-scheme: light;
+}
+
+html.dark {
   --bg-app: #07090D;
   --bg-sidebar: #0A0D12;
   --bg-panel: #0D1118;
@@ -54,6 +108,8 @@
   --info: #06B6D4;
   --aging-orange: #F97316;
   --purple: #8B5CF6;
+
+  color-scheme: dark;
 }
 
 /* Base Body & Root Typography System */
@@ -65,10 +121,16 @@ html, body, #root {
   padding: 0;
   overflow-x: hidden;
   box-sizing: border-box;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  font-family: "IBM Plex Sans Thai", "Noto Sans Thai", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+html.dark,
+html.dark body,
+html.dark #root {
   background-color: var(--bg-app) !important;
   color: var(--text-primary) !important;
-  color-scheme: dark;
-  font-family: "IBM Plex Sans Thai", "Noto Sans Thai", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 /* Custom Scrollbar for High-Density WMS UI */
@@ -87,94 +149,108 @@ html, body, #root {
   background: var(--border-strong);
 }
 
+/* Semantic Utility Surface Helpers (Responsive to Both Light & Dark Tokens) */
+.bg-app { background-color: var(--bg-app); }
+.bg-sidebar { background-color: var(--bg-sidebar); }
+.bg-panel { background-color: var(--bg-panel); }
+.bg-card { background-color: var(--bg-card); }
+.bg-card-hover { background-color: var(--bg-card-hover); }
+.bg-input { background-color: var(--bg-input); }
+.bg-table { background-color: var(--bg-table); }
+.border-subtle { border-color: var(--border-subtle); }
+.border-default { border-color: var(--border-default); }
+.border-strong { border-color: var(--border-strong); }
+.text-primary { color: var(--text-primary); }
+.text-secondary { color: var(--text-secondary); }
+.text-muted { color: var(--text-muted); }
+.text-disabled { color: var(--text-disabled); }
+
 /* =======================================================
-   GLOBAL DARK SURFACE HIERARCHY OVERRIDES
+   GLOBAL DARK SURFACE HIERARCHY OVERRIDES (SCOPED TO DARK MODE ONLY)
    ======================================================= */
+html.dark .bg-app { background-color: var(--bg-app) !important; }
+html.dark .bg-sidebar { background-color: var(--bg-sidebar) !important; }
+html.dark .bg-panel { background-color: var(--bg-panel) !important; }
+html.dark .bg-card { background-color: var(--bg-card) !important; }
+html.dark .bg-card-hover { background-color: var(--bg-card-hover) !important; }
+html.dark .bg-input { background-color: var(--bg-input) !important; }
+html.dark .bg-table { background-color: var(--bg-table) !important; }
 
-/* Outer Containers / Panels / Cards */
-.bg-app { background-color: var(--bg-app) !important; }
-.bg-sidebar { background-color: var(--bg-sidebar) !important; }
-.bg-panel { background-color: var(--bg-panel) !important; }
-.bg-card { background-color: var(--bg-card) !important; }
-.bg-card-hover { background-color: var(--bg-card-hover) !important; }
-.bg-input { background-color: var(--bg-input) !important; }
-.bg-table { background-color: var(--bg-table) !important; }
-
-/* Map Standard Tailwind Colors to Enterprise Dark Palette */
-.bg-white,
-.bg-slate-50,
-.bg-gray-50 {
+/* Map Standard Tailwind Colors to Enterprise Dark Palette in Dark Mode */
+html.dark .bg-white,
+html.dark .bg-slate-50,
+html.dark .bg-gray-50 {
   background-color: var(--bg-panel) !important;
   border-color: var(--border-subtle) !important;
   color: var(--text-primary) !important;
 }
 
-.bg-slate-100,
-.bg-gray-100 {
+html.dark .bg-slate-100,
+html.dark .bg-gray-100 {
   background-color: var(--bg-card) !important;
   border-color: var(--border-subtle) !important;
   color: var(--text-primary) !important;
 }
 
-.bg-slate-200,
-.bg-gray-200 {
+html.dark .bg-slate-200,
+html.dark .bg-gray-200 {
   background-color: var(--bg-card-hover) !important;
   border-color: var(--border-default) !important;
   color: var(--text-primary) !important;
 }
 
-.bg-slate-900,
-.bg-slate-950,
-.bg-gray-900,
-.bg-black {
+html.dark .bg-slate-900,
+html.dark .bg-slate-950,
+html.dark .bg-gray-900,
+html.dark .bg-black {
   background-color: var(--bg-sidebar) !important;
   border-color: var(--border-subtle) !important;
 }
 
-/* Border Hierarchy */
-.border-subtle { border-color: var(--border-subtle) !important; }
-.border-default { border-color: var(--border-default) !important; }
-.border-strong { border-color: var(--border-strong) !important; }
+/* Border Hierarchy (Dark Mode) */
+html.dark .border-subtle { border-color: var(--border-subtle) !important; }
+html.dark .border-default { border-color: var(--border-default) !important; }
+html.dark .border-strong { border-color: var(--border-strong) !important; }
 
-.border-slate-100,
-.border-slate-200,
-.border-slate-300,
-.border-gray-100,
-.border-gray-200,
-.border-gray-300 {
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-300,
+html.dark .border-gray-100,
+html.dark .border-gray-200,
+html.dark .border-gray-300 {
   border-color: var(--border-subtle) !important;
 }
 
-.border-slate-700,
-.border-slate-800,
-.border-slate-900 {
+html.dark .border-slate-700,
+html.dark .border-slate-800,
+html.dark .border-slate-900 {
   border-color: var(--border-default) !important;
 }
 
-/* Typography Color Hierarchy */
-.text-primary { color: var(--text-primary) !important; }
-.text-secondary { color: var(--text-secondary) !important; }
-.text-muted { color: var(--text-muted) !important; }
-.text-disabled { color: var(--text-disabled) !important; }
+/* Typography Color Hierarchy (Dark Mode) */
+html.dark .text-primary { color: var(--text-primary) !important; }
+html.dark .text-secondary { color: var(--text-secondary) !important; }
+html.dark .text-muted { color: var(--text-muted) !important; }
+html.dark .text-disabled { color: var(--text-disabled) !important; }
 
-.text-slate-950,
-.text-slate-900,
-.text-slate-800,
-.text-slate-700,
-.text-gray-900,
-.text-gray-800 {
+html.dark .text-slate-950,
+html.dark .text-slate-900,
+html.dark .text-slate-800,
+html.dark .text-slate-700,
+html.dark .text-gray-900,
+html.dark .text-gray-800 {
   color: var(--text-primary) !important;
 }
 
-.text-slate-600,
-.text-slate-500,
-.text-gray-600,
-.text-gray-500 {
+html.dark .text-slate-600,
+html.dark .text-slate-500,
+html.dark .text-gray-600,
+html.dark .text-gray-500 {
   color: var(--text-secondary) !important;
 }
 
-.text-slate-400,
-.text-gray-400 {
+html.dark .text-slate-400,
+html.dark .text-gray-400 {
   color: var(--text-muted) !important;
 }
 
@@ -182,23 +258,23 @@ html, body, #root {
 .text-accent-blue { color: var(--accent-blue) !important; }
 .bg-accent-blue { background-color: var(--accent-blue) !important; }
 
-.text-status-success { color: var(--success) !important; }
-.bg-status-success { background-color: rgba(16, 185, 129, 0.2) !important; color: #34d399 !important; border: 1px solid rgba(16, 185, 129, 0.4) !important; }
+html.dark .text-status-success { color: var(--success) !important; }
+html.dark .bg-status-success { background-color: rgba(16, 185, 129, 0.2) !important; color: #34d399 !important; border: 1px solid rgba(16, 185, 129, 0.4) !important; }
 
-.text-status-warning { color: var(--warning) !important; }
-.bg-status-warning { background-color: rgba(245, 158, 11, 0.2) !important; color: #fbbf24 !important; border: 1px solid rgba(245, 158, 11, 0.4) !important; }
+html.dark .text-status-warning { color: var(--warning) !important; }
+html.dark .bg-status-warning { background-color: rgba(245, 158, 11, 0.2) !important; color: #fbbf24 !important; border: 1px solid rgba(245, 158, 11, 0.4) !important; }
 
-.text-status-danger { color: var(--danger) !important; }
-.bg-status-danger { background-color: rgba(239, 68, 68, 0.2) !important; color: #f87171 !important; border: 1px solid rgba(239, 68, 68, 0.4) !important; }
+html.dark .text-status-danger { color: var(--danger) !important; }
+html.dark .bg-status-danger { background-color: rgba(239, 68, 68, 0.2) !important; color: #f87171 !important; border: 1px solid rgba(239, 68, 68, 0.4) !important; }
 
-.text-status-info { color: var(--info) !important; }
-.bg-status-info { background-color: rgba(6, 182, 212, 0.2) !important; color: #22d3ee !important; border: 1px solid rgba(6, 182, 212, 0.4) !important; }
+html.dark .text-status-info { color: var(--info) !important; }
+html.dark .bg-status-info { background-color: rgba(6, 182, 212, 0.2) !important; color: #22d3ee !important; border: 1px solid rgba(6, 182, 212, 0.4) !important; }
 
-.text-status-aging { color: var(--aging-orange) !important; }
-.bg-status-aging { background-color: rgba(249, 115, 22, 0.2) !important; color: #fb923c !important; border: 1px solid rgba(249, 115, 22, 0.4) !important; }
+html.dark .text-status-aging { color: var(--aging-orange) !important; }
+html.dark .bg-status-aging { background-color: rgba(249, 115, 22, 0.2) !important; color: #fb923c !important; border: 1px solid rgba(249, 115, 22, 0.4) !important; }
 
-/* Table Styling Rules */
-table th {
+/* Table Styling Rules (Dark Mode) */
+html.dark table th {
   background-color: var(--bg-table) !important;
   color: var(--text-secondary) !important;
   border-bottom: 1px solid var(--border-default) !important;
@@ -208,17 +284,19 @@ table th {
   letter-spacing: 0.05em;
 }
 
-table tr {
+html.dark table tr {
   border-bottom: 1px solid var(--border-subtle) !important;
   transition: background-color 0.15s ease;
 }
 
-table tr:hover {
+html.dark table tr:hover {
   background-color: var(--bg-card-hover) !important;
 }
 
-/* Form Controls (Input, Select, Textarea) */
-input, select, textarea {
+/* Form Controls (Dark Mode) */
+html.dark input,
+html.dark select,
+html.dark textarea {
   background-color: var(--bg-input) !important;
   color: var(--text-primary) !important;
   border: 1px solid var(--border-default) !important;
@@ -226,13 +304,16 @@ input, select, textarea {
   transition: all 0.15s ease-in-out;
 }
 
-input:focus, select:focus, textarea:focus {
+html.dark input:focus,
+html.dark select:focus,
+html.dark textarea:focus {
   border-color: var(--accent-blue-light) !important;
   outline: none !important;
   box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25) !important;
 }
 
-input::placeholder, textarea::placeholder {
+html.dark input::placeholder,
+html.dark textarea::placeholder {
   color: var(--text-muted) !important;
 }
 
@@ -285,9 +366,131 @@ input::placeholder, textarea::placeholder {
 }
 
 /* =======================================================
-   SCOPED DARK SMOKED GLASS HUD SYSTEM (MASTER OVERVIEW)
+   HUD GLASS SYSTEM (LIGHT FROSTED + DARK SMOKED GLASS)
    ======================================================= */
+
+/* Contrasting Dark Left Sidebar (Preserved across both Light & Dark Modes per design choice) */
+.hud-sidebar-glass {
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(56, 189, 248, 0.09) 0%, transparent 55%),
+    radial-gradient(100% 80% at 0% 100%, rgba(14, 165, 233, 0.05) 0%, transparent 50%),
+    linear-gradient(180deg, rgba(15, 31, 46, 0.98) 0%, rgba(10, 22, 34, 0.99) 100%);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.06), 6px 0 24px rgba(15, 23, 42, 0.14);
+}
+
+html.dark .hud-sidebar-glass {
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(56, 189, 248, 0.08) 0%, transparent 55%),
+    radial-gradient(100% 80% at 0% 100%, rgba(14, 165, 233, 0.05) 0%, transparent 50%),
+    linear-gradient(180deg, rgba(11, 17, 29, 0.94) 0%, rgba(7, 11, 19, 0.97) 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.06), 8px 0 32px rgba(2, 6, 23, 0.45);
+}
+
+/* Light Frosted Glass HUD */
 .hud-smoked-glass {
+  background:
+    radial-gradient(110% 140% at 15% 0%, rgba(14, 165, 233, 0.06) 0%, transparent 55%),
+    radial-gradient(90% 120% at 85% 0%, rgba(56, 189, 248, 0.05) 0%, transparent 50%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(248, 250, 252, 0.97) 100%);
+  backdrop-filter: blur(20px) saturate(130%);
+  -webkit-backdrop-filter: blur(20px) saturate(130%);
+  border-top: 1px solid #E2E8F0;
+  box-shadow: 0 -8px 28px rgba(15, 23, 42, 0.08);
+}
+
+.hud-glass-topbar {
+  background:
+    radial-gradient(70% 160% at 50% 0%, rgba(14, 165, 233, 0.05) 0%, transparent 65%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(248, 250, 252, 0.97) 100%);
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+  border-bottom: 1px solid #E2E8F0;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+}
+
+.hud-glass-strip {
+  background: linear-gradient(180deg, rgba(248, 250, 252, 0.96) 0%, rgba(241, 245, 249, 0.94) 100%);
+  border-bottom: 1px solid #E2E8F0;
+}
+
+.hud-glass-card {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 250, 252, 0.92) 100%);
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.hud-glass-pill {
+  background: rgba(248, 250, 252, 0.95);
+  border: 1px solid #CBD5E1;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.hud-glass-pill:hover {
+  background: #F1F5F9;
+  border-color: #38BDF8;
+}
+
+/* Keep pills inside the always-dark sidebar dark-styled in Light Mode */
+.hud-sidebar-glass .hud-glass-pill {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.hud-sidebar-glass .hud-glass-pill:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(125, 211, 252, 0.42);
+}
+
+.hud-glass-select {
+  background: #FFFFFF !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #0F172A !important;
+}
+
+.hud-glass-table th {
+  background: #F8FAFC !important;
+  color: #1E293B !important;
+  border-bottom: 1px solid #E2E8F0 !important;
+  font-size: 0.9375rem !important;
+  font-weight: 700 !important;
+  text-transform: none !important;
+  letter-spacing: 0.01em !important;
+  white-space: nowrap !important;
+}
+
+.hud-glass-table tbody tr {
+  border-bottom: 1px solid #F1F5F9 !important;
+  transition: background-color 150ms ease;
+}
+
+.hud-glass-table tbody tr:last-child {
+  border-bottom: none !important;
+}
+
+.hud-glass-table tbody tr:hover {
+  background: rgba(14, 165, 233, 0.08) !important;
+}
+
+.hud-glass-table tfoot tr {
+  background: linear-gradient(90deg, rgba(14, 165, 233, 0.10) 0%, rgba(56, 189, 248, 0.05) 100%) !important;
+  border-top: 1px solid rgba(2, 132, 199, 0.32) !important;
+  border-bottom: none !important;
+  transition: background-color 150ms ease;
+}
+
+.hud-glass-table tfoot tr:hover {
+  background: linear-gradient(90deg, rgba(14, 165, 233, 0.15) 0%, rgba(56, 189, 248, 0.08) 100%) !important;
+}
+
+/* Dark Smoked Glass HUD Overrides (100% Original Dark Mode Values) */
+html.dark .hud-smoked-glass {
   background:
     radial-gradient(110% 140% at 15% 0%, rgba(56, 189, 248, 0.07) 0%, transparent 55%),
     radial-gradient(90% 120% at 85% 0%, rgba(14, 165, 233, 0.05) 0%, transparent 50%),
@@ -298,7 +501,7 @@ input::placeholder, textarea::placeholder {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 -10px 36px rgba(2, 6, 23, 0.48);
 }
 
-.hud-glass-topbar {
+html.dark .hud-glass-topbar {
   background:
     radial-gradient(70% 160% at 50% 0%, rgba(56, 189, 248, 0.07) 0%, transparent 65%),
     linear-gradient(180deg, rgba(10, 16, 28, 0.92) 0%, rgba(7, 11, 19, 0.95) 100%);
@@ -308,13 +511,13 @@ input::placeholder, textarea::placeholder {
   box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.05), 0 6px 24px rgba(2, 6, 23, 0.35);
 }
 
-.hud-glass-strip {
+html.dark .hud-glass-strip {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0.015) 100%);
   border-bottom: 1px solid rgba(255, 255, 255, 0.09);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
-.hud-glass-card {
+html.dark .hud-glass-card {
   background: linear-gradient(145deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.018) 100%);
   border: 1px solid rgba(255, 255, 255, 0.11);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -322,36 +525,25 @@ input::placeholder, textarea::placeholder {
   -webkit-backdrop-filter: blur(12px);
 }
 
-.hud-glass-pill {
+html.dark .hud-glass-pill {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
 
-.hud-glass-pill:hover {
+html.dark .hud-glass-pill:hover {
   background: rgba(255, 255, 255, 0.085);
   border-color: rgba(125, 211, 252, 0.38);
 }
 
-.hud-sidebar-glass {
-  background:
-    radial-gradient(120% 90% at 0% 0%, rgba(56, 189, 248, 0.08) 0%, transparent 55%),
-    radial-gradient(100% 80% at 0% 100%, rgba(14, 165, 233, 0.05) 0%, transparent 50%),
-    linear-gradient(180deg, rgba(11, 17, 29, 0.94) 0%, rgba(7, 11, 19, 0.97) 100%);
-  backdrop-filter: blur(22px) saturate(135%);
-  -webkit-backdrop-filter: blur(22px) saturate(135%);
-  border-right: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.06), 8px 0 32px rgba(2, 6, 23, 0.45);
-}
-
-.hud-glass-select {
+html.dark .hud-glass-select {
   background: rgba(255, 255, 255, 0.05) !important;
   border: 1px solid rgba(255, 255, 255, 0.14) !important;
   color: #f8fafc !important;
 }
 
-.hud-glass-table th {
+html.dark .hud-glass-table th {
   background: rgba(255, 255, 255, 0.04) !important;
   color: #e0f2fe !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
@@ -362,27 +554,27 @@ input::placeholder, textarea::placeholder {
   white-space: nowrap !important;
 }
 
-.hud-glass-table tbody tr {
+html.dark .hud-glass-table tbody tr {
   border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
   transition: background-color 150ms ease;
 }
 
-.hud-glass-table tbody tr:last-child {
+html.dark .hud-glass-table tbody tr:last-child {
   border-bottom: none !important;
 }
 
-.hud-glass-table tbody tr:hover {
+html.dark .hud-glass-table tbody tr:hover {
   background: rgba(56, 189, 248, 0.11) !important;
 }
 
-.hud-glass-table tfoot tr {
+html.dark .hud-glass-table tfoot tr {
   background: linear-gradient(90deg, rgba(56, 189, 248, 0.12) 0%, rgba(14, 165, 233, 0.06) 100%) !important;
   border-top: 1px solid rgba(56, 189, 248, 0.36) !important;
   border-bottom: none !important;
   transition: background-color 150ms ease;
 }
 
-.hud-glass-table tfoot tr:hover {
+html.dark .hud-glass-table tfoot tr:hover {
   background: linear-gradient(90deg, rgba(56, 189, 248, 0.18) 0%, rgba(14, 165, 233, 0.10) 100%) !important;
 }
 
@@ -476,4 +668,3 @@ input::placeholder, textarea::placeholder {
     display: none !important;
   }
 }
-

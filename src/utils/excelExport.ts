@@ -1,6 +1,7 @@
 import ExcelJS from 'exceljs';
 import { AgingThresholdConfig, InventoryItem, MovementLog, MasterDataItem } from '../types';
 import { getWarehouseZoneDisplayLabel, resolveWarehouseZoneKey } from './searchHighlight';
+import { resolveMovementReference, formatEditedStatusLabel } from './movementReference';
 
 export interface GroupedExcelExportOptions {
   items: InventoryItem[];
@@ -418,17 +419,23 @@ export async function buildMovementLogsWorkbookBuffer(
 
   logs.forEach((log) => {
     const typeLabel = log.type === 'IN' ? (isEn ? 'IN' : 'รับเข้า IN') : log.type === 'TRANSFER' ? (isEn ? 'TRANSFER' : 'ย้ายพิกัด TRANSFER') : (isEn ? 'OUT' : 'เบิกออก OUT');
-    const statusLabel = log.scanStatus === 'DONE' ? (isEn ? 'DONE' : 'DONE | เสร็จสิ้น') : (isEn ? 'WAIT QR' : 'WAIT QR | รอสแกน');
+    const statusLabel =
+      log.scanStatus === 'EDITED'
+        ? formatEditedStatusLabel(log.editedAt, log.createdOn, isEn)
+        : log.scanStatus === 'DONE'
+        ? (isEn ? 'DONE' : 'DONE | เสร็จสิ้น')
+        : (isEn ? 'WAIT QR' : 'WAIT QR | รอสแกน');
     const locatorText = `${log.locatorCode}${log.locatorDetail ? ` | ${log.locatorDetail}` : ''}`;
+    const ref = resolveMovementReference(log);
 
     const row = sheet.addRow([
       typeLabel,
       String(log.scanInput || ''),
       String(log.modelHE || ''),
       locatorText,
-      String(log.quantityCheck ?? 0),
+      ref.qtyCheckText,
       String(log.actualQty ?? 0),
-      String(log.qtyGap ?? 0),
+      ref.gapText,
       String(log.balanceQty ?? 0),
       String(log.useLine || ''),
       statusLabel,

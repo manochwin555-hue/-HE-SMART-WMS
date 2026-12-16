@@ -20,7 +20,8 @@ import {
   Building2,
   GitCommit,
   Tent,
-  LayoutGrid
+  LayoutGrid,
+  Pencil
 } from 'lucide-react';
 import { getModelStdCapacity, evaluatePalletCapacity } from '../utils/inventoryConsistency';
 import { resolveCanonicalCoordinate } from '../utils/locatorUtils';
@@ -54,6 +55,7 @@ interface UnifiedSlotModalProps {
     item?: InventoryItem | null
   ) => void;
   onRelocateItem?: (item: InventoryItem) => void;
+  onEditItem?: (item: InventoryItem) => void;
   onOpen3D?: (zone: StorageZone, bay: number) => void;
 }
 
@@ -63,6 +65,7 @@ export const UnifiedSlotModal: React.FC<UnifiedSlotModalProps> = ({
   slotData,
   onOpenScanner,
   onRelocateItem,
+  onEditItem,
   onOpen3D
 }) => {
   const { t, language } = useTranslation();
@@ -253,10 +256,10 @@ export const UnifiedSlotModal: React.FC<UnifiedSlotModalProps> = ({
         b = parseInt(match[2], 10);
       }
     } else if (sectorType === 'TENT' || activeLocatorCode.includes('DA5T')) {
-      const match = activeLocatorCode.match(/DA5T-([1-4])[-.]?(?:0?([1-7]))?[-_]?(?:R([1-4]))?[-_]?(?:0?([1-7]))?/i);
+      const match = activeLocatorCode.match(/DA5T-([1-4])[-.]?(?:0?([1-7]))?[-_]?(?:R([1-4]))?[-_]?(?:C?0?([1-7]))?/i);
       if (match) {
         z = `T${match[1]}` as StorageZone;
-        b = parseInt(match[2] || '1', 10);
+        b = match[4] ? parseInt(match[4], 10) : parseInt(match[2] || '1', 10);
         if (match[3]) l = parseInt(match[3], 10) as ShelfLevel;
       }
     } else if (sectorType === 'FLOOR_STAGING' || activeLocatorCode.includes('DA4D-1')) {
@@ -280,59 +283,76 @@ export const UnifiedSlotModal: React.FC<UnifiedSlotModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-xs animate-fadeIn">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 dark:bg-slate-950/85 backdrop-blur-xs animate-fadeIn">
       {/* POPUP CONTAINER - Visible Frame, Compact Max-Height, No Overflow Spilling */}
-      <div className="bg-slate-900 border-2 border-slate-700 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden flex flex-col max-h-[85vh] text-slate-100 animate-scaleUp">
+      <div className="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden flex flex-col max-h-[85vh] text-slate-900 dark:text-slate-100 animate-scaleUp">
         
         {/* MODAL HEADER */}
-        <div className="bg-slate-950 px-4 py-3 border-b border-slate-800 flex items-center justify-between shrink-0">
+        <div className="bg-slate-50 dark:bg-slate-950 px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
             <div className={`p-1.5 rounded-lg shrink-0 ${
-              currentItem ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+              currentItem ? 'bg-blue-50 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-500/30' : 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30'
             }`}>
               <IconComponent className="w-4 h-4" />
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-bold text-slate-400">
+                <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
                   {zoneName}
                 </span>
-                <span className="text-[10px] text-slate-500">•</span>
-                <span className="text-[10px] font-bold text-slate-300">
+                <span className="text-[10px] text-slate-400 dark:text-slate-500">•</span>
+                <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300">
                   {theme.sectorLabel}
                 </span>
               </div>
               <div className="flex items-center gap-1.5 pt-0.5">
-                <h3 className="text-base font-black font-mono tracking-tight text-white">
+                <h3 className="text-base font-black font-mono tracking-tight text-slate-900 dark:text-white">
                   {activeLocatorCode}
                 </h3>
                 <button
                   onClick={handleCopyActiveLocator}
-                  className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors"
+                  className="p-1 rounded bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
                   title="คัดลอกรหัสตำแหน่ง"
                 >
-                  {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                  {copied ? <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3 h-3" />}
                 </button>
               </div>
             </div>
           </div>
 
-          <button
-            onClick={onClose}
-            className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-colors shrink-0"
-            title="ปิดหน้าต่าง"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {currentItem && onEditItem && (
+              <button
+                type="button"
+                onClick={() => {
+                  onEditItem(currentItem);
+                  onClose();
+                }}
+                className="h-7 px-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-[11px] flex items-center gap-1 shadow-xs transition-colors shrink-0"
+                title={isEn ? 'Edit received stock details' : 'แก้ไขข้อมูลรับเข้าเดิม'}
+              >
+                <Pencil className="w-3 h-3" />
+                <span>{isEn ? 'Edit' : 'แก้ไข'}</span>
+              </button>
+            )}
+
+            <button
+              onClick={onClose}
+              className="w-7 h-7 rounded-lg bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition-colors shrink-0"
+              title="ปิดหน้าต่าง"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* MULTI-LEVEL RACK & PALLET POSITION SELECTOR */}
         {sectorType === 'RACK' && (
-          <div className="bg-slate-950/80 px-3 py-2 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+          <div className="bg-slate-50/80 dark:bg-slate-950/80 px-3 py-2 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
             {/* Level Selector */}
             <div className="flex items-center gap-1.5">
-              <span className="text-slate-400 font-bold text-[11px] flex items-center gap-1">
-                <Layers className="w-3.5 h-3.5 text-blue-400" />
+              <span className="text-slate-500 dark:text-slate-400 font-bold text-[11px] flex items-center gap-1">
+                <Layers className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                 <span>ระดับชั้น:</span>
               </span>
               <div className="flex items-center gap-1">
@@ -357,12 +377,12 @@ export const UnifiedSlotModal: React.FC<UnifiedSlotModalProps> = ({
                         isSelected
                           ? 'bg-blue-600 text-white shadow-xs ring-1 ring-blue-400'
                           : hasItemAtLvl
-                          ? 'bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700'
-                          : 'bg-slate-900 text-slate-500 border border-slate-800 hover:text-slate-300'
+                          ? 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
+                          : 'bg-slate-100 dark:bg-slate-900 text-slate-500 border border-slate-200 dark:border-slate-800 hover:text-slate-800 dark:hover:text-slate-300'
                       }`}
                     >
                       <span>L{lvl}</span>
-                      <span className={`w-1.5 h-1.5 rounded-full ${hasItemAtLvl ? 'bg-amber-400' : 'bg-slate-600'}`} />
+                      <span className={`w-1.5 h-1.5 rounded-full ${hasItemAtLvl ? 'bg-amber-500 dark:bg-amber-400' : 'bg-slate-400 dark:bg-slate-600'}`} />
                     </button>
                   );
                 })}
@@ -371,8 +391,8 @@ export const UnifiedSlotModal: React.FC<UnifiedSlotModalProps> = ({
 
             {/* Pallet Position Selector (P1 / P2) */}
             <div className="flex items-center gap-1.5">
-              <span className="text-slate-400 font-bold text-[11px] flex items-center gap-1">
-                <Box className="w-3.5 h-3.5 text-cyan-400" />
+              <span className="text-slate-500 dark:text-slate-400 font-bold text-[11px] flex items-center gap-1">
+                <Box className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
                 <span>ตำแหน่ง:</span>
               </span>
               <div className="flex items-center gap-1">
@@ -397,13 +417,13 @@ export const UnifiedSlotModal: React.FC<UnifiedSlotModalProps> = ({
                         isSelected
                           ? 'bg-cyan-600 text-white shadow-xs ring-1 ring-cyan-400'
                           : hasItemAtPos
-                          ? 'bg-slate-800 text-cyan-300 border border-slate-700 hover:bg-slate-700'
-                          : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200'
+                          ? 'bg-white dark:bg-slate-800 text-cyan-700 dark:text-cyan-300 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
+                          : 'bg-slate-100 dark:bg-slate-900 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:text-slate-800 dark:hover:text-slate-200'
                       }`}
                       title={pos === 'P1' ? 'ตำแหน่งที่ 1 (ซ้าย)' : 'ตำแหน่งที่ 2 (ขวา)'}
                     >
                       <span>{pos}</span>
-                      <span className={`w-1.5 h-1.5 rounded-full ${hasItemAtPos ? 'bg-cyan-400' : 'bg-slate-600'}`} />
+                      <span className={`w-1.5 h-1.5 rounded-full ${hasItemAtPos ? 'bg-cyan-500 dark:bg-cyan-400' : 'bg-slate-400 dark:bg-slate-600'}`} />
                     </button>
                   );
                 })}
@@ -424,14 +444,14 @@ export const UnifiedSlotModal: React.FC<UnifiedSlotModalProps> = ({
               <div className="space-y-2.5">
                 
                 {/* Product Header Card */}
-                <div className="p-3 bg-slate-950/80 rounded-xl border border-blue-500/40 space-y-2.5">
+                <div className="p-3 bg-slate-50 dark:bg-slate-950/80 rounded-xl border border-blue-200 dark:border-blue-500/40 space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <span className="text-[10px] font-bold text-blue-400 block tracking-wider uppercase">MODEL / PART NO</span>
-                      <h4 className="text-base font-black text-white font-mono truncate">
+                      <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 block tracking-wider uppercase">MODEL / PART NO</span>
+                      <h4 className="text-base font-black text-slate-900 dark:text-white font-mono truncate">
                         {currentItem.modelHE}
                       </h4>
-                      <p className="text-[11px] text-slate-300 font-medium truncate mt-0.5">{currentItem.partName}</p>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-300 font-medium truncate mt-0.5">{currentItem.partName}</p>
                     </div>
                     <span className="text-xs font-black bg-blue-600 text-white px-2 py-0.5 rounded-lg shrink-0">
                       Line {currentItem.useLine || 'HE1'}
@@ -439,10 +459,10 @@ export const UnifiedSlotModal: React.FC<UnifiedSlotModalProps> = ({
                   </div>
 
                   {/* PALLET CAPACITY CONTROL GAUGE */}
-                  <div className="bg-slate-900/90 p-2.5 rounded-lg border border-slate-800 space-y-1.5">
+                  <div className="bg-white dark:bg-slate-900/90 p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold text-slate-300 flex items-center gap-1">
-                        <Box className="w-3 h-3 text-cyan-400" />
+                      <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1">
+                        <Box className="w-3 h-3 text-cyan-600 dark:text-cyan-400" />
                         <span>ความจุพาเลท (Pallet Capacity):</span>
                       </span>
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${itemCapEval.badgeColor}`}>
@@ -451,16 +471,16 @@ export const UnifiedSlotModal: React.FC<UnifiedSlotModalProps> = ({
                     </div>
 
                     <div className="flex items-center justify-between text-[11px] font-mono">
-                      <span className="text-white font-bold">
-                        {currentItem.quantity.toLocaleString()} <span className="text-slate-400 font-normal">/ {itemStdCapacity} ชิ้น</span>
+                      <span className="text-slate-900 dark:text-white font-bold">
+                        {currentItem.quantity.toLocaleString()} <span className="text-slate-500 dark:text-slate-400 font-normal">/ {itemStdCapacity} ชิ้น</span>
                       </span>
-                      <span className="text-cyan-300 font-bold">
+                      <span className="text-cyan-700 dark:text-cyan-300 font-bold">
                         {itemCapEval.capacityPercent}%
                       </span>
                     </div>
 
                     {/* Progress Bar */}
-                    <div className="w-full bg-slate-950 h-2 rounded-full overflow-hidden border border-slate-700/60">
+                    <div className="w-full bg-slate-200 dark:bg-slate-950 h-2 rounded-full overflow-hidden border border-slate-300 dark:border-slate-700/60">
                       <div
                         className={`h-full transition-all duration-300 ${
                           itemCapEval.status === 'OVER'
@@ -475,18 +495,18 @@ export const UnifiedSlotModal: React.FC<UnifiedSlotModalProps> = ({
                   </div>
 
                   {/* Grid Metrics */}
-                  <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-800">
-                    <div className="bg-slate-900 p-2 rounded-lg border border-slate-800">
-                      <span className="text-[10px] text-slate-400 block">จำนวนจัดเก็บจริง:</span>
-                      <span className="text-base font-black text-emerald-400 font-mono">
-                        {currentItem.quantity.toLocaleString()} <span className="text-xs font-normal text-slate-400">ชิ้น</span>
+                  <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-200 dark:border-slate-800">
+                    <div className="bg-white dark:bg-slate-900 p-2 rounded-lg border border-slate-200 dark:border-slate-800">
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 block">จำนวนจัดเก็บจริง:</span>
+                      <span className="text-base font-black text-emerald-600 dark:text-emerald-400 font-mono">
+                        {currentItem.quantity.toLocaleString()} <span className="text-xs font-normal text-slate-500 dark:text-slate-400">ชิ้น</span>
                       </span>
                     </div>
 
-                    <div className="bg-slate-900 p-2 rounded-lg border border-slate-800">
-                      <span className="text-[10px] text-slate-400 block">{isEn ? 'Storage Aging:' : 'อายุจัดเก็บ (เฝ้าระวัง):'}</span>
+                    <div className="bg-white dark:bg-slate-900 p-2 rounded-lg border border-slate-200 dark:border-slate-800">
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 block">{isEn ? 'Storage Aging:' : 'อายุจัดเก็บ (เฝ้าระวัง):'}</span>
                       <span className={`text-xs font-black flex items-center gap-1 mt-0.5 ${
-                        currentItem.agingDays > 30 ? 'text-rose-400' : 'text-emerald-400'
+                        currentItem.agingDays > 30 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'
                       }`}>
                         <Clock className="w-3.5 h-3.5 shrink-0" />
                         <span>{currentItem.agingDays} วัน ({currentItem.agingStatus})</span>
@@ -495,16 +515,16 @@ export const UnifiedSlotModal: React.FC<UnifiedSlotModalProps> = ({
                   </div>
 
                   {/* Storage Date */}
-                  <div className="flex items-center justify-between text-[10.5px] text-slate-400 pt-0.5">
+                  <div className="flex items-center justify-between text-[10.5px] text-slate-500 dark:text-slate-400 pt-0.5">
                     <span>วันที่รับเข้า:</span>
-                    <span className="font-mono text-slate-200 font-bold">
+                    <span className="font-mono text-slate-800 dark:text-slate-200 font-bold">
                       {currentItem.storageInDate ? new Date(currentItem.storageInDate).toLocaleDateString('th-TH') : '-'}
                     </span>
                   </div>
 
                   {/* Remark note if any */}
                   {currentItem.remark && (
-                    <div className="bg-amber-950/40 p-2 rounded-lg border border-amber-500/30 text-amber-300 text-[11px]">
+                    <div className="bg-amber-50 dark:bg-amber-950/40 p-2 rounded-lg border border-amber-200 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 text-[11px]">
                       <strong>💡 หมายเหตุ:</strong> {currentItem.remark}
                     </div>
                   )}
@@ -513,14 +533,14 @@ export const UnifiedSlotModal: React.FC<UnifiedSlotModalProps> = ({
             );
           })() : (
             /* EMPTY SLOT DETAILS */
-            <div className="py-6 px-4 text-center bg-slate-950/60 rounded-xl border border-slate-800 space-y-2.5">
-              <div className="w-10 h-10 mx-auto rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+            <div className="py-6 px-4 text-center bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2.5">
+              <div className="w-10 h-10 mx-auto rounded-full bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                 <CheckCircle2 className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="text-xs font-black text-white">ตำแหน่งว่าง (พร้อมรับเข้าสินค้า)</h4>
-                <p className="text-[11px] text-slate-400 mt-0.5">
-                  พิกัด <span className="font-mono font-bold text-amber-300">{activeLocatorCode}</span> พร้อมสำหรับจัดเก็บพาเลท
+                <h4 className="text-xs font-black text-slate-900 dark:text-white">ตำแหน่งว่าง (พร้อมรับเข้าสินค้า)</h4>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  พิกัด <span className="font-mono font-bold text-amber-600 dark:text-amber-300">{activeLocatorCode}</span> พร้อมสำหรับจัดเก็บพาเลท
                 </p>
               </div>
 
@@ -544,7 +564,7 @@ export const UnifiedSlotModal: React.FC<UnifiedSlotModalProps> = ({
         </div>
 
         {/* MODAL FOOTER ACTIONS (CLEAN, COMPACT, NEVER HIDDEN) */}
-        <div className="bg-slate-950 p-3 border-t border-slate-800 flex items-center justify-between gap-2 text-xs shrink-0">
+        <div className="bg-slate-50 dark:bg-slate-950 p-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-xs shrink-0">
           {currentItem ? (
             <>
               <div className="flex items-center gap-1.5 flex-1">
@@ -582,7 +602,7 @@ export const UnifiedSlotModal: React.FC<UnifiedSlotModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="h-9 px-3 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white font-bold rounded-lg transition-colors shrink-0"
+                className="h-9 px-3 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-bold rounded-lg transition-colors shrink-0"
               >
                 ปิด
               </button>
@@ -592,7 +612,7 @@ export const UnifiedSlotModal: React.FC<UnifiedSlotModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="h-9 px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-lg transition-colors"
+                className="h-9 px-4 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold rounded-lg transition-colors"
               >
                 ปิดหน้าต่าง
               </button>

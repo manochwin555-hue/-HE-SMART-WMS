@@ -25,7 +25,6 @@ export const parseA5TentLocator = (locatorCode: string, item?: InventoryItem): A
   // Extract Group number (01-07)
   const grpMatch = loc.match(/DA5T[-.]?[1-4][-.]?0?([1-7])/i) || loc.match(/G0?([1-7])/i) || loc.match(/-0?([1-7])-R/i);
   if (grpMatch) groupNum = parseInt(grpMatch[1], 10);
-  else if (item?.bayNumber && item.bayNumber >= 1 && item.bayNumber <= 7) groupNum = item.bayNumber;
 
   // Extract Row (R1-R4)
   const rowMatch = loc.match(/R([1-4])/i);
@@ -33,15 +32,15 @@ export const parseA5TentLocator = (locatorCode: string, item?: InventoryItem): A
   else if (item?.level && item.level >= 1 && item.level <= 4) rowCode = `R${item.level}`;
 
   // Extract Column (01-07)
-  const colMatch = loc.match(/[-C]0?([1-7])$/i) || loc.match(/R[1-4]-0?([1-7])/i);
+  const colMatch = loc.match(/[-_]C0?([1-7])$/i) || loc.match(/R[1-4][-_](?:C)?0?([1-7])/i);
   if (colMatch) colNum = parseInt(colMatch[1], 10);
-  else if (item?.bayNumber && item.bayNumber >= 1 && item.bayNumber <= 7) colNum = item.bayNumber; // ? This seems wrong in original code, column vs group?
+  else if (item?.bayNumber && item.bayNumber >= 1 && item.bayNumber <= 7) colNum = item.bayNumber;
 
   return {
     tentNum,
     groupNum,
     rowCode,
     colNum,
-    locator: `DA5T-${tentNum}-${String(groupNum).padStart(2, '0')}-${rowCode}-${String(colNum).padStart(2, '0')}`
+    locator: `DA5T-${tentNum}-${String(groupNum).padStart(2, '0')}-${rowCode}-C${String(colNum).padStart(2, '0')}`
   };
 };

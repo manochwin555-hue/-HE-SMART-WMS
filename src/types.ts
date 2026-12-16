@@ -37,7 +37,7 @@ export interface StorageStation {
 
 export type MovementType = 'IN' | 'OUT' | 'TRANSFER';
 
-export type ScanStatus = 'DONE' | 'WAIT_QR' | 'WAIT_LOCATOR' | 'QTY_GAP' | 'AGING_ALERT';
+export type ScanStatus = 'DONE' | 'WAIT_QR' | 'WAIT_LOCATOR' | 'QTY_GAP' | 'AGING_ALERT' | 'EDITED';
 
 export type ShelfLevel = 1 | 2 | 3 | 4; // 4 ชั้น per bay
 
@@ -207,9 +207,10 @@ export interface MovementLog {
   locatorCode: string;
   locatorGroup: string;
   locatorDetail: string;
-  quantityCheck: number;
+  quantityCheck: number | null;
   actualQty: number;
-  qtyGap: number;
+  qtyGap: number | null;
+  referenceSource?: 'QR' | 'MANUAL_REF' | 'NONE' | 'TRANSFER';
   balanceQty: number;
   useLine: string;
   facilityId?: string;
@@ -217,6 +218,8 @@ export interface MovementLog {
   issueDate: string;
   createdOn: string;
   remark?: string;
+  editedAt?: string;
+  editSummary?: string;
   agingDays?: number;
   // Vinyl properties
   holdStatus?: boolean;

@@ -23,6 +23,7 @@ import {
 import { WarehouseFacility } from '../types';
 import { useTranslation } from '../i18n/i18nContext';
 import { LanguageToggle } from './common/LanguageToggle';
+import { ThemeToggle } from './common/ThemeToggle';
 
 interface NavbarProps {
   activeTab: string;
@@ -85,32 +86,33 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <>
-      {/* Mobile Top Bar (Dark Smoked Glass) */}
-      <div className="md:hidden sticky top-0 z-40 hud-glass-topbar text-white px-4 py-3 flex items-center justify-between">
+      {/* Mobile Top Bar (Adaptive Light/Dark Frosted Glass) */}
+      <div className="md:hidden sticky top-0 z-40 hud-glass-topbar text-slate-900 dark:text-white px-4 py-3 flex items-center justify-between">
         <div className="flex items-center space-x-2.5">
           <button
             type="button"
             onClick={() => setIsMobileOpen(!isMobileOpen)}
-            className="p-1.5 rounded-xl hud-glass-pill text-slate-200 hover:text-white cursor-pointer"
+            className="p-1.5 rounded-xl hud-glass-pill text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white cursor-pointer"
           >
             {isMobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
           <div className="flex items-center space-x-2 cursor-pointer" onClick={() => setActiveTab('campus_overview')}>
-            <div className="w-8 h-8 rounded-xl hud-glass-card border-sky-400/45 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl hud-glass-card border-sky-500/45 dark:border-sky-400/45 flex items-center justify-center bg-slate-900 dark:bg-transparent">
               <IsoCampusOverviewIcon className="w-5 h-5" active />
             </div>
-            <span className="font-extrabold text-sm tracking-tight text-white whitespace-nowrap">HEX WMS LGETH</span>
+            <span className="font-extrabold text-sm tracking-tight text-slate-900 dark:text-white whitespace-nowrap">HEX WMS LGETH</span>
           </div>
         </div>
 
         <div className="flex items-center space-x-1.5">
+          <ThemeToggle variant="compact" size="xs" />
           <LanguageToggle variant="compact" size="xs" />
           <button
             type="button"
             onClick={onOpenScanner}
-            className="flex items-center space-x-1.5 bg-sky-500/25 hover:bg-sky-500/35 border border-sky-400/70 text-white text-xs px-3 py-1.5 rounded-xl font-bold cursor-pointer"
+            className="flex items-center space-x-1.5 bg-sky-600 hover:bg-sky-500 dark:bg-sky-500/25 dark:hover:bg-sky-500/35 border border-sky-500 dark:border-sky-400/70 text-white text-xs px-3 py-1.5 rounded-xl font-bold cursor-pointer"
           >
-            <QrCode className="w-3.5 h-3.5 text-sky-300" />
+            <QrCode className="w-3.5 h-3.5 text-white dark:text-sky-300" />
             <span>{t('common.scan')}</span>
           </button>
         </div>
@@ -232,11 +234,12 @@ export const Navbar: React.FC<NavbarProps> = ({
           })}
         </nav>
 
-        {/* Footer Actions: Language & Fullscreen (Dark Smoked Glass) */}
+        {/* Footer Actions: Theme, Language & Fullscreen (Contrasting Dark Sidebar) */}
         <div className="p-2.5 border-t border-white/10 space-y-2 text-left">
           {isCollapsed ? (
             <div className="flex flex-col items-center space-y-2 py-1">
-              <LanguageToggle variant="compact" size="xs" />
+              <ThemeToggle variant="compact" size="xs" surface="dark" className="w-11 h-9 px-0 justify-center [&>span]:hidden" />
+              <LanguageToggle variant="compact" size="xs" surface="dark" />
               {toggleFullscreen && (
                 <button
                   type="button"
@@ -249,8 +252,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               )}
             </div>
           ) : (
-            <div className="flex items-center justify-between gap-2">
-              <LanguageToggle size="sm" className="flex-1" />
+            <div className="flex items-center justify-between gap-1.5">
+              <ThemeToggle variant="compact" size="sm" surface="dark" />
+              <LanguageToggle size="sm" surface="dark" className="flex-1" />
 
               {toggleFullscreen && (
                 <button

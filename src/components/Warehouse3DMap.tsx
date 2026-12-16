@@ -542,7 +542,7 @@ export const Warehouse3DMap: React.FC<Warehouse3DMapProps> = ({
   return (
     <div 
       ref={containerRef}
-      className={`relative w-full bg-slate-950 rounded-2xl shadow-2xl border border-slate-800 overflow-hidden transition-all duration-300 ${
+      className={`relative w-full bg-slate-950 rounded-2xl shadow-lg dark:shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden transition-all duration-300 ${
         isSelfFullscreen 
           ? 'fixed inset-0 z-[99999] w-screen h-screen rounded-none border-0' 
           : 'h-full'
@@ -551,18 +551,18 @@ export const Warehouse3DMap: React.FC<Warehouse3DMapProps> = ({
       {/* AI HUD Header Banner (Top Left) with Collapsible Toggle & Fullscreen Button */}
       <div className="absolute top-3 sm:top-4 left-3 sm:left-4 z-20 pointer-events-none">
         {isControlsOpen ? (
-          <div className="bg-slate-900/95 backdrop-blur-md border border-cyan-500/30 p-3 sm:p-3.5 rounded-2xl shadow-2xl flex flex-col pointer-events-auto space-y-2 max-w-xs sm:max-w-sm animate-fadeIn">
-            <div className="flex items-center justify-between gap-2 text-white">
+          <div className="bg-white/92 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/90 dark:border-cyan-500/30 p-3 sm:p-3.5 rounded-2xl shadow-xl dark:shadow-2xl flex flex-col pointer-events-auto space-y-2 max-w-xs sm:max-w-sm animate-fadeIn">
+            <div className="flex items-center justify-between gap-2 text-slate-900 dark:text-white">
               <div className="flex items-center space-x-2">
-                <div className="p-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/40">
-                  <Bot className="w-4 h-4 text-cyan-400 animate-pulse" />
+                <div className="p-1.5 rounded-lg bg-cyan-50 dark:bg-cyan-500/20 border border-cyan-200 dark:border-cyan-400/40">
+                  <Bot className="w-4 h-4 text-cyan-600 dark:text-cyan-400 animate-pulse" />
                 </div>
                 <div>
-                  <h3 className="font-black text-xs tracking-tight text-white flex items-center space-x-1.5">
+                  <h3 className="font-black text-xs tracking-tight text-slate-900 dark:text-white flex items-center space-x-1.5">
                     <span>เครื่องมือมุมมอง 3D</span>
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-ping" />
                   </h3>
-                  <p className="text-[10px] text-cyan-300/80 font-mono">Real-time Spatial 3D Controls</p>
+                  <p className="text-[10px] text-cyan-700 dark:text-cyan-300/80 font-mono">Real-time Spatial 3D Controls</p>
                 </div>
               </div>
 
@@ -570,7 +570,7 @@ export const Warehouse3DMap: React.FC<Warehouse3DMapProps> = ({
                 {/* Fullscreen Button */}
                 <button
                   onClick={toggleFullscreen}
-                  className="flex items-center space-x-1 px-2 py-1 bg-cyan-600 hover:bg-cyan-500 text-slate-950 rounded-lg text-[10px] font-black shadow-md border border-cyan-300 transition-all active:scale-95"
+                  className="flex items-center space-x-1 px-2 py-1 bg-cyan-600 hover:bg-cyan-500 text-white dark:text-slate-950 rounded-lg text-[10px] font-black shadow-md border border-cyan-500 dark:border-cyan-300 transition-all active:scale-95"
                   title={isSelfFullscreen ? "ออกจากโหมดเต็มจอ (Esc)" : "กดดูแบบเต็มจอ (Fullscreen)"}
                 >
                   {isSelfFullscreen ? (
@@ -588,10 +588,10 @@ export const Warehouse3DMap: React.FC<Warehouse3DMapProps> = ({
 
                 <button
                   onClick={() => setIsControlsOpen(false)}
-                  className="flex items-center space-x-1 px-1.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-lg text-[10px] font-bold border border-slate-700 transition-all"
+                  className="flex items-center space-x-1 px-1.5 py-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg text-[10px] font-bold border border-slate-200 dark:border-slate-700 transition-all"
                   title="ซ่อนแถบเครื่องมือปรับมุม"
                 >
-                  <EyeOff className="w-3 h-3 text-cyan-400" />
+                  <EyeOff className="w-3 h-3 text-cyan-600 dark:text-cyan-400" />
                   <span>ซ่อน</span>
                 </button>
               </div>
@@ -602,7 +602,7 @@ export const Warehouse3DMap: React.FC<Warehouse3DMapProps> = ({
               <button
                 onClick={() => setCameraView('3D')}
                 className={`px-2 py-1 rounded-md transition-all flex items-center space-x-1 whitespace-nowrap ${
-                  viewPreset === '3D' ? 'bg-cyan-500 text-slate-950 font-black shadow-md' : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
+                  viewPreset === '3D' ? 'bg-cyan-600 dark:bg-cyan-500 text-white dark:text-slate-950 font-black shadow-md' : 'bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                 }`}
               >
                 <Compass className="w-3 h-3" />
@@ -611,7 +611,7 @@ export const Warehouse3DMap: React.FC<Warehouse3DMapProps> = ({
               <button
                 onClick={() => setCameraView('ISO')}
                 className={`px-2 py-1 rounded-md transition-all flex items-center space-x-1 whitespace-nowrap ${
-                  viewPreset === 'ISO' ? 'bg-cyan-500 text-slate-950 font-black shadow-md' : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
+                  viewPreset === 'ISO' ? 'bg-cyan-600 dark:bg-cyan-500 text-white dark:text-slate-950 font-black shadow-md' : 'bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                 }`}
               >
                 <Boxes className="w-3 h-3" />
@@ -620,7 +620,7 @@ export const Warehouse3DMap: React.FC<Warehouse3DMapProps> = ({
               <button
                 onClick={() => setCameraView('TOP')}
                 className={`px-2 py-1 rounded-md transition-all flex items-center space-x-1 whitespace-nowrap ${
-                  viewPreset === 'TOP' ? 'bg-cyan-500 text-slate-950 font-black shadow-md' : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
+                  viewPreset === 'TOP' ? 'bg-cyan-600 dark:bg-cyan-500 text-white dark:text-slate-950 font-black shadow-md' : 'bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                 }`}
               >
                 <Layers className="w-3 h-3" />
@@ -629,7 +629,7 @@ export const Warehouse3DMap: React.FC<Warehouse3DMapProps> = ({
               <button
                 onClick={() => setCameraView('AISLE1')}
                 className={`px-2 py-1 rounded-md transition-all flex items-center space-x-1 ${
-                  viewPreset === 'AISLE1' ? 'bg-cyan-500 text-slate-950 font-black shadow-md' : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
+                  viewPreset === 'AISLE1' ? 'bg-cyan-600 dark:bg-cyan-500 text-white dark:text-slate-950 font-black shadow-md' : 'bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                 }`}
               >
                 <Eye className="w-3 h-3" />
@@ -638,7 +638,7 @@ export const Warehouse3DMap: React.FC<Warehouse3DMapProps> = ({
               <button
                 onClick={() => setCameraView('AISLE2')}
                 className={`px-2 py-1 rounded-md transition-all flex items-center space-x-1 ${
-                  viewPreset === 'AISLE2' ? 'bg-cyan-500 text-slate-950 font-black shadow-md' : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
+                  viewPreset === 'AISLE2' ? 'bg-cyan-600 dark:bg-cyan-500 text-white dark:text-slate-950 font-black shadow-md' : 'bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                 }`}
               >
                 <Eye className="w-3 h-3" />
@@ -646,11 +646,11 @@ export const Warehouse3DMap: React.FC<Warehouse3DMapProps> = ({
               </button>
             </div>
 
-            <div className="flex items-center justify-between pt-1 border-t border-slate-800">
+            <div className="flex items-center justify-between pt-1 border-t border-slate-200 dark:border-slate-800">
               <button
                 onClick={() => setIsAutoRotate(!isAutoRotate)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center space-x-1.5 w-full justify-center ${
-                  isAutoRotate ? 'bg-cyan-500 text-slate-950 shadow-md font-black' : 'bg-slate-800/90 text-slate-300 hover:bg-slate-700 border border-slate-700'
+                  isAutoRotate ? 'bg-cyan-600 dark:bg-cyan-500 text-white dark:text-slate-950 shadow-md font-black' : 'bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
                 }`}
               >
                 <RotateCw className={`w-3.5 h-3.5 ${isAutoRotate ? 'animate-spin' : ''}`} />
@@ -659,8 +659,8 @@ export const Warehouse3DMap: React.FC<Warehouse3DMapProps> = ({
             </div>
 
             {searchQuery && searchQuery.trim() !== '' && (
-              <div className="px-2.5 py-1 bg-cyan-950/80 border border-cyan-400 rounded-lg text-cyan-200 font-mono text-[11px] flex items-center space-x-1.5 animate-pulse">
-                <Zap className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+              <div className="px-2.5 py-1 bg-cyan-50 dark:bg-cyan-950/80 border border-cyan-300 dark:border-cyan-400 rounded-lg text-cyan-800 dark:text-cyan-200 font-mono text-[11px] flex items-center space-x-1.5 animate-pulse">
+                <Zap className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400 shrink-0" />
                 <span>Laser Highlight: "{searchQuery}"</span>
               </div>
             )}
@@ -668,43 +668,43 @@ export const Warehouse3DMap: React.FC<Warehouse3DMapProps> = ({
         ) : (
           <button
             onClick={() => setIsControlsOpen(true)}
-            className="pointer-events-auto flex items-center space-x-2 px-3 py-2 bg-slate-900/90 hover:bg-slate-800 backdrop-blur-md border border-cyan-500/40 text-cyan-300 hover:text-white rounded-xl shadow-2xl font-bold text-xs transition-all active:scale-95 group animate-fadeIn"
+            className="pointer-events-auto flex items-center space-x-2 px-3 py-2 bg-white/92 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 backdrop-blur-md border border-slate-200/90 dark:border-cyan-500/40 text-cyan-700 dark:text-cyan-300 hover:text-slate-900 dark:hover:text-white rounded-xl shadow-xl dark:shadow-2xl font-bold text-xs transition-all active:scale-95 group animate-fadeIn"
             title="คลิกเพื่อเปิดเครื่องมือปรับมุมมอง 3D"
           >
-            <Sliders className="w-3.5 h-3.5 text-cyan-400 group-hover:rotate-90 transition-transform" />
+            <Sliders className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400 group-hover:rotate-90 transition-transform" />
             <span>ปรับมุมมอง 3D</span>
-            <ChevronDown className="w-3 h-3 text-slate-400 group-hover:text-white" />
+            <ChevronDown className="w-3 h-3 text-slate-400 group-hover:text-slate-700 dark:group-hover:text-white" />
           </button>
         )}
       </div>
 
       {/* Top Right Cyber Legend */}
       <div className="absolute top-4 right-4 z-10 pointer-events-none">
-        <div className="bg-slate-900/90 backdrop-blur-md border border-slate-800 p-3 rounded-2xl shadow-2xl space-y-2 text-xs">
+        <div className="bg-white/92 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200/90 dark:border-slate-800 p-3 rounded-2xl shadow-xl dark:shadow-2xl space-y-2 text-xs">
           {searchQuery && searchQuery.trim() !== '' ? (
             <>
               <div className="flex items-center space-x-2">
-                <span className="w-3 h-3 rounded-full bg-cyan-400 shadow-[0_0_10px_#00f0ff]" />
-                <span className="text-cyan-200 font-bold">ตรงคำค้นหา "{searchQuery}"</span>
+                <span className="w-3 h-3 rounded-full bg-cyan-500 dark:bg-cyan-400 shadow-[0_0_10px_#00f0ff]" />
+                <span className="text-cyan-700 dark:text-cyan-200 font-bold">ตรงคำค้นหา "{searchQuery}"</span>
               </div>
               <div className="flex items-center space-x-2">
-                <span className="w-3 h-3 rounded bg-slate-700 opacity-30" />
-                <span className="text-slate-400 font-medium">รายการอื่น (Translucent)</span>
+                <span className="w-3 h-3 rounded bg-slate-300 dark:bg-slate-700 opacity-50 dark:opacity-30" />
+                <span className="text-slate-500 dark:text-slate-400 font-medium">รายการอื่น (Translucent)</span>
               </div>
             </>
           ) : (
             <>
               <div className="flex items-center space-x-2">
                 <span className="w-3 h-3 rounded-sm bg-blue-600 border border-blue-400 shadow-[0_0_8px_#2563eb]" />
-                <span className="text-slate-200 font-semibold">มีสินค้า (In Stock)</span>
+                <span className="text-slate-700 dark:text-slate-200 font-semibold">มีสินค้า (In Stock)</span>
               </div>
               <div className="flex items-center space-x-2">
                 <span className="w-3 h-3 rounded-sm bg-amber-500 border border-amber-300 shadow-[0_0_8px_#f59e0b]" />
-                <span className="text-amber-300 font-semibold">{isEn ? 'Aging Stock (>30d)' : 'สินค้าเฝ้าระวัง (>30 วัน)'}</span>
+                <span className="text-amber-700 dark:text-amber-300 font-semibold">{isEn ? 'Aging Stock (>30d)' : 'สินค้าเฝ้าระวัง (>30 วัน)'}</span>
               </div>
               <div className="flex items-center space-x-2">
                 <span className="w-3 h-3 rounded-sm bg-red-500 border border-red-300 shadow-[0_0_8px_#ef4444]" />
-                <span className="text-red-300 font-semibold">Safety Stock ต่ำ</span>
+                <span className="text-red-700 dark:text-red-300 font-semibold">Safety Stock ต่ำ</span>
               </div>
             </>
           )}
@@ -714,25 +714,25 @@ export const Warehouse3DMap: React.FC<Warehouse3DMapProps> = ({
       {/* Floating Hologram Card on Hover */}
       {hoveredInfo && (
         <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 pointer-events-none">
-          <div className="bg-slate-900/95 text-white border border-cyan-500/50 px-5 py-2.5 rounded-2xl shadow-2xl flex items-center space-x-3 font-sans animate-fadeIn backdrop-blur-md">
-            <div className="p-2 bg-cyan-500/20 text-cyan-400 rounded-xl">
+          <div className="bg-white/95 dark:bg-slate-900/95 text-slate-900 dark:text-white border border-cyan-300 dark:border-cyan-500/50 px-5 py-2.5 rounded-2xl shadow-2xl flex items-center space-x-3 font-sans animate-fadeIn backdrop-blur-md">
+            <div className="p-2 bg-cyan-50 dark:bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 rounded-xl">
               <Boxes className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <span className="font-extrabold text-sm text-cyan-300 font-mono">
+                <span className="font-extrabold text-sm text-cyan-700 dark:text-cyan-300 font-mono">
                   Rack {hoveredInfo.zone}{hoveredInfo.bay}
                 </span>
-                <span className="px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-300 text-[10px] font-bold">
+                <span className="px-1.5 py-0.2 rounded bg-cyan-50 dark:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 text-[10px] font-bold">
                   {hoveredInfo.itemsCount}/4 ชั้น
                 </span>
               </div>
-              <div className="text-xs text-slate-300 font-medium">
-                {hoveredInfo.mainModel} • <span className="font-bold text-white">{hoveredInfo.qty.toLocaleString()} Units</span>
+              <div className="text-xs text-slate-600 dark:text-slate-300 font-medium">
+                {hoveredInfo.mainModel} • <span className="font-bold text-slate-900 dark:text-white">{hoveredInfo.qty.toLocaleString()} Units</span>
               </div>
             </div>
-            <div className="pl-2 border-l border-slate-800 text-[11px] text-cyan-400 font-bold flex items-center space-x-1">
-              <MousePointerClick className="w-4 h-4 text-cyan-400 animate-bounce" />
+            <div className="pl-2 border-l border-slate-200 dark:border-slate-800 text-[11px] text-cyan-700 dark:text-cyan-400 font-bold flex items-center space-x-1">
+              <MousePointerClick className="w-4 h-4 text-cyan-600 dark:text-cyan-400 animate-bounce" />
               <span>คลิกเพื่อดู 3D Rack Inspector</span>
             </div>
           </div>

@@ -8,6 +8,7 @@ import { UnifiedSlotModal } from './UnifiedSlotModal';
 import { isA2InventoryItem } from '../utils/zoneKpiHelper';
 import { useTranslation } from '../i18n/i18nContext';
 import { LanguageToggle } from './common/LanguageToggle';
+import { ThemeToggle } from './common/ThemeToggle';
 import { matchesInventorySearch, summarizeSearchMatches } from '../utils/searchHighlight';
 import { SearchMatchCountBadge, SlotSearchPinBadge } from './common/SearchHighlightBadge';
 import { 
@@ -49,6 +50,7 @@ interface FlowRailFloorMapProps {
   onSelectSlot?: (stationId: string, zone: string, bayNumber: number, level: number) => void;
   onOpenScanner: (zone: StorageZone, bay: number, level: ShelfLevel, mode: MovementType, locatorCode?: string, palletPosition?: string, item?: InventoryItem | null) => void;
   onRelocateItem?: (item: InventoryItem) => void;
+  onEditItem?: (item: InventoryItem) => void;
   onNavigateToCampus?: () => void;
 }
 
@@ -63,6 +65,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
   onSelectSlot,
   onOpenScanner,
   onRelocateItem,
+  onEditItem,
   onNavigateToCampus
 }) => {
   const { t, language } = useTranslation();
@@ -186,28 +189,28 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
       {/* ========================================================================= */}
       {/* UNIFIED ENTERPRISE TOOLBAR: STANDARD ORDER ACROSS ALL ZONES                */}
       {/* ========================================================================= */}
-      <header className="h-11 sm:h-12 border-b border-slate-800 bg-slate-900/95 px-3 sm:px-4 flex items-center justify-between gap-3 shrink-0 backdrop-blur-md z-30 text-slate-100">
+      <header className="h-11 sm:h-12 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 px-3 sm:px-4 flex items-center justify-between gap-3 shrink-0 backdrop-blur-md z-30 text-slate-900 dark:text-slate-100">
         
         {/* ด้านซ้าย: ปุ่มย้อนกลับผังรวมและชื่อโซน */}
         <div className="flex items-center gap-2 min-w-0">
           {onNavigateToCampus ? (
             <button
               onClick={onNavigateToCampus}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-bold border border-slate-700/80 transition-all shadow-sm shrink-0 active:scale-95"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 dark:bg-slate-800/90 dark:hover:bg-slate-700 dark:text-slate-300 dark:hover:text-white rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700/80 transition-all shadow-sm shrink-0 active:scale-95"
               title={isEn ? 'Back to Master Blueprint' : 'กลับสู่ผังรวมแคมปัส'}
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-blue-400" />
+              <ArrowLeft className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
               <span className="hidden sm:inline">{isEn ? 'Zone A2 Flow Rail (DA2D-1)' : 'โซน A2 รางเลื่อน (DA2D-1)'}</span>
               <span className="sm:hidden">{isEn ? 'A2 Flow Rail' : 'A2 รางเลื่อน'}</span>
-              <span className="px-1.5 py-0.2 rounded-full bg-blue-600/30 text-blue-300 font-mono text-[10px] border border-blue-500/30">
+              <span className="px-1.5 py-0.2 rounded-full bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-600/30 dark:text-blue-300 font-mono text-[10px] border dark:border-blue-500/30">
                 104P
               </span>
             </button>
           ) : (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800/90 text-slate-200 rounded-xl text-xs font-bold border border-slate-700/80 shadow-sm shrink-0">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800/90 dark:text-slate-200 rounded-xl text-xs font-bold border dark:border-slate-700/80 shadow-sm shrink-0">
               <span className="hidden sm:inline">{isEn ? 'Zone A2 Flow Rail (DA2D-1)' : 'โซน A2 รางเลื่อน (DA2D-1)'}</span>
               <span className="sm:hidden">{isEn ? 'A2 Flow Rail' : 'A2 รางเลื่อน'}</span>
-              <span className="px-1.5 py-0.2 rounded-full bg-blue-600/30 text-blue-300 font-mono text-[10px] border border-blue-500/30">
+              <span className="px-1.5 py-0.2 rounded-full bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-600/30 dark:text-blue-300 font-mono text-[10px] border dark:border-blue-500/30">
                 104P
               </span>
             </div>
@@ -216,17 +219,17 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
 
         {/* ตรงกลาง: View Switcher (3D Twin vs 2D Matrix) */}
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-          <div className="inline-flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800 text-xs font-bold shrink-0">
+          <div className="inline-flex items-center bg-slate-100 dark:bg-slate-950 p-0.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold shrink-0">
             <button
               onClick={() => setViewMode('3D')}
               className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all whitespace-nowrap ${
                 viewMode === '3D'
                   ? 'bg-blue-600 text-white shadow-md ring-1 ring-blue-400/50'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-900'
               }`}
               title={isEn ? 'Show 3D Flow Rail Twin' : 'แสดงโมเดล 3D Twin รางเลื่อน'}
             >
-              <Eye className="w-3.5 h-3.5 text-cyan-200" />
+              <Eye className={`w-3.5 h-3.5 ${viewMode === '3D' ? 'text-cyan-100' : 'text-cyan-600 dark:text-cyan-400'}`} />
               <span>3D Twin</span>
             </button>
             <button
@@ -234,17 +237,17 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
               className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all whitespace-nowrap ${
                 viewMode === '2D'
                   ? 'bg-blue-600 text-white shadow-md ring-1 ring-blue-400/50'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-900'
               }`}
               title={isEn ? 'Show 2D Rail Matrix' : 'แสดงแปลนราง 2 มิติ (2D Matrix)'}
             >
-              <Grid className="w-3.5 h-3.5 text-amber-200" />
+              <Grid className={`w-3.5 h-3.5 ${viewMode === '2D' ? 'text-amber-100' : 'text-amber-600 dark:text-amber-400'}`} />
               <span>2D Matrix</span>
             </button>
           </div>
         </div>
 
-        {/* ด้านขวา: ช่องค้นหาด่วน + สลับภาษา */}
+        {/* ด้านขวา: ช่องค้นหาด่วน + สลับธีม + สลับภาษา */}
         <div className="flex items-center gap-2 shrink-0">
           <div className="relative w-36 sm:w-52 h-8">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -253,18 +256,19 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
               placeholder={isEn ? 'Search Model, Locator...' : 'ค้นหา Model, Locator...'}
               value={localSearch}
               onChange={(e) => handleSearchChange(e.target.value)}
-              className="w-full h-8 bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-7 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/50 transition-colors shadow-inner"
+              className="w-full h-8 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl pl-8 pr-7 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/50 transition-colors shadow-inner"
             />
             {localSearch && (
               <button
                 onClick={() => handleSearchChange('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white"
                 title={isEn ? 'Clear search' : 'ล้างคำค้นหา'}
               >
                 ×
               </button>
             )}
           </div>
+          <ThemeToggle variant="compact" size="xs" />
           <LanguageToggle size="xs" />
         </div>
       </header>
@@ -272,7 +276,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
       {/* MAIN CONTAINER: Layout on Top (flex-1) + Ultra-compact KPI Cards at Bottom (shrink-0) */}
       <div className="flex-1 min-h-0 flex flex-col gap-1.5 overflow-hidden">
         {/* TOP: 3D Twin or 2D Flow Rail Plan */}
-        <div className="flex-1 min-h-0 overflow-hidden bg-slate-950 rounded-xl border border-slate-800">
+        <div className="flex-1 min-h-0 overflow-hidden bg-white dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800">
           {viewMode === '3D' && (
             <A2FlowRail3DView
               items={items}
@@ -302,16 +306,16 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
         {/* VIEW 3: 2D DETAILED GRID (1 BOX = 1 PALLET) */}
         {viewMode === '2D' && (
           <div className="w-full h-full min-h-0 overflow-y-auto">
-            <div className="w-full bg-[#080B10] rounded-xl border border-slate-800 shadow-xs p-3 sm:p-4 space-y-3">
+            <div className="w-full bg-slate-50 dark:bg-[#080B10] rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs p-3 sm:p-4 space-y-3">
             
             {/* Detail Section Header */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-800">
               <div className="flex items-center space-x-2">
                 <span className="w-2 h-2 rounded-full bg-blue-500" />
-                <span className="text-xs font-black text-slate-200">
+                <span className="text-xs font-black text-slate-800 dark:text-slate-200">
                   {isEn ? 'DA2D-1 Rail Matrix (13 Rails x 8 Slots = 104P)' : 'DA2D-1 Rail Matrix (13 ราง x 8 ช่อง = 104P)'}
                 </span>
-                <span className="text-[10px] text-slate-400 font-mono font-semibold hidden sm:inline">
+                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono font-semibold hidden sm:inline">
                   (Single Continuous Flow Grid • FIFO Gravity Rollers)
                 </span>
                 <SearchMatchCountBadge
@@ -322,33 +326,33 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
               </div>
 
               {/* Compact Infeed/Outfeed Direction Indicators */}
-              <div className="flex items-center space-x-2 text-[10.5px] text-slate-300 font-bold bg-slate-900 px-2.5 py-1 rounded-md border border-slate-800">
-                <span className="flex items-center space-x-0.5 text-emerald-400">
-                  <ArrowLeft className="w-3 h-3 text-emerald-400" />
+              <div className="flex items-center space-x-2 text-[10.5px] text-slate-700 dark:text-slate-300 font-bold bg-white dark:bg-slate-900 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-800">
+                <span className="flex items-center space-x-0.5 text-emerald-600 dark:text-emerald-400">
+                  <ArrowLeft className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                   <span>Outfeed</span>
                 </span>
-                <span className="text-slate-600">┈┈</span>
-                <span className="flex items-center space-x-0.5 text-blue-400">
+                <span className="text-slate-300 dark:text-slate-600">┈┈</span>
+                <span className="flex items-center space-x-0.5 text-blue-600 dark:text-blue-400">
                   <span>Infeed</span>
-                  <ArrowRight className="w-3 h-3 text-blue-400" />
+                  <ArrowRight className="w-3 h-3 text-blue-600 dark:text-blue-400" />
                 </span>
               </div>
             </div>
 
             {/* Single Continuous Grid Container (Unified R1-R13) */}
-            <div className="bg-slate-900/90 p-3 sm:p-4 rounded-2xl border border-slate-800 shadow-xs space-y-2.5">
+            <div className="bg-white dark:bg-slate-900/90 p-3 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-2.5">
               {/* Card Header Bar with Interactive Filters */}
-              <div className="flex flex-wrap items-center justify-between gap-2 px-1 pb-1 border-b border-slate-800/80">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1 pb-1 border-b border-slate-200 dark:border-slate-800/80">
                 <div className="flex items-center space-x-2">
                   <span className="w-2.5 h-2.5 rounded bg-blue-600" />
-                  <span className="text-xs font-black text-slate-200">
+                  <span className="text-xs font-black text-slate-800 dark:text-slate-200">
                     {selectedRailFilter === 'ALL'
                       ? (isEn ? 'All Flow Rails R1 - R13 (Continuous Single Grid)' : 'ผังรวมรางเลื่อน R1 - R13 (Continuous Single Grid)')
                       : selectedRailFilter === 'TOP'
                       ? (isEn ? 'Flow Rails R8 - R13' : 'รางเลื่อน R8 - R13')
                       : (isEn ? 'Flow Rails R1 - R7' : 'รางเลื่อน R1 - R7')}
                   </span>
-                  <span className="text-[10px] text-slate-400 font-mono font-semibold hidden sm:inline">
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono font-semibold hidden sm:inline">
                     ({displayedRails.length} {isEn ? 'Rails x 8 Slots' : 'ราง x 8 ช่อง'} = {displayedRails.length * 8} P)
                   </span>
                 </div>
@@ -356,11 +360,11 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                 {/* Filter Controls: Rail Group & Status */}
                 <div className="flex items-center gap-2 flex-wrap">
                   {/* Rail Group Selector */}
-                  <div className="bg-slate-950 p-0.5 rounded-lg border border-slate-800 flex items-center text-[10px] font-bold font-mono">
+                  <div className="bg-slate-100 dark:bg-slate-950 p-0.5 rounded-lg border border-slate-200 dark:border-slate-800 flex items-center text-[10px] font-bold font-mono">
                     <button
                       onClick={() => setSelectedRailFilter('ALL')}
                       className={`px-2 py-0.5 rounded transition-all ${
-                        selectedRailFilter === 'ALL' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-200'
+                        selectedRailFilter === 'ALL' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                       }`}
                     >
                       R1-R13 (104P)
@@ -368,7 +372,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                     <button
                       onClick={() => setSelectedRailFilter('TOP')}
                       className={`px-2 py-0.5 rounded transition-all ${
-                        selectedRailFilter === 'TOP' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-200'
+                        selectedRailFilter === 'TOP' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                       }`}
                     >
                       R8-R13 (48P)
@@ -376,7 +380,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                     <button
                       onClick={() => setSelectedRailFilter('BOTTOM')}
                       className={`px-2 py-0.5 rounded transition-all ${
-                        selectedRailFilter === 'BOTTOM' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-200'
+                        selectedRailFilter === 'BOTTOM' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                       }`}
                     >
                       R1-R7 (56P)
@@ -384,11 +388,11 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                   </div>
 
                   {/* Status Filter Selector */}
-                  <div className="bg-slate-950 p-0.5 rounded-lg border border-slate-800 flex items-center text-[10px] font-bold">
+                  <div className="bg-slate-100 dark:bg-slate-950 p-0.5 rounded-lg border border-slate-200 dark:border-slate-800 flex items-center text-[10px] font-bold">
                     <button
                       onClick={() => setStatusFilter('ALL')}
                       className={`px-2 py-0.5 rounded transition-all ${
-                        statusFilter === 'ALL' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-slate-200'
+                        statusFilter === 'ALL' ? 'bg-slate-700 text-white' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                       }`}
                     >
                       {isEn ? 'All' : 'ทั้งหมด'}
@@ -396,7 +400,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                     <button
                       onClick={() => setStatusFilter('OCCUPIED')}
                       className={`px-2 py-0.5 rounded transition-all ${
-                        statusFilter === 'OCCUPIED' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-200'
+                        statusFilter === 'OCCUPIED' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                       }`}
                     >
                       {isEn ? 'Occupied' : 'มีสินค้า'}
@@ -404,7 +408,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                     <button
                       onClick={() => setStatusFilter('EMPTY')}
                       className={`px-2 py-0.5 rounded transition-all ${
-                        statusFilter === 'EMPTY' ? 'bg-slate-800 text-emerald-300' : 'text-slate-400 hover:text-slate-200'
+                        statusFilter === 'EMPTY' ? 'bg-slate-200 text-emerald-700 dark:bg-slate-800 dark:text-emerald-300' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                       }`}
                     >
                       {isEn ? 'Empty' : 'ช่องว่าง'}
@@ -412,7 +416,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                     <button
                       onClick={() => setStatusFilter('AGING')}
                       className={`px-2 py-0.5 rounded transition-all ${
-                        statusFilter === 'AGING' ? 'bg-amber-600 text-white' : 'text-slate-400 hover:text-slate-200'
+                        statusFilter === 'AGING' ? 'bg-amber-600 text-white' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                       }`}
                     >
                       {isEn ? 'Aging' : 'เฝ้าระวัง'}
@@ -422,14 +426,14 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
               </div>
 
               {/* 8 Columns Header Indicator (Block 01 to Block 08 with Infeed/Outfeed markers) */}
-              <div className="flex items-center pl-10 pr-12 text-center text-[10.5px] font-mono font-bold text-slate-400">
+              <div className="flex items-center pl-10 pr-12 text-center text-[10.5px] font-mono font-bold text-slate-500 dark:text-slate-400">
                 {['01', '02', '03', '04', '05', '06', '07', '08'].map((col, idx) => (
                   <div key={col} className="flex-1 px-0.5">
-                    <div className="py-0.5 bg-slate-950 rounded border border-slate-800 flex items-center justify-center gap-1">
-                      <span className="text-slate-500 text-[9px]">BLK</span>
-                      <span className="text-slate-200 font-black">{col}</span>
-                      {idx === 0 && <span className="text-[8px] text-emerald-400 font-sans">{isEn ? '(Front Line)' : '(หน้าไลน์)'}</span>}
-                      {idx === 7 && <span className="text-[8px] text-blue-400 font-sans">{isEn ? '(Infeed)' : '(รับเข้า)'}</span>}
+                    <div className="py-0.5 bg-slate-100 dark:bg-slate-950 rounded border border-slate-200 dark:border-slate-800 flex items-center justify-center gap-1">
+                      <span className="text-slate-400 dark:text-slate-500 text-[9px]">BLK</span>
+                      <span className="text-slate-800 dark:text-slate-200 font-black">{col}</span>
+                      {idx === 0 && <span className="text-[8px] text-emerald-600 dark:text-emerald-400 font-sans">{isEn ? '(Front Line)' : '(หน้าไลน์)'}</span>}
+                      {idx === 7 && <span className="text-[8px] text-blue-600 dark:text-blue-400 font-sans">{isEn ? '(Infeed)' : '(รับเข้า)'}</span>}
                     </div>
                   </div>
                 ))}
@@ -443,10 +447,10 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                         return (
                           <div 
                             key={railNum}
-                            className="flex items-center space-x-2 bg-slate-950 p-1.5 rounded-xl border border-slate-800/90 shadow-2xs hover:border-slate-700 transition-all"
+                            className="flex items-center space-x-2 bg-slate-50 dark:bg-slate-950 p-1.5 rounded-xl border border-slate-200 dark:border-slate-800/90 shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 transition-all"
                           >
                             {/* Rail Number Label (Left) */}
-                            <div className="w-9 text-center font-mono font-black text-xs text-slate-200 bg-slate-900 py-2 rounded-lg border border-slate-800">
+                            <div className="w-9 text-center font-mono font-black text-xs text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-900 py-2 rounded-lg border border-slate-200 dark:border-slate-800">
                               R{railNum}
                             </div>
 
@@ -507,7 +511,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                                           : item.agingDays > 30
                                           ? 'bg-[#FFF4CC] text-[#7C4A03] border-[#F59E0B] shadow-2xs'
                                           : 'bg-[#EAF4FF] text-[#0F172A] border-[#60A5FA] shadow-2xs'
-                                        : 'bg-[#0B1017] border-dashed border-[#273244] text-[#667085] hover:border-[#60A5FA] hover:bg-[#111823]'
+                                        : 'bg-white border-dashed border-slate-300 text-slate-500 hover:border-blue-400 hover:bg-blue-50/40 dark:bg-[#0B1017] dark:border-[#273244] dark:text-[#667085] dark:hover:border-[#60A5FA] dark:hover:bg-[#111823]'
                                     }`}
                                   >
                                     {isExactItemMatch && <SlotSearchPinBadge compact />}
@@ -558,14 +562,14 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                                       </>
                                     ) : (
                                       /* Empty Slot Placeholder */
-                                      <div className="h-full flex flex-col items-center justify-between text-slate-400 select-none">
+                                      <div className="h-full flex flex-col items-center justify-between text-slate-500 dark:text-slate-400 select-none">
                                         <div className="w-full text-left">
-                                          <span className="text-[7.5px] font-mono font-bold text-slate-400">
+                                          <span className="text-[7.5px] font-mono font-bold text-slate-600 dark:text-slate-400">
                                             {formattedPos}
                                           </span>
                                         </div>
-                                        <span className="text-[7px] font-sans text-slate-300 leading-none">{isEn ? 'Free' : 'ว่าง'}</span>
-                                        <div className="text-[6px] font-mono text-slate-300 text-right w-full">
+                                        <span className="text-[7px] font-sans text-slate-400 dark:text-slate-500 leading-none">{isEn ? 'Free' : 'ว่าง'}</span>
+                                        <div className="text-[6px] font-mono text-slate-400 dark:text-slate-600 text-right w-full">
                                           -
                                         </div>
                                       </div>
@@ -576,7 +580,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                             </div>
 
                             {/* Rail Number Label on Right (Matches Reference Diagram) */}
-                            <div className="w-10 text-center font-mono font-black text-xs text-slate-200 bg-slate-900 py-2 rounded-lg border border-slate-800">
+                            <div className="w-10 text-center font-mono font-black text-xs text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-900 py-2 rounded-lg border border-slate-200 dark:border-slate-800">
                               R{railNum}
                             </div>
                           </div>
@@ -588,7 +592,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                     <div className="flex items-center pl-10 pr-12 text-center text-[10px] font-mono font-bold text-slate-500 pt-1">
                       {['01', '02', '03', '04', '05', '06', '07', '08'].map(col => (
                         <div key={col} className="flex-1">
-                          <span className="text-slate-400 font-mono text-[9px]">{col}</span>
+                          <span className="text-slate-600 dark:text-slate-400 font-mono text-[9px]">{col}</span>
                         </div>
                       ))}
                     </div>
@@ -628,6 +632,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
           onOpenScanner(zone, bay, level, mode, locatorCode, palletPos, item);
         }}
         onRelocateItem={onRelocateItem}
+        onEditItem={onEditItem}
       />
 
     </div>

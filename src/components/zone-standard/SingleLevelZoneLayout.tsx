@@ -162,17 +162,17 @@ export const SingleLevelZoneLayout: React.FC<SingleLevelZoneLayoutProps> = ({
           return (
             <div 
               key={section.id}
-              className="bg-slate-900 border border-slate-800 rounded-xl p-3 sm:p-4 shadow-lg space-y-3"
+              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 sm:p-4 shadow-sm dark:shadow-lg space-y-3"
             >
               {/* Section Header */}
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+              <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
-                  <h3 className="text-sm font-black text-white">
+                  <h3 className="text-sm font-black text-slate-900 dark:text-white">
                     {section.title}
                   </h3>
                   {section.subtitle && (
-                    <span className="text-xs text-slate-400">
+                    <span className="text-xs text-slate-600 dark:text-slate-400">
                       &bull; {section.subtitle}
                     </span>
                   )}
@@ -180,11 +180,11 @@ export const SingleLevelZoneLayout: React.FC<SingleLevelZoneLayoutProps> = ({
 
                 <div className="flex items-center gap-2">
                   {section.locatorPrefix && (
-                    <span className="text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700 px-2 py-0.5 rounded">
+                    <span className="text-[10px] font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 px-2 py-0.5 rounded">
                       {section.locatorPrefix}
                     </span>
                   )}
-                  <span className="text-[11px] font-mono text-slate-400">
+                  <span className="text-[11px] font-mono text-slate-600 dark:text-slate-400">
                     {section.slots.length} {isEn ? 'Pallets' : 'พาเลท'}
                   </span>
                 </div>
@@ -257,7 +257,7 @@ export const SingleLevelZoneLayout: React.FC<SingleLevelZoneLayoutProps> = ({
                             {item.modelHE}
                           </span>
                         ) : (
-                          <span className="text-[10px] text-slate-400 font-sans block truncate">
+                          <span className="text-[10px] text-slate-500 dark:text-slate-400 font-sans block truncate">
                             {isEn ? 'Empty' : 'ว่าง'}
                           </span>
                         )}

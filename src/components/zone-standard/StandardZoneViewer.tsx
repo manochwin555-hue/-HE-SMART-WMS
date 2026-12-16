@@ -237,17 +237,17 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
   return (
     <div className="w-full space-y-3">
       {/* Zone Switcher Ribbon */}
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-2 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-2 flex flex-wrap items-center justify-between gap-2 shadow-sm">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-black text-slate-300 uppercase tracking-wider">
+          <span className="text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider">
             {isEn ? 'Select Zone (Standard WMS):' : 'เลือกโซนคลังสินค้า (Standard WMS):'}
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
           {/* Template 2 Zones */}
-          <div className="flex items-center bg-slate-950 p-1 rounded-lg border border-blue-500/30 gap-1">
-            <span className="text-[10px] font-bold text-blue-400 px-1 uppercase flex items-center gap-1">
+          <div className="flex items-center bg-slate-100 dark:bg-slate-950 p-1 rounded-lg border border-blue-300 dark:border-blue-500/30 gap-1">
+            <span className="text-[10px] font-bold text-blue-700 dark:text-blue-400 px-1 uppercase flex items-center gap-1">
               <Layers className="w-3 h-3" />
               {isEn ? 'Template 2 (4-Tier Rack):' : 'Template 2 (แร็ค 4 ชั้น):'}
             </span>
@@ -256,7 +256,7 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
               className={`h-7 px-2.5 rounded-md text-xs font-bold transition-all ${
                 activeZone === 'CY3_TENT'
                   ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                  : 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800'
               }`}
             >
               {isEn ? 'CY3 Tent (4-Tier)' : 'CY3 Tent (4 ชั้น)'}
@@ -266,7 +266,7 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
               className={`h-7 px-2.5 rounded-md text-xs font-bold transition-all ${
                 activeZone === 'A4_RACK'
                   ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                  : 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800'
               }`}
             >
               {isEn ? 'A4 Rack (B-K 4-Tier)' : 'A4 Rack (B-K 4 ชั้น)'}
@@ -274,8 +274,8 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
           </div>
 
           {/* Template 1 Zones */}
-          <div className="flex items-center bg-slate-950 p-1 rounded-lg border border-amber-500/30 gap-1">
-            <span className="text-[10px] font-bold text-amber-400 px-1 uppercase flex items-center gap-1">
+          <div className="flex items-center bg-slate-100 dark:bg-slate-950 p-1 rounded-lg border border-amber-300 dark:border-amber-500/30 gap-1">
+            <span className="text-[10px] font-bold text-amber-700 dark:text-amber-400 px-1 uppercase flex items-center gap-1">
               <LayoutGrid className="w-3 h-3" />
               {isEn ? 'Template 1 (Floor 1:1):' : 'Template 1 (วางพื้น 1:1):'}
             </span>
@@ -284,7 +284,7 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
               className={`h-7 px-2.5 rounded-md text-xs font-bold transition-all ${
                 activeZone === 'A4_FLOOR'
                   ? 'bg-amber-500 text-slate-950 font-black shadow-xs'
-                  : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                  : 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800'
               }`}
             >
               {isEn ? 'A4 Floor (DA4D-1)' : 'A4 วางพื้น (DA4D-1)'}
@@ -294,7 +294,7 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
               className={`h-7 px-2.5 rounded-md text-xs font-bold transition-all ${
                 activeZone === 'A2_FLOW'
                   ? 'bg-amber-500 text-slate-950 font-black shadow-xs'
-                  : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                  : 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800'
               }`}
             >
               {isEn ? 'A2 Flow Rail' : 'A2 Flow Rail (รางเลื่อน)'}
@@ -304,7 +304,7 @@ export const StandardZoneViewer: React.FC<StandardZoneViewerProps> = ({
               className={`h-7 px-2.5 rounded-md text-xs font-bold transition-all ${
                 activeZone === 'A5_TENT'
                   ? 'bg-amber-500 text-slate-950 font-black shadow-xs'
-                  : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                  : 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800'
               }`}
             >
               {isEn ? 'A5 Tent Yard' : 'A5 Tent (ลานเต็นท์)'}

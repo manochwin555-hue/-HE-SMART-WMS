@@ -27,8 +27,9 @@ export interface MovementInput {
   zone: StorageZone;
   bayNumber: number;
   level: ShelfLevel;
-  quantityCheck: number;
+  quantityCheck: number | null;
   actualQty: number;
+  referenceSource?: 'QR' | 'MANUAL_REF' | 'NONE' | 'TRANSFER';
   useLine: string;
   remark: string;
   stdQtyPerPallet?: number;
@@ -48,6 +49,7 @@ export interface MovementInput {
   inboundDate?: string;
   productionDate?: string;
   wrappingDate?: string;
+  isEditMode?: boolean;
 }
 
 export interface MovementTransactionResult {
@@ -161,6 +163,7 @@ export function executeMovementTransaction(params: {
     level,
     quantityCheck,
     actualQty,
+    referenceSource,
     useLine,
     remark,
     stdQtyPerPallet = 80,
@@ -179,7 +182,8 @@ export function executeMovementTransaction(params: {
     targetLocatorCode: incomingTargetLocatorCode,
     inboundDate,
     productionDate,
-    wrappingDate
+    wrappingDate,
+    isEditMode
   } = data;
 
   const cleanModel = (modelHE || '').trim().toUpperCase();
@@ -215,7 +219,23 @@ export function executeMovementTransaction(params: {
   const cleanZone = resolved.zone;
   const cleanPalletPos = resolved.palletPosition || palletPosition;
   const { storageType, facilityId } = resolveFacilityAndStorage(String(cleanZone));
-  const qtyGap = actualQty - quantityCheck;
+  const hasValidReference =
+    type !== 'TRANSFER' &&
+    referenceSource !== 'NONE' &&
+    typeof quantityCheck === 'number' &&
+    Number.isFinite(quantityCheck) &&
+    quantityCheck > 0;
+  const resolvedReferenceSource: 'QR' | 'MANUAL_REF' | 'NONE' | 'TRANSFER' =
+    type === 'TRANSFER'
+      ? 'TRANSFER'
+      : hasValidReference
+      ? referenceSource === 'QR'
+        ? 'QR'
+        : 'MANUAL_REF'
+      : 'NONE';
+  const storedQuantityCheck: number | null = hasValidReference ? quantityCheck : null;
+  const qtyGap: number | null =
+    storedQuantityCheck !== null ? actualQty - storedQuantityCheck : null;
 
   const updatedItems = items.map(it => ({ ...it }));
 
@@ -260,7 +280,139 @@ export function executeMovementTransaction(params: {
   let logHoldReason: string | undefined = undefined;
   let sourceLocForLog = locatorCode;
 
-  if (type === 'IN') {
+  let logScanStatus: MovementLog['scanStatus'] = 'DONE';
+  let logEditedAt: string | undefined = undefined;
+  let logEditSummary: string | undefined = undefined;
+  let logRemarkText = remark;
+  let logDetailText: string | undefined = undefined;
+
+  if (type === 'IN' && isEditMode) {
+    if (existingIndex < 0) {
+      return reject(
+        isEn
+          ? `Original stock item not found at ${locatorCode}. Cannot edit.`
+          : `ไม่พบรายการสต็อกเดิมที่พิกัด ${locatorCode} — ไม่สามารถแก้ไขข้อมูลได้`
+      );
+    }
+
+    const existingItem = updatedItems[existingIndex];
+    sourceLocForLog = existingItem.locatorCode || locatorCode;
+    targetLocText = sourceLocForLog;
+    logHoldStatus = existingItem.holdStatus;
+    logHoldReason = existingItem.holdReason;
+
+    const cleanProdDate = productionDate && /^\d{4}-\d{2}-\d{2}$/.test(productionDate.trim())
+      ? productionDate.trim()
+      : existingItem.productionDate;
+    const cleanWrapDate = wrappingDate && /^\d{4}-\d{2}-\d{2}$/.test(wrappingDate.trim())
+      ? wrappingDate.trim()
+      : undefined;
+
+    const todayBkkStr = getBangkokDateString(now);
+    const originalInboundStr = existingItem.storageInDate
+      ? existingItem.storageInDate.slice(0, 10)
+      : todayBkkStr;
+    const inboundBkkMidnight = getBangkokDate(
+      /^\d{4}-\d{2}-\d{2}$/.test(originalInboundStr) ? originalInboundStr : todayBkkStr
+    );
+    const nowBkkMidnight = getBangkokDate(todayBkkStr);
+    const inboundAgingDays = Math.max(
+      0,
+      Math.round((nowBkkMidnight.getTime() - inboundBkkMidnight.getTime()) / (1000 * 60 * 60 * 24))
+    );
+
+    let agingStatusVal: InventoryItem['agingStatus'] = existingItem.agingStatus || 'SAFE';
+    let holdStatusVal = Boolean(existingItem.holdStatus);
+    let holdReasonVal = existingItem.holdReason;
+    let agingStartDateStr = existingItem.agingStartDate;
+    let dueDateStr = existingItem.dueDate;
+    let computedAgingDays = existingItem.storageInDate ? inboundAgingDays : (existingItem.agingDays || 0);
+
+    if (existingItem.protectionMethod === 'VINYL_WRAPPING') {
+      const vinylRes = calculateVinylWrappingStatus(
+        cleanProdDate,
+        cleanWrapDate,
+        existingItem.wrappingCondition || 'OK',
+        now,
+        language
+      );
+      agingStatusVal = vinylRes.agingStatus;
+      holdStatusVal = vinylRes.holdStatus;
+      holdReasonVal = vinylRes.holdReason;
+      agingStartDateStr = vinylRes.agingStartDate;
+      dueDateStr = vinylRes.dueDate;
+      computedAgingDays = vinylRes.ageDays;
+    }
+
+    const masterMatch = masterData.find(
+      m => m.modelHE.trim().toUpperCase() === cleanModel
+    );
+    const nextPartName =
+      masterMatch?.partName ||
+      (cleanModel === existingItem.modelHE.trim().toUpperCase()
+        ? existingItem.partName
+        : `Part ${cleanModel}`);
+
+    const diffs: string[] = [];
+    if (existingItem.modelHE.trim().toUpperCase() !== cleanModel) {
+      diffs.push(`Model: ${existingItem.modelHE} -> ${cleanModel}`);
+    }
+    if (existingItem.quantity !== actualQty) {
+      diffs.push(`${isEn ? 'Qty' : 'จำนวน'}: ${existingItem.quantity} -> ${actualQty}`);
+    }
+    if ((existingItem.stdQtyPerPallet || 0) !== effectiveStdCapacity) {
+      diffs.push(`${isEn ? 'Cap' : 'ความจุ'}: ${existingItem.stdQtyPerPallet || '-'} -> ${effectiveStdCapacity}`);
+    }
+    if ((existingItem.useLine || '') !== (useLine || '')) {
+      diffs.push(`${isEn ? 'Line' : 'ไลน์'}: ${existingItem.useLine || '-'} -> ${useLine}`);
+    }
+    if ((existingItem.productionDate || '') !== (cleanProdDate || '')) {
+      diffs.push(`${isEn ? 'ProdDate' : 'วันผลิต'}: ${existingItem.productionDate || '-'} -> ${cleanProdDate || '-'}`);
+    }
+    if ((existingItem.wrappingDate || '') !== (cleanWrapDate || '')) {
+      diffs.push(`${isEn ? 'WrapDate' : 'วันห่อ'}: ${existingItem.wrappingDate || '-'} -> ${cleanWrapDate || '-'}`);
+    }
+
+    updatedItems[existingIndex] = {
+      ...existingItem,
+      // Keep original identity, locator coordinates, and inbound date locked
+      id: existingItem.id,
+      locatorCode: existingItem.locatorCode,
+      zone: existingItem.zone,
+      bayNumber: existingItem.bayNumber,
+      level: existingItem.level,
+      palletPosition: existingItem.palletPosition,
+      storageType: existingItem.storageType,
+      facilityId: existingItem.facilityId,
+      storageInDate: existingItem.storageInDate,
+      // Apply edited values
+      modelHE: cleanModel,
+      partName: nextPartName,
+      quantity: actualQty,
+      stdQtyPerPallet: effectiveStdCapacity,
+      fullPallets: Math.floor(actualQty / effectiveStdCapacity),
+      looseQty: actualQty % effectiveStdCapacity,
+      useLine: useLine || existingItem.useLine,
+      productionDate: cleanProdDate,
+      wrappingDate: cleanWrapDate,
+      remark,
+      qrCode: scanInput || existingItem.qrCode,
+      agingDays: computedAgingDays,
+      agingStatus: agingStatusVal,
+      holdStatus: holdStatusVal,
+      holdReason: holdReasonVal,
+      agingStartDate: agingStartDateStr,
+      dueDate: dueDateStr
+    };
+
+    logScanStatus = 'EDITED';
+    logEditedAt = now.toISOString();
+    logEditSummary = diffs.length > 0
+      ? diffs.join(' · ')
+      : (isEn ? 'Updated existing inbound details' : 'อัปเดตข้อมูลรับเข้าเดิม');
+    logDetailText = isEn ? 'Edited Stock IN Record' : 'แก้ไขข้อมูลรับเข้าเดิม';
+    logRemarkText = [logEditSummary, remark?.trim()].filter(Boolean).join(' | ');
+  } else if (type === 'IN') {
     const placementVal = validateSlotPlacement(
       locatorCode,
       cleanPalletPos,
@@ -484,28 +636,32 @@ export function executeMovementTransaction(params: {
   const calculatedTotalBalance = sanitizedItems.reduce((acc, it) => acc + it.quantity, 0);
 
   const newLog: MovementLog = {
-    id: `log-${now.getTime()}`,
+    id: isEditMode ? `log-edit-${now.getTime()}` : `log-${now.getTime()}`,
     scanInput,
     type,
     modelHE: cleanModel,
     locatorCode: targetLocText,
     locatorGroup: resolveLocatorGroup(targetLocText),
     locatorDetail:
-      type === 'TRANSFER'
+      logDetailText ||
+      (type === 'TRANSFER'
         ? (isEn ? `Moved from ${sourceLocForLog} to ${targetLocText}` : `ย้ายพิกัดจาก ${sourceLocForLog} ไปยัง ${targetLocText}`)
-        : (isEn ? `Floor/Rack Level ${level}` : `วางพื้น/Rack ชั้น ${level}`),
-    quantityCheck,
+        : (isEn ? `Floor/Rack Level ${level}` : `วางพื้น/Rack ชั้น ${level}`)),
+    quantityCheck: storedQuantityCheck,
     actualQty,
     qtyGap,
+    referenceSource: resolvedReferenceSource,
     balanceQty: calculatedTotalBalance,
     useLine,
-    scanStatus: 'DONE',
+    scanStatus: logScanStatus,
+    editedAt: logEditedAt,
+    editSummary: logEditSummary,
     issueDate: now.toISOString().slice(0, 10),
     createdOn: now.toISOString().replace('T', ' ').slice(0, 19),
     remark:
       type === 'TRANSFER'
         ? `${isEn ? 'Transfer' : 'ย้ายตำแหน่ง'} [${sourceLocForLog}] -> [${targetLocText}]${remark?.trim() ? ` | ${remark.trim()}` : ''}`
-        : remark,
+        : logRemarkText,
     holdStatus: logHoldStatus,
     holdReason: logHoldReason
   };
@@ -513,7 +669,7 @@ export function executeMovementTransaction(params: {
   const nextStats: WmsStats = {
     ...stats,
     totalBalanceUnits: calculatedTotalBalance,
-    todayInScanCount: type === 'IN' ? stats.todayInScanCount + 1 : stats.todayInScanCount,
+    todayInScanCount: type === 'IN' && !isEditMode ? stats.todayInScanCount + 1 : stats.todayInScanCount,
     todayOutScanCount: type === 'OUT' ? stats.todayOutScanCount + 1 : stats.todayOutScanCount,
     occupiedRacksCount: sanitizedItems.length
   };
@@ -644,9 +800,10 @@ export function executeRelocateTransaction(params: {
     locatorDetail: isEn
       ? `Relocated ${oldLocator} -> ${targetLocatorCode}`
       : `ย้ายตำแหน่งจาก ${oldLocator} ไปยัง ${targetLocatorCode}`,
-    quantityCheck: targetItem.quantity,
+    quantityCheck: null,
     actualQty: targetItem.quantity,
-    qtyGap: 0,
+    qtyGap: null,
+    referenceSource: 'TRANSFER',
     balanceQty: calculatedTotalBalance,
     useLine: targetItem.useLine,
     scanStatus: 'DONE',

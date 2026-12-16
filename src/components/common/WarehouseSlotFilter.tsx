@@ -44,7 +44,7 @@ export const WarehouseSlotFilter: React.FC<WarehouseSlotFilterProps> = ({
       icon: Layers,
       activeStyle: 'bg-blue-600 border-blue-500 text-white shadow-lg shadow-blue-900/30 ring-1 ring-blue-400/50',
       badgeStyle: 'bg-blue-950/70 text-blue-200 border border-blue-400/40',
-      iconColor: 'text-blue-300'
+      iconColor: 'text-blue-600 dark:text-blue-300'
     },
     {
       id: 'OCCUPIED',
@@ -53,7 +53,7 @@ export const WarehouseSlotFilter: React.FC<WarehouseSlotFilterProps> = ({
       icon: Box,
       activeStyle: 'bg-emerald-600 border-emerald-500 text-white shadow-lg shadow-emerald-900/30 ring-1 ring-emerald-400/50',
       badgeStyle: 'bg-emerald-950/70 text-emerald-200 border border-emerald-400/40',
-      iconColor: 'text-emerald-300'
+      iconColor: 'text-emerald-600 dark:text-emerald-300'
     },
     {
       id: 'EMPTY',
@@ -62,7 +62,7 @@ export const WarehouseSlotFilter: React.FC<WarehouseSlotFilterProps> = ({
       icon: CircleDashed,
       activeStyle: 'bg-slate-600 border-slate-400 text-white shadow-lg shadow-slate-900/30 ring-1 ring-slate-300/50',
       badgeStyle: 'bg-slate-950/70 text-slate-200 border border-slate-400/40',
-      iconColor: 'text-slate-300'
+      iconColor: 'text-slate-500 dark:text-slate-300'
     },
     {
       id: 'AGING',
@@ -71,7 +71,7 @@ export const WarehouseSlotFilter: React.FC<WarehouseSlotFilterProps> = ({
       icon: Clock,
       activeStyle: 'bg-amber-600 border-amber-500 text-white shadow-lg shadow-amber-900/30 ring-1 ring-amber-400/50',
       badgeStyle: 'bg-amber-950/70 text-amber-200 border border-amber-400/40',
-      iconColor: 'text-amber-300'
+      iconColor: 'text-amber-600 dark:text-amber-300'
     }
   ];
 
@@ -79,7 +79,7 @@ export const WarehouseSlotFilter: React.FC<WarehouseSlotFilterProps> = ({
     <div
       role="group"
       aria-label="Global Warehouse Slot Filter"
-      className={`inline-flex items-center gap-1.5 p-1 rounded-xl bg-[#0D1118] border border-[#273244] overflow-x-auto max-w-full scrollbar-none shrink-0 ${className}`}
+      className={`inline-flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-[#0D1118] border border-slate-200 dark:border-[#273244] overflow-x-auto max-w-full scrollbar-none shrink-0 ${className}`}
     >
       {filterOptions.map((opt) => {
         const Icon = opt.icon;
@@ -96,7 +96,7 @@ export const WarehouseSlotFilter: React.FC<WarehouseSlotFilterProps> = ({
               flex items-center gap-2 whitespace-nowrap select-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/80
               ${isActive 
                 ? opt.activeStyle 
-                : 'bg-[#111722] border-[#273244] text-slate-300 hover:text-white hover:bg-slate-800/80 hover:border-slate-600'
+                : 'bg-white border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-50 hover:border-slate-300 dark:bg-[#111722] dark:border-[#273244] dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800/80 dark:hover:border-slate-600'
               }
               ${compact ? 'px-2 py-1 text-[11px]' : ''}
             `}
@@ -108,7 +108,7 @@ export const WarehouseSlotFilter: React.FC<WarehouseSlotFilterProps> = ({
                 inline-flex items-center justify-center px-1.5 py-0.5 rounded-md text-[11px] font-mono font-bold leading-none shrink-0
                 ${isActive 
                   ? 'bg-black/30 text-white border border-white/20' 
-                  : 'bg-slate-800/90 text-slate-300 border border-slate-700/60'
+                  : 'bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800/90 dark:text-slate-300 dark:border-slate-700/60'
                 }
               `}
             >

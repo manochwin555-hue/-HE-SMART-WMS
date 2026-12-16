@@ -45,6 +45,7 @@ import { createRealisticForklift } from './zone-3d/forkliftModel';
 import { CY3_ROW_SPECS } from '../utils/cy3SlotHelper';
 import { useTranslation } from '../i18n/i18nContext';
 import { LanguageToggle } from './common/LanguageToggle';
+import { ThemeToggle } from './common/ThemeToggle';
 import { matchesInventorySearch, summarizeSearchMatches } from '../utils/searchHighlight';
 import { SearchMatchCountBadge } from './common/SearchHighlightBadge';
 import {
@@ -1014,7 +1015,6 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
   // Interactive UI state
   const [selectedBuilding, setSelectedBuilding] = useState<BuildingKey | null>(null);
   const [hoveredBuilding, setHoveredBuilding] = useState<BuildingKey | null>(null);
-  const [hoverTooltip, setHoverTooltip] = useState<{ x: number; y: number; buildingKey: BuildingKey } | null>(null);
   const [hoveredCy3Slot, setHoveredCy3Slot] = useState<{
     x: number;
     y: number;
@@ -2541,7 +2541,6 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
             cy3HoverHighlightRef.current.visible = true;
           }
           setHoveredBuilding('CY3');
-          setHoverTooltip(null);
           setHoveredCy3Slot({
             x: e.clientX,
             y: e.clientY,
@@ -2566,11 +2565,9 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
       if (intersects.length > 0) {
         const key = intersects[0].object.userData.buildingKey as BuildingKey;
         setHoveredBuilding(key);
-        setHoverTooltip({ x: e.clientX, y: e.clientY, buildingKey: key });
         container.style.cursor = 'pointer';
       } else {
         setHoveredBuilding(null);
-        setHoverTooltip(null);
         container.style.cursor = 'default';
       }
     };
@@ -3149,8 +3146,8 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
   const isZenMode = !bottomHudOpen;
 
   return (
-    <div className="w-full h-full flex flex-col min-h-0 bg-[#f1f5f9] text-white font-sans relative overflow-hidden">
-      {/* Top Smart Factory Telemetry Control Bar (Dark Smoked Glass) */}
+    <div className="w-full h-full flex flex-col min-h-0 bg-slate-100 dark:bg-[#07090D] text-slate-900 dark:text-white font-sans relative overflow-hidden">
+      {/* Top Smart Factory Telemetry Control Bar (Adaptive Light/Dark HUD Glass) */}
       <div className="hud-glass-topbar px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-30">
         {/* Left: Title / Breadcrumb & Live Total Summary */}
         <div className="flex items-center gap-2 text-xs sm:text-sm font-bold flex-wrap">
@@ -3159,24 +3156,24 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
             onClick={handleResetView}
             className={`px-3 py-1.5 rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               !selectedBuilding
-                ? 'bg-sky-500/25 text-white border-sky-400/75 shadow-[0_0_14px_rgba(56,189,248,0.2)]'
-                : 'hud-glass-pill text-slate-200 hover:text-white'
+                ? 'bg-sky-600 text-white border-sky-500 shadow-xs dark:bg-sky-500/25 dark:text-white dark:border-sky-400/75 dark:shadow-[0_0_14px_rgba(56,189,248,0.2)]'
+                : 'hud-glass-pill text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white'
             }`}
           >
-            <Grid className="w-4 h-4 text-sky-300 shrink-0" />
+            <Grid className={`w-4 h-4 shrink-0 ${!selectedBuilding ? 'text-white dark:text-sky-300' : 'text-sky-600 dark:text-sky-300'}`} />
             <span>{isEn ? '3D Master Plan' : 'ผังรวมโรงงาน 3D'}</span>
           </button>
 
           {selectedBuilding && (
             <>
-              <div className="px-3 py-1.5 rounded-xl border border-sky-400/45 bg-sky-500/15 text-sky-200 flex items-center gap-1.5 whitespace-nowrap">
-                <Building2 className="w-4 h-4 text-sky-300 shrink-0" />
+              <div className="px-3 py-1.5 rounded-xl border border-sky-300 dark:border-sky-400/45 bg-sky-50 dark:bg-sky-500/15 text-sky-800 dark:text-sky-200 flex items-center gap-1.5 whitespace-nowrap">
+                <Building2 className="w-4 h-4 text-sky-600 dark:text-sky-300 shrink-0" />
                 <span>{buildingsMeta[selectedBuilding].name}</span>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigateToZone(BUILDINGS[selectedBuilding].targetNavigation)}
-                className="px-3 py-1.5 bg-orange-500/90 hover:bg-orange-500 text-white rounded-xl border border-orange-300/60 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                className="px-3 py-1.5 bg-orange-500 hover:bg-orange-600 dark:bg-orange-500/90 dark:hover:bg-orange-500 text-white rounded-xl border border-orange-400 dark:border-orange-300/60 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span>{isEn ? 'Open Zone View' : 'เข้าสู่หน้าโซน'}</span>
                 <ExternalLink className="w-4 h-4 shrink-0" />
@@ -3186,29 +3183,29 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
 
           {/* Live Telemetry Summary Pill (Compact Inline) */}
           <div className="hidden lg:flex items-center gap-2.5 px-3 py-1.5 rounded-xl hud-glass-card font-mono tabular-nums text-xs sm:text-sm whitespace-nowrap">
-            <Activity className="w-4 h-4 text-sky-300 shrink-0" />
-            <span className="text-slate-200">
-              <strong className="text-sky-300 font-black">{telemetry.occupiedPallets}</strong> / {telemetry.totalCapacity.toLocaleString()} P
+            <Activity className="w-4 h-4 text-sky-600 dark:text-sky-300 shrink-0" />
+            <span className="text-slate-700 dark:text-slate-200">
+              <strong className="text-sky-700 dark:text-sky-300 font-black">{telemetry.occupiedPallets}</strong> / {telemetry.totalCapacity.toLocaleString()} P
             </span>
-            <span className="text-white/25">|</span>
-            <span className="text-amber-300 font-bold">{telemetry.occupancyPct.toFixed(2)}%</span>
+            <span className="text-slate-300 dark:text-white/25">|</span>
+            <span className="text-amber-600 dark:text-amber-300 font-bold">{telemetry.occupancyPct.toFixed(2)}%</span>
           </div>
 
           {/* Quick Part No. Search Input Synced with Global Search */}
           <div className="relative w-40 sm:w-56">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={localSearch}
               onChange={(e) => handleSearchInput(e.target.value)}
               placeholder={isEn ? 'Search Part No. (e.g. 904)...' : 'ค้นหา Part No. (เช่น 904)...'}
-              className="w-full h-8 bg-slate-950/90 border border-slate-700/80 focus:border-emerald-400 rounded-xl pl-8 pr-6 text-xs text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-400/50"
+              className="w-full h-8 bg-white dark:bg-slate-950/90 border border-slate-300 dark:border-slate-700/80 focus:border-emerald-500 dark:focus:border-emerald-400 rounded-xl pl-8 pr-6 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-400/50"
             />
             {localSearch && (
               <button
                 type="button"
                 onClick={() => handleSearchInput('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white text-xs"
                 title={isEn ? 'Clear search' : 'ล้างคำค้นหา'}
               >
                 ×
@@ -3232,15 +3229,15 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
             onClick={isTourActive ? handleExitTour : handleStartTour}
             className={`px-3 py-1.5 rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               isTourActive
-                ? 'bg-orange-500/90 hover:bg-orange-500 text-white border-orange-300/70'
-                : 'hud-glass-pill text-sky-100 hover:text-white border-sky-400/45'
+                ? 'bg-orange-500 hover:bg-orange-600 text-white border-orange-400 dark:bg-orange-500/90 dark:hover:bg-orange-500 dark:border-orange-300/70'
+                : 'hud-glass-pill text-slate-700 hover:text-slate-950 border-sky-300 dark:text-sky-100 dark:hover:text-white dark:border-sky-400/45'
             }`}
             title={isTourActive ? (isEn ? 'Stop 3D auto-tour' : 'หยุดนำชม 3D') : (isEn ? 'Start 3D auto-tour across all zones' : 'เริ่มนำชม 3D รอบโรงงาน')}
           >
             {isTourActive ? (
               <Square className="w-4 h-4 shrink-0" />
             ) : (
-              <Compass className="w-4 h-4 text-sky-300 shrink-0" />
+              <Compass className="w-4 h-4 text-sky-600 dark:text-sky-300 shrink-0" />
             )}
             <span>{isTourActive ? (isEn ? 'Stop Tour' : 'หยุดนำชม') : (isEn ? '3D Tour' : 'นำชม 3D')}</span>
           </button>
@@ -3251,7 +3248,9 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
               type="button"
               onClick={handleResetView}
               className={`px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap ${
-                cameraPreset === 'ISO_45' && !selectedBuilding ? 'bg-sky-500/30 text-white border border-sky-400/60' : 'text-slate-300 hover:text-white'
+                cameraPreset === 'ISO_45' && !selectedBuilding
+                  ? 'bg-sky-600 text-white border border-sky-500 dark:bg-sky-500/30 dark:text-white dark:border-sky-400/60'
+                  : 'text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
               }`}
             >
               <Eye className="w-4 h-4 shrink-0" />
@@ -3261,7 +3260,9 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
               type="button"
               onClick={handleTopPlanView}
               className={`px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap ${
-                cameraPreset === 'TOP_85' && !selectedBuilding ? 'bg-sky-500/30 text-white border border-sky-400/60' : 'text-slate-300 hover:text-white'
+                cameraPreset === 'TOP_85' && !selectedBuilding
+                  ? 'bg-sky-600 text-white border border-sky-500 dark:bg-sky-500/30 dark:text-white dark:border-sky-400/60'
+                  : 'text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
               }`}
             >
               <Layers className="w-4 h-4 shrink-0" />
@@ -3275,7 +3276,9 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
               type="button"
               onClick={() => setColorMode('AGING')}
               className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
-                colorMode === 'AGING' ? 'bg-sky-500/30 text-white border border-sky-400/60' : 'text-slate-300 hover:text-white'
+                colorMode === 'AGING'
+                  ? 'bg-sky-600 text-white border border-sky-500 dark:bg-sky-500/30 dark:text-white dark:border-sky-400/60'
+                  : 'text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
               }`}
             >
               {isEn ? 'Aging Color' : 'สีเฝ้าระวัง'}
@@ -3284,7 +3287,9 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
               type="button"
               onClick={() => setColorMode('URGENT')}
               className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
-                colorMode === 'URGENT' ? 'bg-orange-500/80 text-white border border-orange-300/60' : 'text-slate-300 hover:text-white'
+                colorMode === 'URGENT'
+                  ? 'bg-orange-500 text-white border border-orange-400 dark:bg-orange-500/80 dark:border-orange-300/60'
+                  : 'text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
               }`}
             >
               {isEn ? 'Urgent Only' : 'เฉพาะเคสด่วน'}
@@ -3292,21 +3297,21 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
           </div>
 
           {/* X-Ray / Canopy Roof & Label Toggles */}
-          <label className="flex items-center gap-1.5 px-2.5 py-1.5 hud-glass-card rounded-xl text-slate-200 cursor-pointer hover:text-white whitespace-nowrap">
+          <label className="flex items-center gap-1.5 px-2.5 py-1.5 hud-glass-card rounded-xl text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white cursor-pointer whitespace-nowrap">
             <input
               type="checkbox"
               checked={showXrayShells}
               onChange={e => setShowXrayShells(e.target.checked)}
-              className="rounded accent-sky-400"
+              className="rounded accent-sky-500 dark:accent-sky-400"
             />
             <span>{isEn ? 'X-Ray Shell' : 'โครงสร้างใส / X-Ray'}</span>
           </label>
-          <label className="flex items-center gap-1.5 px-2.5 py-1.5 hud-glass-card rounded-xl text-slate-200 cursor-pointer hover:text-white whitespace-nowrap">
+          <label className="flex items-center gap-1.5 px-2.5 py-1.5 hud-glass-card rounded-xl text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white cursor-pointer whitespace-nowrap">
             <input
               type="checkbox"
               checked={showLabels}
               onChange={e => setShowLabels(e.target.checked)}
-              className="rounded accent-sky-400"
+              className="rounded accent-sky-500 dark:accent-sky-400"
             />
             <span>{isEn ? 'Labels' : 'ป้ายชื่อ'}</span>
           </label>
@@ -3317,8 +3322,8 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
             onClick={handleToggleZen3D}
             className={`px-3 py-1.5 rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               isZenMode
-                ? 'bg-sky-500/25 text-white border-sky-400/75'
-                : 'hud-glass-pill text-slate-200 hover:text-white'
+                ? 'bg-sky-600 text-white border-sky-500 dark:bg-sky-500/25 dark:text-white dark:border-sky-400/75'
+                : 'hud-glass-pill text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white'
             }`}
             title={isZenMode ? (isEn ? 'Show bottom KPI HUD' : 'แสดงแถบ KPI HUD ด้านล่าง') : (isEn ? 'Expand 3D viewport' : 'ขยายผัง 3D เต็มจอ')}
           >
@@ -3326,12 +3331,13 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
             <span className="hidden md:inline">{isZenMode ? (isEn ? 'Show HUD' : 'แสดง HUD') : (isEn ? 'Full 3D' : '3D เต็มจอ')}</span>
           </button>
 
+          <ThemeToggle variant="compact" size="xs" />
           <LanguageToggle size="xs" />
 
           <button
             type="button"
             onClick={handleResetView}
-            className="p-2 hud-glass-pill text-slate-200 hover:text-white rounded-xl cursor-pointer"
+            className="p-2 hud-glass-pill text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white rounded-xl cursor-pointer"
             title={isEn ? 'Reset Camera' : 'รีเซ็ตมุมกล้อง'}
           >
             <RotateCcw className="w-4 h-4" />
@@ -3344,68 +3350,39 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
         {/* Isolated Three.js WebGL Mount */}
         <div ref={mountRef} className="absolute inset-0 w-full h-full" />
 
-        {/* Hover Raycaster Tooltip (Dark Smoked Glass) */}
+        {/* Hover Raycaster Tooltip (Adaptive Frosted Glass) */}
         {hoveredCy3Slot ? (
           <div
-            className="fixed z-50 pointer-events-none -translate-x-1/2 -translate-y-full -mt-3 hud-smoked-glass border border-orange-400/60 rounded-2xl p-3.5 shadow-2xl space-y-2 text-xs min-w-[260px]"
+            className="fixed z-50 pointer-events-none -translate-x-1/2 -translate-y-full -mt-3 hud-smoked-glass border border-orange-400/70 dark:border-orange-400/60 rounded-2xl p-3.5 shadow-2xl space-y-2 text-xs min-w-[260px] text-slate-900 dark:text-white"
             style={{ left: hoveredCy3Slot.x, top: hoveredCy3Slot.y }}
           >
-            <div className="flex items-center justify-between pb-1.5 border-b border-white/10 gap-2">
-              <span className="font-bold text-sm text-white font-mono">{hoveredCy3Slot.locator}</span>
+            <div className="flex items-center justify-between pb-1.5 border-b border-slate-200 dark:border-white/10 gap-2">
+              <span className="font-bold text-sm text-slate-900 dark:text-white font-mono">{hoveredCy3Slot.locator}</span>
               <span
                 className={`px-2 py-0.5 rounded-md text-[11px] font-bold ${
-                  hoveredCy3Slot.item ? 'bg-sky-500/25 text-sky-200' : 'bg-emerald-500/25 text-emerald-200'
+                  hoveredCy3Slot.item ? 'bg-sky-100 text-sky-800 dark:bg-sky-500/25 dark:text-sky-200' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/25 dark:text-emerald-200'
                 }`}
               >
                 {hoveredCy3Slot.item ? (isEn ? 'Occupied' : 'มีสินค้า') : (isEn ? 'Empty' : 'ช่องว่าง')}
               </span>
             </div>
-            <div className="text-xs text-slate-200 font-mono">
+            <div className="text-xs text-slate-600 dark:text-slate-200 font-mono">
               {isEn ? 'Row' : 'แถว'} {hoveredCy3Slot.row} &bull; {isEn ? 'Bay' : 'เสา'} {String(hoveredCy3Slot.bay).padStart(2, '0')} &bull; {isEn ? 'Level L' : 'ชั้น L'}
               {hoveredCy3Slot.level} &bull; {hoveredCy3Slot.pos}
             </div>
             {hoveredCy3Slot.item ? (
               <div className="hud-glass-card p-2.5 rounded-xl space-y-1 text-xs">
-                <div className="font-bold text-sky-300 font-mono">{hoveredCy3Slot.item.modelHE}</div>
-                <div className="text-slate-200 truncate">{hoveredCy3Slot.item.partName}</div>
-                <div className="flex items-center justify-between text-[11px] font-mono text-slate-300 pt-0.5">
+                <div className="font-bold text-sky-700 dark:text-sky-300 font-mono">{hoveredCy3Slot.item.modelHE}</div>
+                <div className="text-slate-700 dark:text-slate-200 truncate">{hoveredCy3Slot.item.partName}</div>
+                <div className="flex items-center justify-between text-[11px] font-mono text-slate-600 dark:text-slate-300 pt-0.5">
                   <span>{isEn ? `Qty: ${hoveredCy3Slot.item.quantity} pcs` : `จำนวน: ${hoveredCy3Slot.item.quantity} ชิ้น`}</span>
-                  <span className="text-amber-300 font-bold">{isEn ? `Aging: ${hoveredCy3Slot.item.agingDays}d` : `เฝ้าระวัง: ${hoveredCy3Slot.item.agingDays} วัน`}</span>
+                  <span className="text-amber-700 dark:text-amber-300 font-bold">{isEn ? `Aging: ${hoveredCy3Slot.item.agingDays}d` : `เฝ้าระวัง: ${hoveredCy3Slot.item.agingDays} วัน`}</span>
                 </div>
               </div>
             ) : (
-              <div className="text-xs text-slate-300">{isEn ? 'Available slot (click for IN scan)' : 'พร้อมจัดเก็บ (คลิกเพื่อรับเข้า IN)'}</div>
+              <div className="text-xs text-slate-600 dark:text-slate-300">{isEn ? 'Available slot (click for IN scan)' : 'พร้อมจัดเก็บ (คลิกเพื่อรับเข้า IN)'}</div>
             )}
-            <div className="text-[11px] text-orange-300 font-semibold text-center">{isEn ? 'Click slot to open scanner' : 'คลิกช่องเพื่อสแกนตรงจุด'}</div>
-          </div>
-        ) : hoverTooltip ? (
-          <div
-            className="fixed z-50 pointer-events-none -translate-x-1/2 -translate-y-full -mt-3 hud-smoked-glass border border-sky-400/50 rounded-2xl p-3.5 shadow-2xl space-y-2 text-xs min-w-[250px]"
-            style={{ left: hoverTooltip.x, top: hoverTooltip.y }}
-          >
-            <div className="flex items-center justify-between pb-1.5 border-b border-white/10 gap-2">
-              <span className="font-bold text-sm text-white">{buildingsMeta[hoverTooltip.buildingKey].name}</span>
-              <span className="font-mono text-xs font-bold text-sky-300">
-                {telemetry.buildings[hoverTooltip.buildingKey].status}
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-2 font-mono tabular-nums text-xs">
-              <div className="hud-glass-card p-2 rounded-xl">
-                <div className="text-[10px] text-slate-300 font-sans">{isEn ? 'Occupied Pallets' : 'พาเลทใช้งาน'}</div>
-                <div className="text-sky-300 font-black text-sm mt-0.5">
-                  {telemetry.buildings[hoverTooltip.buildingKey].occupied} / {BUILDINGS[hoverTooltip.buildingKey].capacity} P
-                </div>
-              </div>
-              <div className="hud-glass-card p-2 rounded-xl">
-                <div className="text-[10px] text-slate-300 font-sans">{isEn ? 'Overdue / Urgent' : 'เกินกำหนด / ด่วน'}</div>
-                <div className="text-amber-300 font-black text-sm mt-0.5">
-                  {telemetry.buildings[hoverTooltip.buildingKey].overdueCount +
-                    telemetry.buildings[hoverTooltip.buildingKey].agingCounts.URGENT}{' '}
-                  P
-                </div>
-              </div>
-            </div>
-            <div className="text-[11px] text-sky-300 text-center">{isEn ? 'Click to focus zone · Double-click to reset' : 'คลิกเพื่อซูมเข้าโซน • ดับเบิ้ลคลิกเพื่อรีเซ็ต'}</div>
+            <div className="text-[11px] text-orange-600 dark:text-orange-300 font-semibold text-center">{isEn ? 'Click slot to open scanner' : 'คลิกช่องเพื่อสแกนตรงจุด'}</div>
           </div>
         ) : null}
 

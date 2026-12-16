@@ -31,28 +31,28 @@ export const SearchMatchCountBadge: React.FC<{
 
   return (
     <div
-      className={`pointer-events-none inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-bold backdrop-blur-md shadow-lg ${
+      className={`pointer-events-none inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-bold backdrop-blur-md shadow-sm dark:shadow-lg ${
         slotCount > 0
-          ? 'bg-emerald-950/90 border-emerald-400/80 text-emerald-200 shadow-[0_0_14px_rgba(16,185,129,0.35)]'
-          : 'bg-slate-900/90 border-slate-700 text-slate-400'
+          ? 'bg-emerald-50 border-emerald-400 text-emerald-800 dark:bg-emerald-950/90 dark:border-emerald-400/80 dark:text-emerald-200 dark:shadow-[0_0_14px_rgba(16,185,129,0.35)]'
+          : 'bg-white border-slate-300 text-slate-600 dark:bg-slate-900/90 dark:border-slate-700 dark:text-slate-400'
       } ${className}`}
     >
       <span
         className={`w-2 h-2 rounded-full shrink-0 ${
-          slotCount > 0 ? 'bg-emerald-400 animate-ping' : 'bg-slate-500'
+          slotCount > 0 ? 'bg-emerald-500 dark:bg-emerald-400 animate-ping' : 'bg-slate-400 dark:bg-slate-500'
         }`}
       />
-      <Search className="w-3 h-3 shrink-0 text-emerald-300" />
-      <span className="font-mono text-white">&ldquo;{query.trim()}&rdquo;</span>
-      <span className="text-white/30">|</span>
+      <Search className="w-3 h-3 shrink-0 text-emerald-600 dark:text-emerald-300" />
+      <span className="font-mono text-slate-900 dark:text-white">&ldquo;{query.trim()}&rdquo;</span>
+      <span className="text-slate-300 dark:text-white/30">|</span>
       {slotCount > 0 ? (
-        <span className="font-mono tabular-nums text-emerald-300 font-black">
+        <span className="font-mono tabular-nums text-emerald-700 dark:text-emerald-300 font-black">
           {isEn
             ? `${slotCount} slot${slotCount > 1 ? 's' : ''} · ${totalQty.toLocaleString()} pcs`
             : `พบ ${slotCount} ช่อง · ${totalQty.toLocaleString()} ชิ้น`}
         </span>
       ) : (
-        <span className="text-slate-400 font-semibold">
+        <span className="text-slate-500 dark:text-slate-400 font-semibold">
           {isEn ? '0 matches in zone' : 'ไม่พบในโซนนี้'}
         </span>
       )}

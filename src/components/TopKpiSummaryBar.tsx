@@ -100,32 +100,32 @@ export const TopKpiSummaryBar: React.FC<TopKpiSummaryBarProps> = ({
         {/* Card 1: Balance */}
         <div 
           onClick={() => handleCardClick('inventory')}
-          className="bg-slate-900/95 border border-slate-800 hover:border-blue-500/80 rounded-xl p-3 sm:p-3.5 text-white flex flex-col justify-between shadow-md relative overflow-hidden cursor-pointer transition-all group hover:bg-slate-850 active:scale-[0.99] min-h-[76px] sm:min-h-[82px]"
+          className="bg-white dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 hover:border-blue-500/80 rounded-xl p-3 sm:p-3.5 text-slate-900 dark:text-white flex flex-col justify-between shadow-xs dark:shadow-md relative overflow-hidden cursor-pointer transition-all group hover:bg-slate-50 dark:hover:bg-slate-850 active:scale-[0.99] min-h-[76px] sm:min-h-[82px]"
           title={`${t('kpi.totalBalance')} (${kpiData.zoneName})`}
         >
           <div className="flex items-center justify-between leading-none">
             <div className="flex items-center space-x-1.5 min-w-0">
-              <span className="text-xs sm:text-[13px] font-black text-slate-100 tracking-tight truncate">
+              <span className="text-xs sm:text-[13px] font-black text-slate-800 dark:text-slate-100 tracking-tight truncate">
                 {currentZoneKey === 'ALL' ? t('kpi.totalBalance') : `${t('kpi.totalBalanceZone')} ${kpiData.zoneShortName}`}
               </span>
             </div>
-            <div className="w-5 h-5 sm:w-5.5 sm:h-5.5 rounded-md bg-blue-500/20 text-blue-400 flex items-center justify-center border border-blue-500/40 shrink-0">
+            <div className="w-5 h-5 sm:w-5.5 sm:h-5.5 rounded-md bg-blue-50 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center border border-blue-200 dark:border-blue-500/40 shrink-0">
               <Package className="w-3.5 h-3.5" />
             </div>
           </div>
           <div className="flex items-baseline my-0.5 leading-none">
-            <span className="text-2xl sm:text-3xl font-black font-mono tracking-tight text-white">
+            <span className="text-2xl sm:text-3xl font-black font-mono tracking-tight text-slate-900 dark:text-white">
               {kpiData.totalUnits.toLocaleString()}
             </span>
-            <span className="ml-1.5 text-xs text-slate-300 font-extrabold shrink-0">{t('common.units')}</span>
+            <span className="ml-1.5 text-xs text-slate-500 dark:text-slate-300 font-extrabold shrink-0">{t('common.units')}</span>
           </div>
           <div className="flex items-center justify-between text-[10.5px] font-black leading-tight">
-            <div className="flex items-center space-x-1 text-emerald-400 truncate">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0 shadow-xs shadow-emerald-400/50"></span>
+            <div className="flex items-center space-x-1 text-emerald-600 dark:text-emerald-400 truncate">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse shrink-0 shadow-xs shadow-emerald-400/50"></span>
               <span className="truncate">{currentZoneKey === 'ALL' ? t('common.realTimeSync') : `${t('common.zone')} ${kpiData.badgeLabel}`}</span>
             </div>
             {currentZoneKey !== 'ALL' && (
-              <span className="text-[10px] text-blue-400 font-bold bg-blue-950/60 px-1.5 py-0.5 rounded border border-blue-800/60">
+              <span className="text-[10px] text-blue-700 dark:text-blue-400 font-bold bg-blue-50 dark:bg-blue-950/60 px-1.5 py-0.5 rounded border border-blue-200 dark:border-blue-800/60">
                 {kpiData.occupiedPallets} {t('common.pallets')}
               </span>
             )}
@@ -135,24 +135,24 @@ export const TopKpiSummaryBar: React.FC<TopKpiSummaryBarProps> = ({
         {/* Card 2: SAFETY STOCK */}
         <div 
           onClick={() => handleCardClick('safety')}
-          className="bg-slate-900/95 border border-slate-800 hover:border-rose-500/80 rounded-xl p-3 sm:p-3.5 text-white flex flex-col justify-between shadow-md relative overflow-hidden cursor-pointer transition-all group hover:bg-slate-850 active:scale-[0.99] min-h-[76px] sm:min-h-[82px]"
+          className="bg-white dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 hover:border-rose-500/80 rounded-xl p-3 sm:p-3.5 text-slate-900 dark:text-white flex flex-col justify-between shadow-xs dark:shadow-md relative overflow-hidden cursor-pointer transition-all group hover:bg-slate-50 dark:hover:bg-slate-850 active:scale-[0.99] min-h-[76px] sm:min-h-[82px]"
           title={`${t('kpi.safetyStockAlert')} (${kpiData.zoneName})`}
         >
           <div className="flex items-center justify-between leading-none">
-            <span className="text-xs sm:text-[13px] font-black text-slate-100 tracking-tight truncate">
+            <span className="text-xs sm:text-[13px] font-black text-slate-800 dark:text-slate-100 tracking-tight truncate">
               {t('kpi.safetyStockAlert')}
             </span>
-            <div className="w-5 h-5 sm:w-5.5 sm:h-5.5 rounded-md bg-rose-500/20 text-rose-400 flex items-center justify-center border border-rose-500/40 shrink-0">
+            <div className="w-5 h-5 sm:w-5.5 sm:h-5.5 rounded-md bg-rose-50 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center border border-rose-200 dark:border-rose-500/40 shrink-0">
               <ShieldAlert className="w-3.5 h-3.5" />
             </div>
           </div>
           <div className="flex items-baseline my-0.5 leading-none">
-            <span className={`text-2xl sm:text-3xl font-black font-mono tracking-tight ${kpiData.safetyStockAlertCount > 0 ? 'text-rose-500' : 'text-slate-300'}`}>
+            <span className={`text-2xl sm:text-3xl font-black font-mono tracking-tight ${kpiData.safetyStockAlertCount > 0 ? 'text-rose-600 dark:text-rose-500' : 'text-slate-500 dark:text-slate-300'}`}>
               {kpiData.safetyStockAlertCount}
             </span>
-            <span className="ml-1.5 text-xs text-slate-300 font-extrabold shrink-0">{t('common.items')}</span>
+            <span className="ml-1.5 text-xs text-slate-500 dark:text-slate-300 font-extrabold shrink-0">{t('common.items')}</span>
           </div>
-          <div className="text-[10.5px] font-black text-rose-400 truncate leading-tight">
+          <div className="text-[10.5px] font-black text-rose-600 dark:text-rose-400 truncate leading-tight">
             {t('kpi.belowThreshold')} {currentZoneKey !== 'ALL' ? `(${kpiData.zoneShortName})` : ''}
           </div>
         </div>
@@ -160,24 +160,24 @@ export const TopKpiSummaryBar: React.FC<TopKpiSummaryBarProps> = ({
         {/* Card 3: Scan In */}
         <div 
           onClick={() => handleCardClick('in_logs')}
-          className="bg-slate-900/95 border border-slate-800 hover:border-emerald-500/80 rounded-xl p-3 sm:p-3.5 text-white flex flex-col justify-between shadow-md relative overflow-hidden cursor-pointer transition-all group hover:bg-slate-855 active:scale-[0.99] min-h-[76px] sm:min-h-[82px]"
+          className="bg-white dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/80 rounded-xl p-3 sm:p-3.5 text-slate-900 dark:text-white flex flex-col justify-between shadow-xs dark:shadow-md relative overflow-hidden cursor-pointer transition-all group hover:bg-slate-50 dark:hover:bg-slate-855 active:scale-[0.99] min-h-[76px] sm:min-h-[82px]"
           title={`${t('kpi.todayScanIn')} (${kpiData.zoneName})`}
         >
           <div className="flex items-center justify-between leading-none">
-            <span className="text-xs sm:text-[13px] font-black text-slate-100 tracking-tight truncate">
+            <span className="text-xs sm:text-[13px] font-black text-slate-800 dark:text-slate-100 tracking-tight truncate">
               {t('kpi.todayScanIn')}
             </span>
-            <div className="w-5 h-5 sm:w-5.5 sm:h-5.5 rounded-md bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/40 shrink-0">
+            <div className="w-5 h-5 sm:w-5.5 sm:h-5.5 rounded-md bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-200 dark:border-emerald-500/40 shrink-0">
               <ArrowDownRight className="w-3.5 h-3.5" />
             </div>
           </div>
           <div className="flex items-baseline my-0.5 leading-none">
-            <span className="text-2xl sm:text-3xl font-black font-mono tracking-tight text-emerald-400">
+            <span className="text-2xl sm:text-3xl font-black font-mono tracking-tight text-emerald-600 dark:text-emerald-400">
               +{kpiData.todayInScans}
             </span>
-            <span className="ml-1.5 text-xs text-slate-300 font-extrabold shrink-0">{t('kpi.scansCount')}</span>
+            <span className="ml-1.5 text-xs text-slate-500 dark:text-slate-300 font-extrabold shrink-0">{t('kpi.scansCount')}</span>
           </div>
-          <div className="text-[10.5px] font-bold text-emerald-300 truncate leading-tight">
+          <div className="text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300 truncate leading-tight">
             {kpiData.inSubtitle}
           </div>
         </div>
@@ -185,24 +185,24 @@ export const TopKpiSummaryBar: React.FC<TopKpiSummaryBarProps> = ({
         {/* Card 4: Scan Out */}
         <div 
           onClick={() => handleCardClick('out_logs')}
-          className="bg-slate-900/95 border border-slate-800 hover:border-sky-500/80 rounded-xl p-3 sm:p-3.5 text-white flex flex-col justify-between shadow-md relative overflow-hidden cursor-pointer transition-all group hover:bg-slate-855 active:scale-[0.99] min-h-[76px] sm:min-h-[82px]"
+          className="bg-white dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 hover:border-sky-500/80 rounded-xl p-3 sm:p-3.5 text-slate-900 dark:text-white flex flex-col justify-between shadow-xs dark:shadow-md relative overflow-hidden cursor-pointer transition-all group hover:bg-slate-50 dark:hover:bg-slate-855 active:scale-[0.99] min-h-[76px] sm:min-h-[82px]"
           title={`${t('kpi.todayScanOut')} (${kpiData.zoneName})`}
         >
           <div className="flex items-center justify-between leading-none">
-            <span className="text-xs sm:text-[13px] font-black text-slate-100 tracking-tight truncate">
+            <span className="text-xs sm:text-[13px] font-black text-slate-800 dark:text-slate-100 tracking-tight truncate">
               {t('kpi.todayScanOut')}
             </span>
-            <div className="w-5 h-5 sm:w-5.5 sm:h-5.5 rounded-md bg-sky-500/20 text-sky-400 flex items-center justify-center border border-sky-500/40 shrink-0">
+            <div className="w-5 h-5 sm:w-5.5 sm:h-5.5 rounded-md bg-sky-50 dark:bg-sky-500/20 text-sky-600 dark:text-sky-400 flex items-center justify-center border border-sky-200 dark:border-sky-500/40 shrink-0">
               <ArrowUpRight className="w-3.5 h-3.5" />
             </div>
           </div>
           <div className="flex items-baseline my-0.5 leading-none">
-            <span className="text-2xl sm:text-3xl font-black font-mono tracking-tight text-sky-400">
+            <span className="text-2xl sm:text-3xl font-black font-mono tracking-tight text-sky-600 dark:text-sky-400">
               -{kpiData.todayOutScans}
             </span>
-            <span className="ml-1.5 text-xs text-slate-300 font-extrabold shrink-0">{t('kpi.scansCount')}</span>
+            <span className="ml-1.5 text-xs text-slate-500 dark:text-slate-300 font-extrabold shrink-0">{t('kpi.scansCount')}</span>
           </div>
-          <div className="text-[10.5px] font-bold text-sky-300 truncate leading-tight">
+          <div className="text-[10.5px] font-bold text-sky-700 dark:text-sky-300 truncate leading-tight">
             {kpiData.outSubtitle}
           </div>
         </div>
@@ -210,33 +210,33 @@ export const TopKpiSummaryBar: React.FC<TopKpiSummaryBarProps> = ({
         {/* Card 5: Occupancy */}
         <div 
           onClick={() => handleCardClick('layout')}
-          className="bg-slate-900/95 border border-slate-800 hover:border-purple-500/80 rounded-xl p-3 sm:p-3.5 text-white flex flex-col justify-between shadow-md relative overflow-hidden cursor-pointer transition-all group hover:bg-slate-855 active:scale-[0.99] min-h-[76px] sm:min-h-[82px]"
+          className="bg-white dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 hover:border-purple-500/80 rounded-xl p-3 sm:p-3.5 text-slate-900 dark:text-white flex flex-col justify-between shadow-xs dark:shadow-md relative overflow-hidden cursor-pointer transition-all group hover:bg-slate-50 dark:hover:bg-slate-855 active:scale-[0.99] min-h-[76px] sm:min-h-[82px]"
           title={`${t('kpi.storageOccupancy')} (${kpiData.zoneName})`}
         >
           <div className="flex items-center justify-between leading-none">
-            <span className="text-xs sm:text-[13px] font-black text-slate-100 tracking-tight truncate">
+            <span className="text-xs sm:text-[13px] font-black text-slate-800 dark:text-slate-100 tracking-tight truncate">
               {t('kpi.storageOccupancy')}
             </span>
-            <div className="w-5 h-5 sm:w-5.5 sm:h-5.5 rounded-md bg-purple-500/20 text-purple-400 flex items-center justify-center border border-purple-500/40 shrink-0">
+            <div className="w-5 h-5 sm:w-5.5 sm:h-5.5 rounded-md bg-purple-50 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center border border-purple-200 dark:border-purple-500/40 shrink-0">
               <Grid className="w-3.5 h-3.5" />
             </div>
           </div>
           <div className="flex items-baseline my-0.5 leading-none">
-            <span className="text-2xl sm:text-3xl font-black font-mono tracking-tight text-white">
+            <span className="text-2xl sm:text-3xl font-black font-mono tracking-tight text-slate-900 dark:text-white">
               {kpiData.occupiedPallets}
             </span>
-            <span className="ml-1.5 text-xs text-slate-300 font-extrabold shrink-0">
+            <span className="ml-1.5 text-xs text-slate-500 dark:text-slate-300 font-extrabold shrink-0">
               / {kpiData.totalCapacityPallets.toLocaleString()} P
             </span>
           </div>
           <div className="flex items-center justify-between text-[10.5px] font-bold leading-tight truncate">
-            <span className="text-slate-300 truncate">{t('warehouse.utilization')}:</span>
+            <span className="text-slate-500 dark:text-slate-300 truncate">{t('warehouse.utilization')}:</span>
             <span className={`font-mono font-black ml-1 ${
               kpiData.occupancyRatePercent >= 90 
-                ? 'text-rose-400' 
+                ? 'text-rose-600 dark:text-rose-400' 
                 : kpiData.occupancyRatePercent >= 75 
-                ? 'text-amber-400' 
-                : 'text-purple-400'
+                ? 'text-amber-600 dark:text-amber-400' 
+                : 'text-purple-600 dark:text-purple-400'
             }`}>
               {kpiData.occupancyRatePercent}%
             </span>
@@ -246,24 +246,24 @@ export const TopKpiSummaryBar: React.FC<TopKpiSummaryBarProps> = ({
         {/* Card 6: AGING FIFO */}
         <div 
           onClick={() => handleCardClick('aging')}
-          className="bg-slate-900/95 border border-slate-800 hover:border-amber-500/80 rounded-xl p-3 sm:p-3.5 text-white flex flex-col justify-between shadow-md relative overflow-hidden cursor-pointer transition-all group hover:bg-slate-855 active:scale-[0.99] min-h-[76px] sm:min-h-[82px]"
+          className="bg-white dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 hover:border-amber-500/80 rounded-xl p-3 sm:p-3.5 text-slate-900 dark:text-white flex flex-col justify-between shadow-xs dark:shadow-md relative overflow-hidden cursor-pointer transition-all group hover:bg-slate-50 dark:hover:bg-slate-855 active:scale-[0.99] min-h-[76px] sm:min-h-[82px]"
           title={`${t('kpi.fifoAgingAlert')} (${kpiData.zoneName})`}
         >
           <div className="flex items-center justify-between leading-none">
-            <span className="text-xs sm:text-[13px] font-black text-slate-100 tracking-tight truncate">
+            <span className="text-xs sm:text-[13px] font-black text-slate-800 dark:text-slate-100 tracking-tight truncate">
               {t('kpi.fifoAgingAlert')}
             </span>
-            <div className="w-5 h-5 sm:w-5.5 sm:h-5.5 rounded-md bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/40 shrink-0">
+            <div className="w-5 h-5 sm:w-5.5 sm:h-5.5 rounded-md bg-amber-50 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-200 dark:border-amber-500/40 shrink-0">
               <AlertTriangle className="w-3.5 h-3.5" />
             </div>
           </div>
           <div className="flex items-baseline my-0.5 leading-none">
-            <span className={`text-2xl sm:text-3xl font-black font-mono tracking-tight ${kpiData.agingAlertCount > 0 ? 'text-amber-400' : 'text-slate-300'}`}>
+            <span className={`text-2xl sm:text-3xl font-black font-mono tracking-tight ${kpiData.agingAlertCount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-300'}`}>
               {kpiData.agingAlertCount}
             </span>
-            <span className="ml-1.5 text-xs text-slate-300 font-extrabold shrink-0">{t('common.overdue')}</span>
+            <span className="ml-1.5 text-xs text-slate-500 dark:text-slate-300 font-extrabold shrink-0">{t('common.overdue')}</span>
           </div>
-          <div className="text-[10.5px] font-bold text-amber-400 truncate leading-tight">
+          <div className="text-[10.5px] font-bold text-amber-600 dark:text-amber-400 truncate leading-tight">
             &gt; {agingConfig?.criticalDays || 28} {t('warehouse.agingDays')}
           </div>
         </div>

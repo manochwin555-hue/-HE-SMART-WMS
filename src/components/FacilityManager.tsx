@@ -345,21 +345,21 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
           id="facility-notification-banner"
           className={`p-4 rounded-xl flex items-center justify-between border shadow-lg transition-all animate-fadeIn ${
             notification.type === 'success' 
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' 
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+              ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300' 
+              : 'bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300'
           }`}
         >
           <div className="flex items-center space-x-3">
             {notification.type === 'success' ? (
-              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
             ) : (
-              <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
+              <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" />
             )}
             <span className="text-sm font-medium">{notification.message}</span>
           </div>
           <button 
             onClick={() => setNotification(null)}
-            className="text-slate-400 hover:text-white p-1"
+            className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white p-1"
           >
             <X className="w-4 h-4" />
           </button>
@@ -367,21 +367,21 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
       )}
 
       {/* Header & Quick Summary Banner */}
-      <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 relative overflow-hidden backdrop-blur shadow-xl">
+      <div className="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 relative overflow-hidden backdrop-blur shadow-sm dark:shadow-xl">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div>
             <div className="flex items-center space-x-3 mb-2">
-              <div className="p-2.5 bg-blue-500/20 border border-blue-500/30 rounded-xl text-blue-400">
+              <div className="p-2.5 bg-blue-50 dark:bg-blue-500/20 border border-blue-200 dark:border-blue-500/30 rounded-xl text-blue-600 dark:text-blue-400">
                 <Building2 className="w-6 h-6" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-white flex items-center space-x-2">
+                <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center space-x-2">
                   <span>จัดการคลังและอาคารจัดเก็บ (Facility Manager)</span>
-                  <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                  <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30">
                     {facilities.length} สถานที่
                   </span>
                 </h2>
-                <p className="text-sm text-slate-400">
+                <p className="text-sm text-slate-600 dark:text-slate-400">
                   ลงทะเบียนและจัดการสถานที่จัดเก็บสินค้าทั้งหมด (e.g. A4 Building Rack & Floor, A2 Building Floor & Rail)
                 </p>
               </div>
@@ -401,31 +401,31 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
         </div>
 
         {/* Quick Presets / Template suggestions */}
-        <div className="mt-6 pt-5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center space-x-2 text-xs text-slate-400 font-medium">
-            <Sparkles className="w-4 h-4 text-amber-400" />
+        <div className="mt-6 pt-5 border-t border-slate-200 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center space-x-2 text-xs text-slate-600 dark:text-slate-400 font-medium">
+            <Sparkles className="w-4 h-4 text-amber-500 dark:text-amber-400" />
             <span>เพิ่มแม่แบบสำเร็จรูป (Quick Templates):</span>
           </div>
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => handleAddPreset('A4')}
-              className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-lg border border-slate-700 flex items-center space-x-1.5 transition-colors"
+              className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 flex items-center space-x-1.5 transition-colors"
             >
-              <Building className="w-3.5 h-3.5 text-blue-400" />
+              <Building className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
               <span>A4 Building Rack and Floor</span>
             </button>
             <button
               onClick={() => handleAddPreset('A2')}
-              className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-lg border border-slate-700 flex items-center space-x-1.5 transition-colors"
+              className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 flex items-center space-x-1.5 transition-colors"
             >
-              <Layers className="w-3.5 h-3.5 text-emerald-400" />
+              <Layers className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>A2 Building Floor and Rail</span>
             </button>
             <button
               onClick={() => handleAddPreset('A3')}
-              className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-lg border border-slate-700 flex items-center space-x-1.5 transition-colors"
+              className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 flex items-center space-x-1.5 transition-colors"
             >
-              <MapPin className="w-3.5 h-3.5 text-purple-400" />
+              <MapPin className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
               <span>A3 Sub-Assembly Store</span>
             </button>
           </div>
@@ -433,7 +433,7 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+      <div className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-col md:flex-row items-center justify-between gap-4 shadow-xs">
         <div className="relative w-full md:w-80">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -442,12 +442,12 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="ค้นหาชื่อคลัง, รหัส, อาคาร, โซน..."
-            className="w-full bg-slate-800/90 border border-slate-700 text-slate-200 text-sm rounded-xl pl-9 pr-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full bg-slate-50 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl pl-9 pr-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
           {searchTerm && (
             <button 
               onClick={() => setSearchTerm('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-900 dark:hover:text-white"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -455,7 +455,7 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
         </div>
 
         <div className="flex items-center space-x-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
-          <span className="text-xs text-slate-400 font-medium whitespace-nowrap">สถานะ:</span>
+          <span className="text-xs text-slate-600 dark:text-slate-400 font-medium whitespace-nowrap">สถานะ:</span>
           {(['ALL', 'ACTIVE', 'MAINTENANCE', 'INACTIVE'] as const).map((st) => (
             <button
               key={st}
@@ -463,7 +463,7 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                 statusFilter === st
                   ? 'bg-blue-600 text-white shadow'
-                  : 'bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-200'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
               {st === 'ALL' && 'ทั้งหมด'}
@@ -490,35 +490,35 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
               id={`facility-card-${facility.id}`}
               className={`rounded-2xl border transition-all duration-200 overflow-hidden flex flex-col justify-between ${
                 isActiveSite
-                  ? 'bg-slate-900 border-blue-500 shadow-xl shadow-blue-500/10 ring-1 ring-blue-500'
-                  : 'bg-slate-900/80 border-slate-800 hover:border-slate-700 shadow-lg'
+                  ? 'bg-white dark:bg-slate-900 border-blue-500 shadow-lg dark:shadow-xl shadow-blue-500/10 ring-1 ring-blue-500'
+                  : 'bg-white dark:bg-slate-900/80 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-sm dark:shadow-lg'
               }`}
             >
               {/* Card Header */}
-              <div className="p-5 border-b border-slate-800/80 space-y-3">
+              <div className="p-5 border-b border-slate-200 dark:border-slate-800/80 space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex items-center space-x-2">
-                      <span className="px-2 py-0.5 bg-slate-800 text-blue-400 font-mono text-xs font-bold rounded-md border border-slate-700">
+                      <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-blue-700 dark:text-blue-400 font-mono text-xs font-bold rounded-md border border-slate-300 dark:border-slate-700">
                         {facility.code}
                       </span>
                       {facility.isDefault && (
-                        <span className="px-2 py-0.5 bg-amber-500/20 text-amber-300 text-[10px] font-bold rounded-full border border-amber-500/30">
+                        <span className="px-2 py-0.5 bg-amber-50 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 text-[10px] font-bold rounded-full border border-amber-300 dark:border-amber-500/30">
                           ⭐ คลังตั้งต้น (Default)
                         </span>
                       )}
                       {isActiveSite && (
-                        <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-300 text-[10px] font-bold rounded-full border border-emerald-500/30 flex items-center space-x-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span className="px-2 py-0.5 bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold rounded-full border border-emerald-300 dark:border-emerald-500/30 flex items-center space-x-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse"></span>
                           <span>กำลังเปิดดูอยู่ (Active Site)</span>
                         </span>
                       )}
                     </div>
-                    <h3 className="text-base font-bold text-white line-clamp-1">
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white line-clamp-1">
                       {facility.name}
                     </h3>
-                    <p className="text-xs text-slate-400 flex items-center space-x-1">
-                      <Building2 className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    <p className="text-xs text-slate-600 dark:text-slate-400 flex items-center space-x-1">
+                      <Building2 className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
                       <span className="truncate">{facility.building}</span>
                     </p>
                   </div>
@@ -526,14 +526,14 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
                   <div className="flex items-center space-x-1 shrink-0">
                     <button
                       onClick={() => handleOpenEdit(facility)}
-                      className="p-1.5 text-slate-400 hover:text-blue-400 hover:bg-slate-800 rounded-lg transition-colors"
+                      className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
                       title="แก้ไขข้อมูลคลัง"
                     >
                       <Edit2 className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => handleDeleteFacility(facility)}
-                      className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-slate-800 rounded-lg transition-colors"
+                      className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
                       title="ลบคลังสินค้า"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -546,7 +546,7 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
                   {facility.storageTypes?.map((st) => (
                     <span
                       key={st}
-                      className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700 flex items-center space-x-1"
+                      className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 flex items-center space-x-1"
                     >
                       {st === 'RACK' && <span>🏢 Selective Rack</span>}
                       {st === 'FLOW_RAIL' && <span>🛤️ FIFO Flow Rail</span>}
@@ -561,12 +561,12 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
                 {/* Capacity & Usage Bar */}
                 <div className="space-y-1.5">
                   <div className="flex justify-between items-center text-xs">
-                    <span className="text-slate-400 font-medium">ความจุพาเลท (Pallet Occupancy):</span>
-                    <span className="font-bold text-slate-200">
+                    <span className="text-slate-600 dark:text-slate-400 font-medium">ความจุพาเลท (Pallet Occupancy):</span>
+                    <span className="font-bold text-slate-900 dark:text-slate-200">
                       {stats.totalPallets} / {facility.totalCapacityPallets} พาเลท ({occupancyRate}%)
                     </span>
                   </div>
-                  <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+                  <div className="w-full bg-slate-200 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all duration-500 ${
                         occupancyRate >= 90
@@ -582,30 +582,30 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
 
                 {/* Metrics Pill Grid */}
                 <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="bg-slate-800/60 p-2.5 rounded-xl border border-slate-800 space-y-0.5">
-                    <div className="text-slate-400 text-[11px]">จำนวนรายการสินค้า:</div>
-                    <div className="text-white font-bold text-sm flex items-baseline space-x-1">
+                  <div className="bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-0.5">
+                    <div className="text-slate-600 dark:text-slate-400 text-[11px]">จำนวนรายการสินค้า:</div>
+                    <div className="text-slate-900 dark:text-white font-bold text-sm flex items-baseline space-x-1">
                       <span>{stats.totalItems}</span>
-                      <span className="text-[10px] text-slate-400 font-normal">SKUs</span>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">SKUs</span>
                     </div>
                   </div>
-                  <div className="bg-slate-800/60 p-2.5 rounded-xl border border-slate-800 space-y-0.5">
-                    <div className="text-slate-400 text-[11px]">ยอดรวมสินค้าคงคลัง:</div>
-                    <div className="text-white font-bold text-sm flex items-baseline space-x-1">
+                  <div className="bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-0.5">
+                    <div className="text-slate-600 dark:text-slate-400 text-[11px]">ยอดรวมสินค้าคงคลัง:</div>
+                    <div className="text-slate-900 dark:text-white font-bold text-sm flex items-baseline space-x-1">
                       <span>{stats.totalQty.toLocaleString()}</span>
-                      <span className="text-[10px] text-slate-400 font-normal">ชิ้น</span>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">ชิ้น</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Zones List */}
                 <div className="space-y-1">
-                  <div className="text-[11px] text-slate-400 font-medium">โซนที่รับผิดชอบ (Storage Zones):</div>
+                  <div className="text-[11px] text-slate-600 dark:text-slate-400 font-medium">โซนที่รับผิดชอบ (Storage Zones):</div>
                   <div className="flex flex-wrap gap-1 max-h-16 overflow-y-auto">
                     {facility.zones.map((z) => (
                       <span
                         key={z}
-                        className="px-1.5 py-0.5 bg-slate-800/90 text-slate-300 text-[10px] font-mono font-semibold rounded border border-slate-700"
+                        className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-300 text-[10px] font-mono font-semibold rounded border border-slate-200 dark:border-slate-700"
                       >
                         Zone {z}
                       </span>
@@ -615,14 +615,14 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
 
                 {/* Manager / Contact */}
                 {facility.managerName && (
-                  <div className="text-[11px] text-slate-400 flex items-center justify-between pt-1 border-t border-slate-800/60">
+                  <div className="text-[11px] text-slate-600 dark:text-slate-400 flex items-center justify-between pt-1 border-t border-slate-200 dark:border-slate-800/60">
                     <div className="flex items-center space-x-1 truncate">
-                      <User className="w-3 h-3 text-slate-500 shrink-0" />
+                      <User className="w-3 h-3 text-slate-400 dark:text-slate-500 shrink-0" />
                       <span className="truncate">{facility.managerName}</span>
                     </div>
                     {facility.contactNumber && (
-                      <div className="flex items-center space-x-1 text-slate-400 shrink-0 ml-2">
-                        <Phone className="w-3 h-3 text-slate-500" />
+                      <div className="flex items-center space-x-1 text-slate-600 dark:text-slate-400 shrink-0 ml-2">
+                        <Phone className="w-3 h-3 text-slate-400 dark:text-slate-500" />
                         <span>{facility.contactNumber}</span>
                       </div>
                     )}
@@ -631,7 +631,7 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
               </div>
 
               {/* Card Footer Actions */}
-              <div className="p-4 bg-slate-950/60 border-t border-slate-800/80 flex items-center justify-between gap-2">
+              <div className="p-4 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2">
                 <button
                   onClick={() => {
                     setActiveFacilityId(facility.id);
@@ -639,13 +639,13 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
                   }}
                   className={`flex-1 px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center space-x-1.5 ${
                     isActiveSite
-                      ? 'bg-emerald-600/20 text-emerald-400 border border-emerald-500/30'
-                      : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'
+                      ? 'bg-emerald-50 dark:bg-emerald-600/20 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-500/30'
+                      : 'bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700'
                   }`}
                 >
                   {isActiveSite ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                       <span>ใช้งานอยู่นี้</span>
                     </>
                   ) : (
@@ -659,7 +659,7 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
                       setActiveFacilityId(facility.id);
                       onNavigateToLayout(facility);
                     }}
-                    className="px-3 py-2 bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/30 rounded-xl text-xs font-semibold flex items-center space-x-1 transition-colors"
+                    className="px-3 py-2 bg-blue-50 dark:bg-blue-600/20 hover:bg-blue-100 dark:hover:bg-blue-600/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30 rounded-xl text-xs font-semibold flex items-center space-x-1 transition-colors"
                     title="ไปที่ผังคลังสินค้านี้"
                   >
                     <span>ดูผังคลัง</span>
@@ -672,9 +672,9 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
         })}
 
         {filteredFacilities.length === 0 && (
-          <div className="col-span-full py-12 text-center bg-slate-900/40 border border-slate-800 rounded-2xl p-8 space-y-3">
-            <Building2 className="w-12 h-12 text-slate-600 mx-auto" />
-            <div className="text-base font-bold text-slate-300">ไม่พบสถานที่จัดเก็บตามเงื่อนไข</div>
+          <div className="col-span-full py-12 text-center bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 space-y-3">
+            <Building2 className="w-12 h-12 text-slate-400 dark:text-slate-600 mx-auto" />
+            <div className="text-base font-bold text-slate-700 dark:text-slate-300">ไม่พบสถานที่จัดเก็บตามเงื่อนไข</div>
             <p className="text-sm text-slate-500">ลองเปลี่ยนคำค้นหา หรือกดปุ่ม "ลงทะเบียนคลัง / อาคารใหม่" ด้านบน</p>
             <button
               onClick={handleOpenCreate}
@@ -691,27 +691,27 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
       {isFormOpen && (
         <div 
           id="facility-form-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fadeIn"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-black/75 backdrop-blur-sm animate-fadeIn"
         >
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
             {/* Modal Header */}
-            <div className="p-6 border-b border-slate-800 flex items-center justify-between sticky top-0 bg-slate-900/95 backdrop-blur z-10">
+            <div className="p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between sticky top-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur z-10">
               <div className="flex items-center space-x-3">
-                <div className="p-2 bg-blue-500/20 text-blue-400 rounded-xl border border-blue-500/30">
+                <div className="p-2 bg-blue-50 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 rounded-xl border border-blue-200 dark:border-blue-500/30">
                   <Building2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-white">
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">
                     {editingFacilityId ? 'แก้ไขข้อมูลคลังสินค้า / อาคารจัดเก็บ' : 'ลงทะเบียนสถานที่จัดเก็บใหม่ (Register Facility)'}
                   </h3>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
                     กำหนดรหัสคลัง, ชื่ออาคาร, ชนิดการจัดเก็บ (Rack, Flow Rail, Floor) และโซนจัดเก็บ
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setIsFormOpen(false)}
-                className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
+                className="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -722,8 +722,8 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Facility Code */}
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-300">
-                    รหัสสถานที่ (Facility Code) <span className="text-rose-400">*</span>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    รหัสสถานที่ (Facility Code) <span className="text-rose-500 dark:text-rose-400">*</span>
                   </label>
                   <input
                     type="text"
@@ -731,15 +731,15 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
                     value={facilityForm.code}
                     onChange={(e) => setFacilityForm({ ...facilityForm, code: e.target.value })}
                     placeholder="e.g. A4-BLDG, A2-BLDG, WH-MAIN"
-                    className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   <span className="text-[10px] text-slate-500">รหัสย่อสำหรับใช้ในระบบและบาร์โค้ด</span>
                 </div>
 
                 {/* Facility Name */}
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-300">
-                    ชื่อสถานที่จัดเก็บ (Facility Name) <span className="text-rose-400">*</span>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    ชื่อสถานที่จัดเก็บ (Facility Name) <span className="text-rose-500 dark:text-rose-400">*</span>
                   </label>
                   <input
                     type="text"
@@ -747,7 +747,7 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
                     value={facilityForm.name}
                     onChange={(e) => setFacilityForm({ ...facilityForm, name: e.target.value })}
                     placeholder="e.g. A2 Building Floor and Rail, A4 Building Rack and Floor"
-                    className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   <span className="text-[10px] text-slate-500">ชื่อทางการสำหรับแสดงผลทั่วทั้งระบบ</span>
                 </div>
@@ -755,7 +755,7 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
 
               {/* Building & Location Description */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-300">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                   ชื่ออาคาร / ที่ตั้ง (Building / Location Area)
                 </label>
                 <input
@@ -763,14 +763,14 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
                   value={facilityForm.building}
                   onChange={(e) => setFacilityForm({ ...facilityForm, building: e.target.value })}
                   placeholder="e.g. A4 Building (อาคารคลังหลัก & โครงสร้าง Rack), A2 Building (อาคารเตรียมชิ้นส่วน)"
-                  className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
 
               {/* Storage Types Selection */}
               <div className="space-y-2">
-                <label className="block text-xs font-bold text-slate-300">
-                  รูปแบบการจัดเก็บภายในสถานที่นี้ (Storage Location Types) <span className="text-rose-400">*</span>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  รูปแบบการจัดเก็บภายในสถานที่นี้ (Storage Location Types) <span className="text-rose-500 dark:text-rose-400">*</span>
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {[
@@ -785,17 +785,17 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
                         onClick={() => handleToggleStorageType(type.id)}
                         className={`p-3 rounded-xl border cursor-pointer transition-all ${
                           isChecked
-                            ? 'bg-blue-600/20 border-blue-500 text-blue-300 ring-1 ring-blue-500/50'
-                            : 'bg-slate-800/80 border-slate-700 text-slate-400 hover:bg-slate-800'
+                            ? 'bg-blue-50 dark:bg-blue-600/20 border-blue-500 text-blue-700 dark:text-blue-300 ring-1 ring-blue-500/50'
+                            : 'bg-slate-50 dark:bg-slate-800/80 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-xs font-bold">{type.label}</span>
-                          <div className={`w-4 h-4 rounded flex items-center justify-center text-[10px] ${isChecked ? 'bg-blue-500 text-white' : 'border border-slate-600'}`}>
+                          <div className={`w-4 h-4 rounded flex items-center justify-center text-[10px] ${isChecked ? 'bg-blue-500 text-white' : 'border border-slate-400 dark:border-slate-600'}`}>
                             {isChecked && '✓'}
                           </div>
                         </div>
-                        <p className="text-[10px] text-slate-400">{type.desc}</p>
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400">{type.desc}</p>
                       </div>
                     );
                   })}
@@ -806,8 +806,8 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Zones input */}
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-300">
-                    รายการโซนจัดเก็บ (Zones - คั่นด้วยจุลภาค) <span className="text-rose-400">*</span>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    รายการโซนจัดเก็บ (Zones - คั่นด้วยจุลภาค) <span className="text-rose-500 dark:text-rose-400">*</span>
                   </label>
                   <input
                     type="text"
@@ -815,15 +815,15 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
                     value={facilityForm.zonesInput}
                     onChange={(e) => setFacilityForm({ ...facilityForm, zonesInput: e.target.value })}
                     placeholder="e.g. B, C, D, E, F, G, H, I, J, K หรือ FR1, FR2, FL-A, FL-B"
-                    className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   <span className="text-[10px] text-slate-500">ระบุรหัสโซนคั่นด้วยเครื่องหมายจุลภาค (,)</span>
                 </div>
 
                 {/* Total Capacity */}
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-300">
-                    ความจุพาเลทสูงสุดรวม (Max Pallet Capacity) <span className="text-rose-400">*</span>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    ความจุพาเลทสูงสุดรวม (Max Pallet Capacity) <span className="text-rose-500 dark:text-rose-400">*</span>
                   </label>
                   <input
                     type="number"
@@ -832,7 +832,7 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
                     value={facilityForm.totalCapacityPallets}
                     onChange={(e) => setFacilityForm({ ...facilityForm, totalCapacityPallets: parseInt(e.target.value) || 0 })}
                     placeholder="e.g. 680"
-                    className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   <span className="text-[10px] text-slate-500">จำนวนพาเลทสูงสุดที่สถานที่นี้สามารถรองรับได้</span>
                 </div>
@@ -841,7 +841,7 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
               {/* Manager & Contact */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-300">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                     ผู้รับผิดชอบ / หัวหน้าคลัง (Manager Name)
                   </label>
                   <input
@@ -849,12 +849,12 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
                     value={facilityForm.managerName}
                     onChange={(e) => setFacilityForm({ ...facilityForm, managerName: e.target.value })}
                     placeholder="e.g. สมชาย คลังใหญ่ (หัวหน้าคลัง A4)"
-                    className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-300">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                     เบอร์ติดต่อภายใน (Phone Extension)
                   </label>
                   <input
@@ -862,14 +862,14 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
                     value={facilityForm.contactNumber}
                     onChange={(e) => setFacilityForm({ ...facilityForm, contactNumber: e.target.value })}
                     placeholder="e.g. 02-123-4567 ต่อ 401"
-                    className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
               </div>
 
               {/* Description / Notes */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-300">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                   หมายเหตุ / รายละเอียดสถานที่
                 </label>
                 <textarea
@@ -877,18 +877,18 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
                   value={facilityForm.description}
                   onChange={(e) => setFacilityForm({ ...facilityForm, description: e.target.value })}
                   placeholder="e.g. อาคาร A4 สำหรับจัดเก็บชิ้นส่วนหลัก พร้อมทางเข้าออกรถโฟล์คลิฟต์ 2 ฝั่ง"
-                  className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
 
               {/* Status and Default Option */}
-              <div className="flex flex-wrap items-center justify-between gap-4 p-4 bg-slate-800/40 rounded-xl border border-slate-800">
+              <div className="flex flex-wrap items-center justify-between gap-4 p-4 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200 dark:border-slate-800">
                 <div className="space-y-1">
-                  <label className="block text-xs font-bold text-slate-300">สถานะคลัง (Status):</label>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">สถานะคลัง (Status):</label>
                   <select
                     value={facilityForm.status}
                     onChange={(e) => setFacilityForm({ ...facilityForm, status: e.target.value as any })}
-                    className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none"
+                    className="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-900 dark:text-slate-200 focus:outline-none"
                   >
                     <option value="ACTIVE">🟢 เปิดใช้งานปกติ (ACTIVE)</option>
                     <option value="MAINTENANCE">🟡 กำลังซ่อมบำรุง (MAINTENANCE)</option>
@@ -896,23 +896,23 @@ export const FacilityManager: React.FC<FacilityManagerProps> = ({
                   </select>
                 </div>
 
-                <label className="flex items-center space-x-2 cursor-pointer text-xs font-medium text-slate-300">
+                <label className="flex items-center space-x-2 cursor-pointer text-xs font-medium text-slate-700 dark:text-slate-300">
                   <input
                     type="checkbox"
                     checked={facilityForm.isDefault}
                     onChange={(e) => setFacilityForm({ ...facilityForm, isDefault: e.target.checked })}
-                    className="rounded bg-slate-800 border-slate-700 text-blue-600 focus:ring-blue-500 w-4 h-4"
+                    className="rounded bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500 w-4 h-4"
                   />
                   <span>ตั้งเป็นคลังเริ่มต้นหลักของระบบ (Default Warehouse)</span>
                 </label>
               </div>
 
               {/* Modal Actions */}
-              <div className="pt-4 border-t border-slate-800 flex items-center justify-end space-x-3">
+              <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end space-x-3">
                 <button
                   type="button"
                   onClick={() => setIsFormOpen(false)}
-                  className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-sm font-semibold transition-colors"
+                  className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-sm font-semibold transition-colors"
                 >
                   ยกเลิก
                 </button>

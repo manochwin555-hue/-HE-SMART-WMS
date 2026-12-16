@@ -497,42 +497,42 @@ export const HEProductionLine3DModal: React.FC<HEProductionLine3DModalProps> = (
   }, [lineConfig, isRotating, isSimulating, activeTab]);
 
   return (
-    <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-5 animate-fadeIn">
-      <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-5xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+    <div className="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-5 animate-fadeIn">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-5xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
         
         {/* Header Bar */}
-        <div className="px-5 py-3.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+        <div className="px-5 py-3.5 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <div className="p-2 rounded-xl bg-blue-600/20 border border-blue-500/40 text-blue-400">
+            <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-600/20 border border-blue-200 dark:border-blue-500/40 text-blue-600 dark:text-blue-400">
               <Cpu className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <h3 className="text-base sm:text-lg font-black text-white tracking-wide">
+                <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-wide">
                   {lineConfig.name} &bull; จำลองโมเดลเครื่องจักร 3D สมจริง
                 </h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 animate-pulse">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/40 animate-pulse">
                   ● OPERATIONAL ({lineConfig.efficiency}%)
                 </span>
               </div>
-              <p className="text-xs text-slate-400">
-                โรงงาน {lineConfig.building} &bull; กำลังผลิต Model: <strong className="text-amber-300 font-mono">{lineConfig.modelInProduction}</strong> &bull; ป้อนวัตถุดิบจากโซน: <strong className="text-sky-300">{lineConfig.feedZone}</strong>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                โรงงาน {lineConfig.building} &bull; กำลังผลิต Model: <strong className="text-amber-600 dark:text-amber-300 font-mono">{lineConfig.modelInProduction}</strong> &bull; ป้อนวัตถุดิบจากโซน: <strong className="text-sky-700 dark:text-sky-300">{lineConfig.feedZone}</strong>
               </p>
             </div>
           </div>
 
           <div className="flex items-center space-x-2">
             {/* View Mode Toggle */}
-            <div className="flex bg-slate-800 p-0.5 rounded-lg border border-slate-700 text-xs">
+            <div className="flex bg-slate-200/80 dark:bg-slate-800 p-0.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs">
               <button
                 onClick={() => setActiveTab('3D')}
-                className={`px-3 py-1 rounded-md font-bold transition-all ${activeTab === '3D' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`}
+                className={`px-3 py-1 rounded-md font-bold transition-all ${activeTab === '3D' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}`}
               >
                 3D Interactive
               </button>
               <button
                 onClick={() => setActiveTab('SCHEMATIC')}
-                className={`px-3 py-1 rounded-md font-bold transition-all ${activeTab === 'SCHEMATIC' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`}
+                className={`px-3 py-1 rounded-md font-bold transition-all ${activeTab === 'SCHEMATIC' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}`}
               >
                 ผังกระบวนการ (Schematic)
               </button>
@@ -540,7 +540,7 @@ export const HEProductionLine3DModal: React.FC<HEProductionLine3DModalProps> = (
 
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold"
+              className="w-8 h-8 rounded-lg bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 flex items-center justify-center font-bold"
             >
               &times;
             </button>
@@ -552,41 +552,41 @@ export const HEProductionLine3DModal: React.FC<HEProductionLine3DModalProps> = (
           
           {/* Main 3D Viewport / Canvas */}
           {activeTab === '3D' && (
-            <div className="relative rounded-xl overflow-hidden border border-slate-800 bg-slate-950 h-[380px] sm:h-[440px]">
+            <div className="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-950 h-[380px] sm:h-[440px]">
               <div ref={mountRef} className="w-full h-full" />
 
               {/* 3D Floating Control HUD */}
-              <div className="absolute top-3 left-3 flex items-center space-x-2 bg-slate-900/90 backdrop-blur-xs px-3 py-1.5 rounded-lg border border-slate-700 text-xs text-white">
+              <div className="absolute top-3 left-3 flex items-center space-x-2 bg-white/92 dark:bg-slate-900/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-slate-200/90 dark:border-slate-700 text-xs text-slate-800 dark:text-white shadow-lg">
                 <button
                   onClick={() => setIsRotating(!isRotating)}
-                  className={`px-2 py-1 rounded font-bold flex items-center space-x-1 ${isRotating ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-300'}`}
+                  className={`px-2 py-1 rounded font-bold flex items-center space-x-1 ${isRotating ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}
                 >
                   <RotateCw className="w-3.5 h-3.5" />
                   <span>{isRotating ? 'หมุน 3D อัตโนมัติ' : 'หยุดหมุน'}</span>
                 </button>
                 <button
                   onClick={() => setIsSimulating(!isSimulating)}
-                  className={`px-2 py-1 rounded font-bold flex items-center space-x-1 ${isSimulating ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300'}`}
+                  className={`px-2 py-1 rounded font-bold flex items-center space-x-1 ${isSimulating ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}
                 >
                   {isSimulating ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                   <span>{isSimulating ? 'ชิ้นงานเคลื่อนที่' : 'หยุดจำลอง'}</span>
                 </button>
               </div>
 
-              <div className="absolute bottom-3 right-3 bg-slate-900/90 backdrop-blur-xs px-3 py-1.5 rounded-lg border border-slate-700 text-[11px] text-slate-300">
+              <div className="absolute bottom-3 right-3 bg-white/92 dark:bg-slate-900/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-slate-200/90 dark:border-slate-700 text-[11px] text-slate-700 dark:text-slate-300 shadow-lg">
                 💡 คลิกซ้ายค้างเพื่อหมุนมุมมอง 3D &bull; Scroll เพื่อซูมเข้า-ออก
               </div>
             </div>
           )}
 
           {/* Schematic Overview of all 15-16 Stations */}
-          <div className="bg-slate-950 border border-slate-800 rounded-xl p-3">
-            <div className="flex items-center justify-between text-xs font-bold text-slate-300 mb-2 px-1">
+          <div className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3">
+            <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300 mb-2 px-1">
               <span className="flex items-center space-x-1.5">
-                <Sparkles className="w-4 h-4 text-amber-400" />
+                <Sparkles className="w-4 h-4 text-amber-500 dark:text-amber-400" />
                 <span>สถานีเครื่องจักรต่อเนื่อง ({lineConfig.stations.length} สเตชั่น):</span>
               </span>
-              <span className="text-[11px] text-slate-400 font-normal">คลิกสเตชั่นเพื่อดูค่า Telemetry เซนเซอร์</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-normal">คลิกสเตชั่นเพื่อดูค่า Telemetry เซนเซอร์</span>
             </div>
 
             {/* Horizontal Flow Chain of Machines */}
@@ -600,19 +600,19 @@ export const HEProductionLine3DModal: React.FC<HEProductionLine3DModalProps> = (
                     onClick={() => setSelectedStation(st)}
                     className={`shrink-0 cursor-pointer p-2.5 rounded-xl border transition-all text-center min-w-[110px] ${
                       isSelected 
-                        ? 'bg-blue-900/60 border-blue-400 ring-2 ring-blue-500/40 shadow-lg scale-105' 
-                        : 'bg-slate-900 border-slate-800 hover:border-slate-600'
+                        ? 'bg-blue-50 dark:bg-blue-900/60 border-blue-500 dark:border-blue-400 ring-2 ring-blue-500/30 dark:ring-blue-500/40 shadow-lg scale-105' 
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-600'
                     }`}
                   >
-                    <div className="flex items-center justify-between mb-1 text-[9px] font-mono text-slate-400">
+                    <div className="flex items-center justify-between mb-1 text-[9px] font-mono text-slate-500 dark:text-slate-400">
                       <span>#{idx + 1}</span>
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-sm" />
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 shadow-sm" />
                     </div>
                     <div className={`w-8 h-8 mx-auto rounded-lg ${colors.bg} flex items-center justify-center text-white mb-1.5 shadow-md`}>
                       <Activity className="w-4 h-4" />
                     </div>
-                    <div className="text-[11px] font-bold text-white truncate">{st.name}</div>
-                    <div className="text-[9.5px] text-slate-400 font-mono mt-0.5">{st.cycleTimeSec}s / pcs</div>
+                    <div className="text-[11px] font-bold text-slate-900 dark:text-white truncate">{st.name}</div>
+                    <div className="text-[9.5px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">{st.cycleTimeSec}s / pcs</div>
                   </div>
                 );
               })}
@@ -621,38 +621,38 @@ export const HEProductionLine3DModal: React.FC<HEProductionLine3DModalProps> = (
 
           {/* Selected Station Telemetry Card */}
           {selectedStation && (
-            <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+            <div className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-4 grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
               <div className="space-y-1">
                 <div className="flex items-center space-x-2">
-                  <span className="px-2 py-0.5 rounded text-[10px] font-black bg-blue-500/20 text-blue-400 border border-blue-500/40">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-black bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-500/40">
                     {selectedStation.code}
                   </span>
-                  <h4 className="text-sm font-bold text-white">{selectedStation.name}</h4>
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">{selectedStation.name}</h4>
                 </div>
-                <p className="text-xs text-slate-400">{selectedStation.description}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{selectedStation.description}</p>
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-center">
-                <div className="bg-slate-900 border border-slate-800 p-2 rounded-lg">
-                  <div className="text-[10px] text-slate-400">Cycle Time</div>
-                  <div className="text-sm font-mono font-bold text-emerald-400">{selectedStation.cycleTimeSec} วินาที</div>
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2 rounded-lg">
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400">Cycle Time</div>
+                  <div className="text-sm font-mono font-bold text-emerald-600 dark:text-emerald-400">{selectedStation.cycleTimeSec} วินาที</div>
                 </div>
-                <div className="bg-slate-900 border border-slate-800 p-2 rounded-lg">
-                  <div className="text-[10px] text-slate-400">ความเร็วสถานี</div>
-                  <div className="text-sm font-mono font-bold text-sky-400">{selectedStation.speed || 120} ชิ้น/ชม.</div>
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2 rounded-lg">
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400">ความเร็วสถานี</div>
+                  <div className="text-sm font-mono font-bold text-sky-600 dark:text-sky-400">{selectedStation.speed || 120} ชิ้น/ชม.</div>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-center">
-                <div className="bg-slate-900 border border-slate-800 p-2 rounded-lg">
-                  <div className="text-[10px] text-slate-400">อุณหภูมิ / แรงดัน</div>
-                  <div className="text-sm font-mono font-bold text-amber-400">
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2 rounded-lg">
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400">อุณหภูมิ / แรงดัน</div>
+                  <div className="text-sm font-mono font-bold text-amber-600 dark:text-amber-400">
                     {selectedStation.temperature ? `${selectedStation.temperature}°C` : selectedStation.pressure ? `${selectedStation.pressure} Bar` : 'ปกติ'}
                   </div>
                 </div>
-                <div className="bg-slate-900 border border-slate-800 p-2 rounded-lg">
-                  <div className="text-[10px] text-slate-400">สถานะเซนเซอร์</div>
-                  <div className="text-sm font-bold text-emerald-400 flex items-center justify-center space-x-1">
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2 rounded-lg">
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400">สถานะเซนเซอร์</div>
+                  <div className="text-sm font-bold text-emerald-600 dark:text-emerald-400 flex items-center justify-center space-x-1">
                     <ShieldCheck className="w-3.5 h-3.5" />
                     <span>NORMAL</span>
                   </div>
@@ -664,9 +664,9 @@ export const HEProductionLine3DModal: React.FC<HEProductionLine3DModalProps> = (
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3 bg-slate-950 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+        <div className="px-5 py-3 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
           <div>
-            เป้าหมายกะปัจจุบัน: <strong className="text-white font-mono">{lineConfig.actualPerHour} / {lineConfig.targetPerHour} Pcs/Hr</strong>
+            เป้าหมายกะปัจจุบัน: <strong className="text-slate-900 dark:text-white font-mono">{lineConfig.actualPerHour} / {lineConfig.targetPerHour} Pcs/Hr</strong>
           </div>
           <button
             onClick={onClose}

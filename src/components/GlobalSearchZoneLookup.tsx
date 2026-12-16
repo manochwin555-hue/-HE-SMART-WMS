@@ -38,7 +38,7 @@ export const getZoneMeta = (zoneStr: string, isEn = false) => {
       storageType: isEn ? '4-Tier Selective Rack' : 'แร็ค 4 ชั้น (Selective Rack)',
       targetTab: 'a4_rack',
       campusTarget: 'A4_RACK' as const,
-      colorBg: 'bg-blue-500/10 text-blue-400 border-blue-500/30',
+      colorBg: 'bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-500/30',
       badgeBg: 'bg-blue-600 text-white',
     };
   }
@@ -49,7 +49,7 @@ export const getZoneMeta = (zoneStr: string, isEn = false) => {
       storageType: isEn ? 'Floor Staging (DA4D-1)' : 'พาเลทวางพื้น (Floor Staging DA4D-1)',
       targetTab: 'a4_floor',
       campusTarget: 'A4_FLOOR' as const,
-      colorBg: 'bg-amber-500/10 text-amber-400 border-amber-500/30',
+      colorBg: 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-500/30',
       badgeBg: 'bg-amber-600 text-white',
     };
   }
@@ -60,7 +60,7 @@ export const getZoneMeta = (zoneStr: string, isEn = false) => {
       storageType: isEn ? 'FIFO Flow Rail' : 'รางเลื่อนส่งตรง (Flow Rail)',
       targetTab: 'flow_floor',
       campusTarget: 'A2_RAIL' as const,
-      colorBg: 'bg-purple-500/10 text-purple-400 border-purple-500/30',
+      colorBg: 'bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-200 dark:border-purple-500/30',
       badgeBg: 'bg-purple-600 text-white',
     };
   }
@@ -73,7 +73,7 @@ export const getZoneMeta = (zoneStr: string, isEn = false) => {
       targetTab: 'tent_layout',
       campusTarget: 'A5_TENT' as const,
       tentNum,
-      colorBg: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
+      colorBg: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/30',
       badgeBg: 'bg-emerald-600 text-white',
     };
   }
@@ -84,7 +84,7 @@ export const getZoneMeta = (zoneStr: string, isEn = false) => {
       storageType: isEn ? '4-Tier Outdoor Rack' : 'แร็ค 4 ชั้น (4-Floor Rack)',
       targetTab: 'cy3_layout',
       campusTarget: 'CY3_TENT' as const,
-      colorBg: 'bg-teal-500/10 text-teal-400 border-teal-500/30',
+      colorBg: 'bg-teal-50 dark:bg-teal-500/10 text-teal-700 dark:text-teal-400 border-teal-200 dark:border-teal-500/30',
       badgeBg: 'bg-teal-600 text-white',
     };
   }
@@ -94,7 +94,7 @@ export const getZoneMeta = (zoneStr: string, isEn = false) => {
     storageType: `Zone ${zoneStr}`,
     targetTab: 'layout',
     campusTarget: 'A4_RACK' as const,
-    colorBg: 'bg-slate-500/10 text-slate-400 border-slate-500/30',
+    colorBg: 'bg-slate-100 dark:bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-500/30',
     badgeBg: 'bg-slate-700 text-white',
   };
 };
@@ -318,8 +318,8 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
     <div ref={containerRef} className={`relative ${className}`}>
       {/* Search Bar Input Container */}
       <div className="relative flex items-center">
-        <div className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none flex items-center">
-          <Search className="w-3.5 h-3.5 text-blue-400" />
+        <div className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 pointer-events-none flex items-center">
+          <Search className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
         </div>
 
         <input
@@ -332,7 +332,7 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
             setIsOpen(true);
           }}
           placeholder={resolvedPlaceholder}
-          className="w-full h-7 sm:h-7.5 bg-slate-950/80 hover:bg-slate-950 text-white placeholder-slate-400 border border-slate-700/80 hover:border-slate-600 focus:border-blue-500 rounded-lg pl-8 pr-16 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 transition-all font-medium shadow-inner"
+          className="w-full h-7 sm:h-7.5 bg-slate-100 dark:bg-slate-950/80 hover:bg-white dark:hover:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 border border-slate-300 dark:border-slate-700/80 hover:border-slate-400 dark:hover:border-slate-600 focus:border-blue-500 rounded-lg pl-8 pr-16 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 transition-all font-medium shadow-inner"
         />
 
         {/* Right side controls: Clear button & Hotkey indicator */}
@@ -344,19 +344,19 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
                 onSearchChange('');
                 inputRef.current?.focus();
               }}
-              className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              className="p-1 rounded text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
               title={isEn ? 'Clear search' : 'ล้างคำค้นหา'}
             >
               <X className="w-3.5 h-3.5" />
             </button>
           ) : (
-            <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[9.5px] font-mono font-bold text-slate-400 bg-slate-800/90 border border-slate-700 rounded shadow-xs pointer-events-none">
+            <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[9.5px] font-mono font-bold text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 rounded shadow-xs pointer-events-none">
               /
             </kbd>
           )}
 
           {searchDistribution.length > 0 && searchQuery && (
-            <span className="px-1.5 py-0.2 bg-blue-500/20 text-blue-300 text-[9px] font-mono font-bold rounded border border-blue-500/40">
+            <span className="px-1.5 py-0.2 bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 text-[9px] font-mono font-bold rounded border border-blue-200 dark:border-blue-500/40">
               {searchDistribution.length}
             </span>
           )}
@@ -365,16 +365,16 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
 
       {/* Interactive Live Zone Breakdown Dropdown Popover */}
       {isOpen && searchQuery.trim().length > 0 && (
-        <div className="absolute left-0 sm:right-0 sm:left-auto mt-1.5 w-[92vw] sm:w-[540px] md:w-[620px] max-w-2xl bg-slate-900 border border-slate-700 rounded-xl shadow-2xl z-50 overflow-hidden animate-fadeIn text-white text-xs">
+        <div className="absolute left-0 sm:right-0 sm:left-auto mt-1.5 w-[92vw] sm:w-[540px] md:w-[620px] max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl z-50 overflow-hidden animate-fadeIn text-slate-800 dark:text-white text-xs">
           {/* Header Bar */}
-          <div className="px-3.5 py-2.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-2">
+          <div className="px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
             <div className="flex items-center space-x-2 min-w-0">
-              <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+              <Sparkles className="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0" />
               <div className="truncate">
-                <span className="font-bold text-slate-200">
+                <span className="font-bold text-slate-700 dark:text-slate-200">
                   {isEn ? 'Part No. Locations:' : 'พิกัดจัดเก็บ Part No.:'}{' '}
                 </span>
-                <span className="font-mono font-black text-amber-300">
+                <span className="font-mono font-black text-amber-700 dark:text-amber-300">
                   "{searchQuery}"
                 </span>
               </div>
@@ -382,17 +382,17 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
 
             <div className="flex items-center space-x-2 shrink-0 text-[11px]">
               {searchDistribution.length > 0 ? (
-                <span className="text-emerald-400 font-bold">
+                <span className="text-emerald-700 dark:text-emerald-400 font-bold">
                   {isEn
                     ? `Found ${searchDistribution.length} Part No. (${totalMatchedUnits.toLocaleString()} pcs)`
                     : `พบ ${searchDistribution.length} Part No. (${totalMatchedUnits.toLocaleString()} ชิ้น)`}
                 </span>
               ) : (
-                <span className="text-slate-400">{isEn ? 'No data found' : 'ไม่พบข้อมูล'}</span>
+                <span className="text-slate-500 dark:text-slate-400">{isEn ? 'No data found' : 'ไม่พบข้อมูล'}</span>
               )}
               <button
                 onClick={() => setIsOpen(false)}
-                className="text-slate-400 hover:text-white p-1"
+                className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white p-1"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -400,25 +400,25 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
           </div>
 
           {/* Results List / Zone Breakdown Cards */}
-          <div className="max-h-[68vh] overflow-y-auto divide-y divide-slate-800 p-2 space-y-2">
+          <div className="max-h-[68vh] overflow-y-auto divide-y divide-slate-200 dark:divide-slate-800 p-2 space-y-2">
             {searchDistribution.length > 0 ? (
               searchDistribution.map((part, idx) => (
                 <div
                   key={`${part.modelHE}-${idx}`}
-                  className="bg-slate-950/60 hover:bg-slate-950 p-3 rounded-lg border border-slate-800/80 transition-all space-y-2.5"
+                  className="bg-slate-50/80 dark:bg-slate-950/60 hover:bg-slate-100 dark:hover:bg-slate-950 p-3 rounded-lg border border-slate-200 dark:border-slate-800/80 transition-all space-y-2.5"
                 >
                   {/* Part Header & Overall Stats */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center space-x-2 flex-wrap">
-                        <span className="font-mono font-black text-sm text-amber-300">
+                        <span className="font-mono font-black text-sm text-amber-700 dark:text-amber-300">
                           <HighlightText text={part.modelHE} search={searchQuery} />
                         </span>
-                        <span className="text-slate-400 text-xs truncate">
+                        <span className="text-slate-500 dark:text-slate-400 text-xs truncate">
                           • <HighlightText text={part.partName} search={searchQuery} />
                         </span>
                       </div>
-                      <div className="text-[10px] text-slate-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
                         <span>{isEn ? <>Stored in <strong>{part.distinctZoneCount}</strong> zones</> : <>เก็บใน <strong>{part.distinctZoneCount}</strong> โซน</>}</span>
                         <span>•</span>
                         <span>{isEn ? <>Total <strong>{part.locationCount}</strong> locators</> : <>รวม <strong>{part.locationCount}</strong> ตำแหน่งพิกัด</>}</span>
@@ -427,10 +427,10 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
 
                     {/* Overall Units & Action Button */}
                     <div className="text-right shrink-0">
-                      <div className="font-mono font-black text-emerald-400 text-sm">
+                      <div className="font-mono font-black text-emerald-700 dark:text-emerald-400 text-sm">
                         {part.totalQuantity.toLocaleString()} {isEn ? 'pcs' : 'ชิ้น'}
                       </div>
-                      <div className="text-[10px] font-mono text-slate-400">
+                      <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
                         {part.totalPallets} {isEn ? 'pallets' : 'พาเลท'}
                       </div>
                     </div>
@@ -438,14 +438,14 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
 
                   {/* Zone-by-Zone Breakdown */}
                   <div className="space-y-1.5 pt-1">
-                    <div className="text-[10px] uppercase tracking-wider font-bold text-slate-400 flex items-center justify-between">
+                    <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400 flex items-center justify-between">
                       <span className="flex items-center gap-1">
-                        <MapPin className="w-3 h-3 text-blue-400" />
+                        <MapPin className="w-3 h-3 text-blue-600 dark:text-blue-400" />
                         <span>{isEn ? 'Zone Distribution:' : 'การกระจายตามโซนจัดเก็บ:'}</span>
                       </span>
                       <button
                         onClick={() => handleOpenInventoryWithFilter(part.modelHE)}
-                        className="text-blue-400 hover:text-blue-300 font-semibold inline-flex items-center gap-0.5 text-[10px]"
+                        className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 font-semibold inline-flex items-center gap-0.5 text-[10px]"
                       >
                         <span>{isEn ? 'View Stock Table' : 'ดูในตารางสต็อก'}</span>
                         <ArrowRight className="w-3 h-3" />
@@ -456,29 +456,29 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
                       {part.zones.map((zInfo) => (
                         <div
                           key={zInfo.zone}
-                          className={`p-2 rounded-lg border flex flex-col justify-between transition-all ${zInfo.colorBg} hover:brightness-110`}
+                          className={`p-2 rounded-lg border flex flex-col justify-between transition-all ${zInfo.colorBg} hover:brightness-95 dark:hover:brightness-110`}
                         >
                           <div className="flex items-center justify-between gap-1.5">
                             <div className="flex items-center space-x-1.5 truncate">
                               <span className={`px-1.5 py-0.2 rounded font-mono font-black text-[10px] ${zInfo.badgeBg}`}>
                                 Zone {zInfo.zone}
                               </span>
-                              <span className="font-bold text-slate-200 text-xs truncate">
+                              <span className="font-bold text-slate-800 dark:text-slate-200 text-xs truncate">
                                 {zInfo.facilityName}
                               </span>
                             </div>
-                            <span className="font-mono font-black text-xs text-white shrink-0">
+                            <span className="font-mono font-black text-xs text-slate-900 dark:text-white shrink-0">
                               {zInfo.quantity.toLocaleString()} {isEn ? 'pcs' : 'ชิ้น'}
                             </span>
                           </div>
 
-                          <div className="text-[10px] text-slate-300 mt-1 flex items-center justify-between">
-                            <span className="text-slate-400 truncate">
+                          <div className="text-[10px] text-slate-600 dark:text-slate-300 mt-1 flex items-center justify-between">
+                            <span className="text-slate-500 dark:text-slate-400 truncate">
                               {zInfo.storageType} ({zInfo.palletCount} P)
                             </span>
                             <button
                               onClick={() => handleSelectZoneTarget(zInfo.campusTarget, zInfo.tentNum)}
-                              className="text-white hover:underline font-bold text-[10px] inline-flex items-center gap-0.5 shrink-0 ml-1"
+                              className="text-blue-700 dark:text-white hover:underline font-bold text-[10px] inline-flex items-center gap-0.5 shrink-0 ml-1"
                               title={isEn ? `Open ${zInfo.facilityName}` : `เปิดผัง ${zInfo.facilityName}`}
                             >
                               <span>{isEn ? 'Open Map' : 'เปิดผัง'}</span>
@@ -487,7 +487,7 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
                           </div>
 
                           {/* Specific Locators in this Zone */}
-                          <div className="mt-1.5 pt-1 border-t border-slate-700/50 flex flex-wrap gap-1">
+                          <div className="mt-1.5 pt-1 border-t border-slate-200 dark:border-slate-700/50 flex flex-wrap gap-1">
                             {zInfo.items.slice(0, 4).map((it) => (
                               <button
                                 key={it.id}
@@ -498,17 +498,17 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
                                     handleSelectZoneTarget(zInfo.campusTarget, zInfo.tentNum);
                                   }
                                 }}
-                                className="px-1.5 py-0.5 rounded bg-slate-900/90 hover:bg-slate-800 text-[9.5px] font-mono text-slate-300 hover:text-white border border-slate-700 inline-flex items-center gap-1 transition-colors"
+                                className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900/90 hover:bg-slate-100 dark:hover:bg-slate-800 text-[9.5px] font-mono text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white border border-slate-300 dark:border-slate-700 inline-flex items-center gap-1 transition-colors"
                                 title={isEn ? `View ${it.locatorCode} (${it.quantity} pcs)` : `คลิกเพื่อดูพิกัด ${it.locatorCode} (${it.quantity} ชิ้น)`}
                               >
-                                <span className="text-amber-300 font-bold">
+                                <span className="text-amber-700 dark:text-amber-300 font-bold">
                                   {it.zone}{it.bayNumber}-L{it.level}
                                 </span>
                                 <span>: {it.quantity}</span>
                               </button>
                             ))}
                             {zInfo.items.length > 4 && (
-                              <span className="text-[9px] text-slate-400 self-center">
+                              <span className="text-[9px] text-slate-500 dark:text-slate-400 self-center">
                                 {isEn ? `+${zInfo.items.length - 4} more` : `+ อีก ${zInfo.items.length - 4} ช่อง`}
                               </span>
                             )}
@@ -520,8 +520,8 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
                 </div>
               ))
             ) : (
-              <div className="py-8 text-center text-slate-400 space-y-2">
-                <Package className="w-8 h-8 text-slate-600 mx-auto" />
+              <div className="py-8 text-center text-slate-500 dark:text-slate-400 space-y-2">
+                <Package className="w-8 h-8 text-slate-400 dark:text-slate-600 mx-auto" />
                 <div className="text-xs">
                   {isEn
                     ? `No Part No. or locator found matching "${searchQuery}"`
@@ -537,7 +537,7 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
           </div>
 
           {/* Footer Shortcuts */}
-          <div className="px-3.5 py-2 bg-slate-950 border-t border-slate-800 text-[10px] text-slate-400 flex items-center justify-between">
+          <div className="px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 text-[10px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
             <span className="flex items-center gap-1">
               <span>
                 {isEn
@@ -550,7 +550,7 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
                 if (onSelectTab) onSelectTab('inventory');
                 setIsOpen(false);
               }}
-              className="text-blue-400 hover:underline font-bold inline-flex items-center gap-1"
+              className="text-blue-600 dark:text-blue-400 hover:underline font-bold inline-flex items-center gap-1"
             >
               <span>{isEn ? 'Full Stock Table' : 'ดูในตารางสต็อกแบบเต็ม'}</span>
               <ExternalLink className="w-3 h-3" />

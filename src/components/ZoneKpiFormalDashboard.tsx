@@ -105,18 +105,18 @@ export const ZoneKpiFormalDashboard: React.FC<ZoneKpiFormalDashboardProps> = ({
   return (
     <section
       aria-label={isEn ? 'Zone KPI & Capacity Summary' : 'แถบสรุป KPI และสถานะความจุประจำโซน'}
-      className={`hud-smoked-glass shrink-0 z-30 sticky bottom-0 w-full text-white transition-all duration-300 ${className}`}
+      className={`hud-smoked-glass shrink-0 z-30 sticky bottom-0 w-full text-slate-900 dark:text-white transition-all duration-300 ${className}`}
     >
-      {/* Collapsible Dark Smoked Glass Header Strip */}
+      {/* Collapsible Adaptive Frosted Header Strip */}
       <div
         onClick={toggleCollapse}
-        className="w-full px-3.5 sm:px-5 py-1.5 hud-glass-strip flex items-center justify-between gap-2 cursor-pointer select-none transition-colors hover:bg-white/[0.04]"
+        className="w-full px-3.5 sm:px-5 py-1.5 hud-glass-strip flex items-center justify-between gap-2 cursor-pointer select-none transition-colors hover:bg-slate-200/50 dark:hover:bg-white/[0.04]"
       >
-        <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-white min-w-0">
-          <Activity className="w-4 h-4 text-sky-300 shrink-0" />
+        <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-900 dark:text-white min-w-0">
+          <Activity className="w-4 h-4 text-sky-600 dark:text-sky-300 shrink-0" />
           <span className="truncate">
             {isEn ? 'Zone KPI & Capacity Summary' : 'สรุป KPI & ความจุคลัง'}{' '}
-            <span className="font-mono tabular-nums text-sky-300">
+            <span className="font-mono tabular-nums text-sky-700 dark:text-sky-300">
               ({kpiData.occupiedPallets.toLocaleString()}/{kpiData.totalCapacityPallets.toLocaleString()} P &bull; {formattedPct}%)
             </span>
           </span>
@@ -127,17 +127,17 @@ export const ZoneKpiFormalDashboard: React.FC<ZoneKpiFormalDashboardProps> = ({
             e.stopPropagation();
             toggleCollapse();
           }}
-          className="flex items-center gap-1.5 px-3 py-1 rounded-xl hud-glass-pill text-white text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
+          className="flex items-center gap-1.5 px-3 py-1 rounded-xl hud-glass-pill text-slate-800 dark:text-white text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
         >
           {isCollapsed ? (
             <>
               <span>{isEn ? 'Show KPI Bar' : 'ขยายดูข้อมูล'}</span>
-              <ChevronUp className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+              <ChevronUp className="w-3.5 h-3.5 text-sky-600 dark:text-sky-300 shrink-0" />
             </>
           ) : (
             <>
               <span>{isEn ? 'Collapse for Full 3D' : 'พับเพื่อดู 3D เต็มจอ'}</span>
-              <ChevronDown className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+              <ChevronDown className="w-3.5 h-3.5 text-sky-600 dark:text-sky-300 shrink-0" />
             </>
           )}
         </button>
@@ -145,36 +145,36 @@ export const ZoneKpiFormalDashboard: React.FC<ZoneKpiFormalDashboardProps> = ({
 
       {/* Expanded 4-Section Full-Width Horizontal Grid */}
       {!isCollapsed && (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1.15fr_0.95fr_1.1fr_1.35fr] divide-y md:divide-y-0 md:divide-x divide-white/10 animate-fadeIn">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1.15fr_0.95fr_1.1fr_1.35fr] divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-white/10 animate-fadeIn">
           {/* 1. Capacity & Utilization */}
           <div className="px-4 py-3 flex flex-col justify-between gap-2 min-w-0">
             <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 text-sm font-extrabold text-white whitespace-nowrap">
-                <Building2 className="w-4 h-4 text-sky-300 shrink-0" />
+              <span className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900 dark:text-white whitespace-nowrap">
+                <Building2 className="w-4 h-4 text-sky-600 dark:text-sky-300 shrink-0" />
                 <span>{isEn ? 'Capacity & Utilization' : 'ความจุ & อัตราจัดเก็บ'}</span>
               </span>
               <div className="flex items-center gap-2 font-mono tabular-nums whitespace-nowrap shrink-0">
-                <span className="text-white text-sm sm:text-base font-black">
+                <span className="text-slate-900 dark:text-white text-sm sm:text-base font-black">
                   {kpiData.occupiedPallets.toLocaleString()} / {kpiData.totalCapacityPallets.toLocaleString()} P
                 </span>
-                <span className="px-2 py-0.5 rounded-lg bg-sky-500/20 border border-sky-400/60 text-sky-300 text-xs sm:text-sm font-black">
+                <span className="px-2 py-0.5 rounded-lg bg-sky-100 dark:bg-sky-500/20 border border-sky-300 dark:border-sky-400/60 text-sky-700 dark:text-sky-300 text-xs sm:text-sm font-black">
                   {formattedPct}%
                 </span>
               </div>
             </div>
 
-            <div className="w-full h-5 bg-[#040811]/90 border border-white/15 rounded-full overflow-hidden p-[3px] shadow-inner">
+            <div className="w-full h-5 bg-slate-200/90 dark:bg-[#040811]/90 border border-slate-300 dark:border-white/15 rounded-full overflow-hidden p-[3px] shadow-inner">
               <div
-                className="h-full rounded-full transition-all duration-500 bg-gradient-to-r from-sky-500 to-cyan-300 shadow-[0_0_12px_rgba(56,189,248,0.45)]"
+                className="h-full rounded-full transition-all duration-500 bg-gradient-to-r from-sky-600 to-cyan-400 dark:from-sky-500 dark:to-cyan-300 shadow-[0_0_12px_rgba(56,189,248,0.45)]"
                 style={{ width: `${Math.max(kpiData.occupiedPallets > 0 ? 4 : 0, kpiData.occupancyRatePercent)}%` }}
               />
             </div>
 
             <div className="flex justify-between items-center text-xs sm:text-sm font-mono font-bold tabular-nums whitespace-nowrap">
-              <span className="text-emerald-300">
+              <span className="text-emerald-700 dark:text-emerald-300">
                 {isEn ? `${kpiData.emptyPallets.toLocaleString()} Free` : `ว่าง ${kpiData.emptyPallets.toLocaleString()} ช่อง`}
               </span>
-              <span className="text-sky-300">
+              <span className="text-sky-700 dark:text-sky-300">
                 {isEn ? `Used ${formattedPct}%` : `ใช้งาน ${formattedPct}%`}
               </span>
             </div>
@@ -183,27 +183,27 @@ export const ZoneKpiFormalDashboard: React.FC<ZoneKpiFormalDashboardProps> = ({
           {/* 2. IN / OUT Today */}
           <div className="px-4 py-3 flex flex-col justify-between gap-2 min-w-0">
             <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 text-sm font-extrabold text-white whitespace-nowrap">
-                <ArrowLeftRight className="w-4 h-4 text-emerald-300 shrink-0" />
+              <span className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900 dark:text-white whitespace-nowrap">
+                <ArrowLeftRight className="w-4 h-4 text-emerald-600 dark:text-emerald-300 shrink-0" />
                 <span>{isEn ? 'IN / OUT Today' : 'รับเข้า - เบิกออก (IN/OUT)'}</span>
               </span>
-              <span className="text-xs sm:text-sm font-mono font-bold text-slate-200 whitespace-nowrap tabular-nums">
-                {isEn ? 'Net' : 'สุทธิ'} <strong className="text-white font-black">{netMovement >= 0 ? `+${netMovement}` : netMovement} P</strong>
+              <span className="text-xs sm:text-sm font-mono font-bold text-slate-600 dark:text-slate-200 whitespace-nowrap tabular-nums">
+                {isEn ? 'Net' : 'สุทธิ'} <strong className="text-slate-900 dark:text-white font-black">{netMovement >= 0 ? `+${netMovement}` : netMovement} P</strong>
               </span>
             </div>
 
             <div className="hud-glass-card rounded-xl px-3 py-2 flex-1 flex flex-col justify-center gap-1.5">
               <div className="flex items-center justify-between font-mono font-bold tabular-nums text-xs sm:text-sm whitespace-nowrap">
-                <span className="text-emerald-300 flex items-center gap-1">
+                <span className="text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
                   <ArrowDownRight className="w-4 h-4 shrink-0" /> +IN {kpiData.todayInScans}
                 </span>
-                <span className="text-orange-300 flex items-center gap-1">
+                <span className="text-orange-600 dark:text-orange-300 flex items-center gap-1">
                   -OUT {kpiData.todayOutScans} <ArrowUpRight className="w-4 h-4 shrink-0" />
                 </span>
               </div>
-              <div className="w-full h-2.5 bg-white/[0.06] rounded-full overflow-hidden flex border border-white/15">
-                <div className="h-full bg-emerald-400 transition-all duration-300" style={{ width: `${inPct}%` }} />
-                <div className="h-full bg-orange-400 transition-all duration-300" style={{ width: `${outPct}%` }} />
+              <div className="w-full h-2.5 bg-slate-200 dark:bg-white/[0.06] rounded-full overflow-hidden flex border border-slate-300 dark:border-white/15">
+                <div className="h-full bg-emerald-500 dark:bg-emerald-400 transition-all duration-300" style={{ width: `${inPct}%` }} />
+                <div className="h-full bg-orange-500 dark:bg-orange-400 transition-all duration-300" style={{ width: `${outPct}%` }} />
               </div>
             </div>
           </div>
@@ -211,37 +211,37 @@ export const ZoneKpiFormalDashboard: React.FC<ZoneKpiFormalDashboardProps> = ({
           {/* 3. Stock Age (FIFO / Aging) */}
           <div className="px-4 py-3 flex flex-col justify-between gap-2 min-w-0">
             <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 text-sm font-extrabold text-white whitespace-nowrap">
-                <Clock className="w-4 h-4 text-amber-300 shrink-0" />
+              <span className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900 dark:text-white whitespace-nowrap">
+                <Clock className="w-4 h-4 text-amber-600 dark:text-amber-300 shrink-0" />
                 <span>{isEn ? 'Stock Age (FIFO/Aging)' : 'อายุสต็อก (FIFO/เฝ้าระวัง)'}</span>
               </span>
-              <span className="text-rose-300 text-xs sm:text-sm font-mono font-bold tabular-nums whitespace-nowrap">
+              <span className="text-rose-600 dark:text-rose-300 text-xs sm:text-sm font-mono font-bold tabular-nums whitespace-nowrap">
                 {isEn ? `>${criticalDays}d: ${kpiData.agingOverdueCount} P` : `เกิน ${criticalDays} วัน: ${kpiData.agingOverdueCount} P`}
               </span>
             </div>
 
             <div className="grid grid-cols-3 gap-2 flex-1 font-mono tabular-nums">
-              <div className="hud-glass-card rounded-xl px-2 py-1.5 border-emerald-400/35 flex flex-col items-center justify-center text-center">
-                <span className="text-[11px] sm:text-xs text-slate-200 font-sans font-semibold whitespace-nowrap">
+              <div className="hud-glass-card rounded-xl px-2 py-1.5 border-emerald-300 dark:border-emerald-400/35 flex flex-col items-center justify-center text-center">
+                <span className="text-[11px] sm:text-xs text-slate-700 dark:text-slate-200 font-sans font-semibold whitespace-nowrap">
                   &le;{safeDaysMax}{isEn ? 'd' : ' ว.'}
                 </span>
-                <span className="text-base sm:text-lg font-black text-emerald-300 leading-tight mt-0.5">
+                <span className="text-base sm:text-lg font-black text-emerald-700 dark:text-emerald-300 leading-tight mt-0.5">
                   {kpiData.agingSafeCount}
                 </span>
               </div>
-              <div className="hud-glass-card rounded-xl px-2 py-1.5 border-amber-400/35 flex flex-col items-center justify-center text-center">
-                <span className="text-[11px] sm:text-xs text-slate-200 font-sans font-semibold whitespace-nowrap">
+              <div className="hud-glass-card rounded-xl px-2 py-1.5 border-amber-300 dark:border-amber-400/35 flex flex-col items-center justify-center text-center">
+                <span className="text-[11px] sm:text-xs text-slate-700 dark:text-slate-200 font-sans font-semibold whitespace-nowrap">
                   {safeDaysMax + 1}-{criticalDays}{isEn ? 'd' : ' ว.'}
                 </span>
-                <span className="text-base sm:text-lg font-black text-amber-300 leading-tight mt-0.5">
+                <span className="text-base sm:text-lg font-black text-amber-600 dark:text-amber-300 leading-tight mt-0.5">
                   {kpiData.agingWarningCount}
                 </span>
               </div>
-              <div className="hud-glass-card rounded-xl px-2 py-1.5 border-rose-400/40 flex flex-col items-center justify-center text-center">
-                <span className="text-[11px] sm:text-xs text-slate-200 font-sans font-semibold whitespace-nowrap">
+              <div className="hud-glass-card rounded-xl px-2 py-1.5 border-rose-300 dark:border-rose-400/40 flex flex-col items-center justify-center text-center">
+                <span className="text-[11px] sm:text-xs text-slate-700 dark:text-slate-200 font-sans font-semibold whitespace-nowrap">
                   &gt;{criticalDays}{isEn ? 'd' : ' ว.'}
                 </span>
-                <span className="text-base sm:text-lg font-black text-rose-300 leading-tight mt-0.5">
+                <span className="text-base sm:text-lg font-black text-rose-600 dark:text-rose-300 leading-tight mt-0.5">
                   {kpiData.agingOverdueCount}
                 </span>
               </div>
@@ -250,12 +250,12 @@ export const ZoneKpiFormalDashboard: React.FC<ZoneKpiFormalDashboardProps> = ({
 
           {/* 4. Color Guide */}
           <div className="px-4 py-3 flex flex-col justify-between gap-2 min-w-0">
-            <div className="flex items-center gap-1.5 text-sm font-extrabold text-white whitespace-nowrap">
-              <Palette className="w-4 h-4 text-sky-300 shrink-0" />
+            <div className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900 dark:text-white whitespace-nowrap">
+              <Palette className="w-4 h-4 text-sky-600 dark:text-sky-300 shrink-0" />
               <span>{isEn ? 'Pallet Color Guide' : 'สถานะสีพาเลท'}</span>
             </div>
 
-            <div className="grid grid-cols-3 gap-1.5 flex-1 text-xs sm:text-[13px] font-bold text-white">
+            <div className="grid grid-cols-3 gap-1.5 flex-1 text-xs sm:text-[13px] font-bold text-slate-800 dark:text-white">
               <div className="flex items-center justify-center sm:justify-start gap-1.5 hud-glass-card px-2.5 py-1.5 rounded-xl whitespace-nowrap">
                 <span className="w-3 h-3 rounded-full bg-slate-400 shrink-0" />
                 <span>{isEn ? 'Empty' : 'ว่าง'}</span>

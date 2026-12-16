@@ -717,12 +717,12 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
         {/* Left: 3D Viewport Container */}
         <div className="lg:col-span-8 bg-slate-950 rounded-xl border border-slate-800 relative overflow-hidden flex flex-col min-h-[480px]">
           {/* Viewport Overlay Controls */}
-          <div className="absolute top-3 left-3 z-10 bg-slate-900/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-slate-700 text-[11px] font-semibold text-slate-200 flex items-center space-x-2 shadow-sm">
+          <div className="absolute top-3 left-3 z-10 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-800 dark:text-slate-200 flex items-center space-x-2 shadow-sm">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
             <span>Rack {selectedZone}{selectedBayNumber} ({isEn ? '4 Levels' : '4 ชั้นความสูง'})</span>
             {themeMode === 'DARK_MODE' && (
-              <span className="ml-1.5 px-2 py-0.5 rounded text-[10px] bg-cyan-950/80 text-cyan-300 border border-cyan-500/40 font-mono flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-cyan-400" />
+              <span className="ml-1.5 px-2 py-0.5 rounded text-[10px] bg-cyan-50 dark:bg-cyan-950/80 text-cyan-700 dark:text-cyan-300 border border-cyan-300 dark:border-cyan-500/40 font-mono flex items-center gap-1">
+                <Sparkles className="w-3 h-3 text-cyan-600 dark:text-cyan-400" />
                 <span>Neon Edge Active</span>
               </span>
             )}
@@ -745,9 +745,9 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
                 ? (isEn ? `Previous Rack ${prevRack.zone}${prevRack.bayNumber}` : `ย้อนกลับไป Rack ${prevRack.zone}${prevRack.bayNumber}`)
                 : (isEn ? 'No previous rack' : 'ไม่มี Rack ก่อนหน้า')
             }
-            className="absolute left-3 top-1/2 -translate-y-1/2 z-20 group flex items-center space-x-1.5 bg-slate-900/85 hover:bg-blue-600 text-slate-200 hover:text-white p-3 rounded-xl border border-slate-700/80 hover:border-blue-400 shadow-2xl backdrop-blur-md transition-all transform hover:scale-110 active:scale-95 disabled:opacity-20 disabled:pointer-events-none"
+            className="absolute left-3 top-1/2 -translate-y-1/2 z-20 group flex items-center space-x-1.5 bg-white/90 dark:bg-slate-900/85 hover:bg-blue-600 text-slate-700 dark:text-slate-200 hover:text-white p-3 rounded-xl border border-slate-200 dark:border-slate-700/80 hover:border-blue-400 shadow-2xl backdrop-blur-md transition-all transform hover:scale-110 active:scale-95 disabled:opacity-20 disabled:pointer-events-none"
           >
-            <ChevronLeft className="w-6 h-6 group-hover:-translate-x-0.5 transition-transform text-sky-400 group-hover:text-white" />
+            <ChevronLeft className="w-6 h-6 group-hover:-translate-x-0.5 transition-transform text-sky-600 dark:text-sky-400 group-hover:text-white" />
             <span className="hidden md:inline-block max-w-0 overflow-hidden whitespace-nowrap group-hover:max-w-xs transition-all duration-300 text-xs font-bold">
               {prevRack ? `Rack ${prevRack.zone}${prevRack.bayNumber}` : ''}
             </span>
@@ -762,16 +762,16 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
                 ? (isEn ? `Next Rack ${nextRack.zone}${nextRack.bayNumber}` : `ไปยัง Rack ${nextRack.zone}${nextRack.bayNumber}`)
                 : (isEn ? 'No next rack' : 'ไม่มี Rack ถัดไป')
             }
-            className="absolute right-3 top-1/2 -translate-y-1/2 z-20 group flex items-center space-x-1.5 bg-slate-900/85 hover:bg-blue-600 text-slate-200 hover:text-white p-3 rounded-xl border border-slate-700/80 hover:border-blue-400 shadow-2xl backdrop-blur-md transition-all transform hover:scale-110 active:scale-95 disabled:opacity-20 disabled:pointer-events-none"
+            className="absolute right-3 top-1/2 -translate-y-1/2 z-20 group flex items-center space-x-1.5 bg-white/90 dark:bg-slate-900/85 hover:bg-blue-600 text-slate-700 dark:text-slate-200 hover:text-white p-3 rounded-xl border border-slate-200 dark:border-slate-700/80 hover:border-blue-400 shadow-2xl backdrop-blur-md transition-all transform hover:scale-110 active:scale-95 disabled:opacity-20 disabled:pointer-events-none"
           >
             <span className="hidden md:inline-block max-w-0 overflow-hidden whitespace-nowrap group-hover:max-w-xs transition-all duration-300 text-xs font-bold">
               {nextRack ? `Rack ${nextRack.zone}${nextRack.bayNumber}` : ''}
             </span>
-            <ChevronRight className="w-6 h-6 group-hover:translate-x-0.5 transition-transform text-sky-400 group-hover:text-white" />
+            <ChevronRight className="w-6 h-6 group-hover:translate-x-0.5 transition-transform text-sky-600 dark:text-sky-400 group-hover:text-white" />
           </button>
 
           {/* Shelf Level Selector Quick Pills floating inside 3D */}
-          <div className="absolute bottom-3 left-3 z-10 flex space-x-1.5 bg-slate-900/90 backdrop-blur-md p-1.5 rounded-lg border border-slate-700 shadow-lg">
+          <div className="absolute bottom-3 left-3 z-10 flex space-x-1.5 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 shadow-lg">
             {([4, 3, 2, 1] as ShelfLevel[]).map((lvl) => {
               const item = getItemAtLevel(lvl);
               const isSelected = selectedLevel === lvl;
@@ -782,7 +782,7 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
                   className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all flex items-center space-x-1 ${
                     isSelected
                       ? 'bg-blue-600 text-white shadow-sm scale-105'
-                      : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                   }`}
                 >
                   <span>{isEn ? `Level ${lvl}` : `ชั้น ${lvl}`}</span>
@@ -792,7 +792,7 @@ export const Rack3DViewer: React.FC<Rack3DViewerProps> = ({
                       item.agingStatus === 'WARNING' ? 'bg-amber-400' : 'bg-red-400'
                     }`} />
                   ) : (
-                    <span className="text-[10px] text-slate-500">{isEn ? '(Empty)' : '(ว่าง)'}</span>
+                    <span className="text-[10px] text-slate-400 dark:text-slate-500">{isEn ? '(Empty)' : '(ว่าง)'}</span>
                   )}
                 </button>
               );

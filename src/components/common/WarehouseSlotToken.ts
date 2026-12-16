@@ -6,16 +6,16 @@ import { InventoryItem } from '../../types';
  */
 export const COLOR_TOKENS = {
   EMPTY: {
-    bg: '#0B1017',
-    border: '#273244',
-    text: '#667085',
-    subtext: '#586274',
-    glow: 'rgba(39, 50, 68, 0.4)',
+    bg: 'var(--status-empty-bg, #0B1017)',
+    border: 'var(--status-empty-border, #273244)',
+    text: 'var(--status-empty-text, #667085)',
+    subtext: 'var(--text-muted, #586274)',
+    glow: 'rgba(100, 116, 139, 0.25)',
     label: 'พื้นที่ว่าง',
     labelEn: 'Empty / Available',
     description: 'ช่องว่างจัดเก็บได้ทันที',
     descriptionEn: 'Available slot for immediate storage',
-    hex: '#0B1017',
+    hex: 'var(--status-empty-bg, #0B1017)',
   },
   OCCUPIED: {
     bg: '#EAF4FF',

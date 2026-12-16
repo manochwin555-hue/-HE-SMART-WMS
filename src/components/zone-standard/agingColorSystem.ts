@@ -32,11 +32,11 @@ export interface AgingStyleConfig {
 
 export const AGING_STYLES: Record<AgingCategory, AgingStyleConfig> = {
   EMPTY: {
-    bgClass: 'bg-[#0B1017]',
-    textClass: 'text-[#667085]',
-    borderClass: 'border-[#273244]',
-    hoverClass: 'hover:bg-[#111823] hover:border-[#384860]',
-    ringClass: 'ring-[#273244]',
+    bgClass: 'bg-slate-100 dark:bg-[#0B1017]',
+    textClass: 'text-slate-500 dark:text-[#667085]',
+    borderClass: 'border-slate-300 dark:border-[#273244]',
+    hoverClass: 'hover:bg-slate-200 dark:hover:bg-[#111823] hover:border-slate-400 dark:hover:border-[#384860]',
+    ringClass: 'ring-slate-300 dark:ring-[#273244]',
     hexColor: '#0B1017',
     label: 'พื้นที่ว่าง (Empty)',
     daysRange: 'ไม่มีสินค้า'
@@ -107,7 +107,7 @@ export const AGING_LEGEND_ITEMS: Array<{
     label: 'ว่าง',
     daysRange: 'ไม่มีสินค้า',
     hexColor: '#0B1017',
-    badgeClass: 'bg-[#0B1017] text-[#667085] border border-[#273244]'
+    badgeClass: 'bg-slate-100 dark:bg-[#0B1017] text-slate-600 dark:text-[#667085] border border-slate-300 dark:border-[#273244]'
   },
   {
     category: 'NORMAL',
