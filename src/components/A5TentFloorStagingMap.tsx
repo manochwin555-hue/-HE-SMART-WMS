@@ -10,6 +10,14 @@ import { ThemeToggle } from './common/ThemeToggle';
 import { parseA5TentLocator } from '../utils/a5TentLocatorParser';
 import { matchesInventorySearch, summarizeSearchMatches } from '../utils/searchHighlight';
 import { SearchMatchCountBadge, SlotSearchPinBadge } from './common/SearchHighlightBadge';
+import {
+  buildCanonicalSlotMap,
+  canAddSlotToSelection,
+  resolveSlotEntry,
+  SelectedLocatorSlot,
+  toggleSlotInSelection,
+} from '../utils/multiLocatorHelper';
+import { MultiSelectActionDock } from './common/MultiSelectActionDock';
 import { 
   Building2, 
   Search, 
@@ -23,6 +31,7 @@ import {
   RefreshCw, 
   AlertTriangle, 
   CheckCircle2, 
+  CheckSquare,
   Info, 
   Printer, 
   ArrowRightLeft, 
@@ -54,6 +63,7 @@ interface A5TentFloorStagingMapProps {
     palletPosition?: string,
     item?: InventoryItem | null
   ) => void;
+  onOpenBatchScanner?: (slots: SelectedLocatorSlot[], mode: MovementType, onBatchComplete?: () => void) => void;
   onRelocateItem?: (item: InventoryItem) => void;
   onEditItem?: (item: InventoryItem) => void;
   onNavigateToCampus?: () => void;
@@ -113,6 +123,7 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
   onUpdateSearchQuery,
   onSelectSlot,
   onOpenScanner,
+  onOpenBatchScanner,
   onRelocateItem,
   onEditItem,
   onNavigateToCampus,
@@ -131,6 +142,9 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
   const [viewMode, setViewMode] = useState<'3D_CANOPY_TENTS' | 'TENT_DETAIL'>('3D_CANOPY_TENTS');
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'OCCUPIED' | 'EMPTY' | 'AGING'>('ALL');
   const [localSearch, setLocalSearch] = useState<string>(searchQuery);
+  const [multiSelectMode, setMultiSelectMode] = useState<boolean>(false);
+  const [selectedSlots, setSelectedSlots] = useState<SelectedLocatorSlot[]>([]);
+  const [multiSelectError, setMultiSelectError] = useState<string | null>(null);
 
   React.useEffect(() => {
     setLocalSearch(searchQuery || '');
@@ -172,6 +186,86 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
 
   // Sync external search query
   const activeSearch = localSearch;
+
+  const canonicalSlotMap = useMemo(() => buildCanonicalSlotMap(items), [items]);
+  const selectedLocatorSet = useMemo(
+    () => new Set(selectedSlots.map((s) => s.locatorCode.toUpperCase())),
+    [selectedSlots]
+  );
+  const selectedLocatorList = useMemo(
+    () => selectedSlots.map((s) => s.locatorCode),
+    [selectedSlots]
+  );
+
+  const toggleMultiSelectMode = () => {
+    if (multiSelectMode) {
+      setMultiSelectMode(false);
+      setSelectedSlots([]);
+      setMultiSelectError(null);
+    } else {
+      setMultiSelectMode(true);
+      setMultiSelectError(null);
+    }
+  };
+
+  const handleToggleA5Slot = (tentNum: number, groupNum: number, rowCode: string, colNum: number, explicitItem?: InventoryItem | null) => {
+    const rowNum = parseInt(rowCode.replace(/\D/g, ''), 10) || 1;
+    const canonCandidate = `DA5T-${tentNum}-${String(groupNum).padStart(2, '0')}-R${rowNum}-C${String(colNum).padStart(2, '0')}`;
+    const entry = resolveSlotEntry(
+      {
+        zone: `T${tentNum}` as StorageZone,
+        bayNumber: colNum,
+        level: rowNum as ShelfLevel,
+        locatorCode: canonCandidate,
+        item: explicitItem !== undefined ? explicitItem : undefined,
+      },
+      canonicalSlotMap
+    );
+    const { next, error } = toggleSlotInSelection(selectedSlots, entry, isEn);
+    setSelectedSlots(next);
+    setMultiSelectError(error || null);
+  };
+
+  const handleQuickSelectA5Group = (tentNum: number, groupNum: number) => {
+    const entries: SelectedLocatorSlot[] = [];
+    for (let row = 1; row <= 4; row++) {
+      for (let col = 1; col <= 7; col++) {
+        const canonCandidate = `DA5T-${tentNum}-${String(groupNum).padStart(2, '0')}-R${row}-C${String(col).padStart(2, '0')}`;
+        entries.push(
+          resolveSlotEntry(
+            {
+              zone: `T${tentNum}` as StorageZone,
+              bayNumber: col,
+              level: row as ShelfLevel,
+              locatorCode: canonCandidate,
+            },
+            canonicalSlotMap
+          )
+        );
+      }
+    }
+    const allSelected = entries.every((e) => selectedLocatorSet.has(e.locatorCode.toUpperCase()));
+    if (allSelected) {
+      const removeSet = new Set(entries.map((e) => e.locatorCode.toUpperCase()));
+      setSelectedSlots((prev) => prev.filter((s) => !removeSet.has(s.locatorCode.toUpperCase())));
+      setMultiSelectError(null);
+      return;
+    }
+    let working = [...selectedSlots];
+    let lastErr: string | null = null;
+    for (const cand of entries) {
+      if (working.some((s) => s.locatorCode.toUpperCase() === cand.locatorCode.toUpperCase())) continue;
+      const check = canAddSlotToSelection(working, cand, isEn);
+      if (check.allowed) {
+        working.push(cand);
+      } else if (check.reason) {
+        lastErr = check.reason;
+      }
+    }
+    if (!multiSelectMode) setMultiSelectMode(true);
+    setSelectedSlots(working);
+    setMultiSelectError(lastErr);
+  };
 
   // Filter items in A5 Tent facility or matching DA5T locator
   const a5Items = useMemo(() => {
@@ -273,7 +367,11 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
   const handleCellSingleClick = (tentNum: number, groupNum: number, rowCode: string, colNum: number) => {
     const key = `${tentNum}-${groupNum}-${rowCode}-${colNum}`;
     const item = slotMap.get(key);
-    const locator = `DA5T-${tentNum}-${String(groupNum).padStart(2, '0')}-${rowCode}-${String(colNum).padStart(2, '0')}`;
+    if (multiSelectMode) {
+      handleToggleA5Slot(tentNum, groupNum, rowCode, colNum, item ?? null);
+      return;
+    }
+    const locator = `DA5T-${tentNum}-${String(groupNum).padStart(2, '0')}-${rowCode}-C${String(colNum).padStart(2, '0')}`;
 
     setActiveSlotPreview({
       tentNum,
@@ -291,9 +389,10 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
 
   // Double click: explicitly confirms intention and opens transaction modal
   const handleCellDoubleClick = (tentNum: number, groupNum: number, rowCode: string, colNum: number) => {
+    if (multiSelectMode) return;
     const key = `${tentNum}-${groupNum}-${rowCode}-${colNum}`;
     const item = slotMap.get(key);
-    const locator = `DA5T-${tentNum}-${String(groupNum).padStart(2, '0')}-${rowCode}-${String(colNum).padStart(2, '0')}`;
+    const locator = `DA5T-${tentNum}-${String(groupNum).padStart(2, '0')}-${rowCode}-C${String(colNum).padStart(2, '0')}`;
 
     setSelectedSlotData({
       tentNum,
@@ -373,7 +472,7 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                     setSelectedTent(tent.number);
                     setViewMode('TENT_DETAIL');
                   }}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                     hitCount > 0
                       ? isActiveTent
                         ? 'bg-emerald-600 text-white font-black ring-2 ring-emerald-300 shadow-xs'
@@ -393,6 +492,25 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
               );
             })}
           </div>
+
+          <button
+            type="button"
+            onClick={toggleMultiSelectMode}
+            className={`px-2.5 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all whitespace-nowrap shrink-0 ${
+              multiSelectMode
+                ? 'bg-emerald-600 border-emerald-500 text-white shadow-sm ring-2 ring-emerald-400/40'
+                : 'bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200'
+            }`}
+            title={isEn ? 'Select multiple locators for Batch IN/OUT/Transfer' : 'เลือกหลายพิกัดพร้อมกันสำหรับ รับเข้า/เบิก/ย้ายแบบกลุ่ม'}
+          >
+            <CheckSquare className="w-3.5 h-3.5" />
+            <span>{isEn ? 'Multi-Select' : 'เลือกหลายพิกัด'}</span>
+            {selectedSlots.length > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full bg-white/25 text-white font-mono text-[10px] font-black">
+                {selectedSlots.length}
+              </span>
+            )}
+          </button>
         </div>
 
         {/* ด้านขวา: กลุ่มค้นหาด่วน + สลับภาษา */}
@@ -430,6 +548,8 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
             <A5CanopyTents3DView
               items={items}
               searchQuery={activeSearch}
+              selectedLocators={selectedLocatorList}
+              multiSelectMode={multiSelectMode}
               onSelectSlot={(tent, grp, row, col) => {
                 handleCellSingleClick(tent, grp, `R${row}`, col);
               }}
@@ -722,13 +842,23 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                 {/* 7 Group Titles */}
                 <div className="grid grid-cols-7 gap-1.5 sm:gap-2 flex-1">
                   {GROUP_NUMBERS.map((grp) => (
-                    <div key={grp} className="text-center py-0.5 rounded bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80">
+                    <div key={grp} className="text-center py-0.5 px-1 rounded bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80">
                       <span className="text-xs sm:text-sm font-black text-blue-700 dark:text-blue-400 tracking-tight block">
                         A5 Tent {selectedTent} -0{grp}
                       </span>
-                      <span className="text-[9px] sm:text-[10px] font-mono text-slate-500 dark:text-slate-400 font-semibold">
+                      <span className="text-[9px] sm:text-[10px] font-mono text-slate-500 dark:text-slate-400 font-semibold block">
                         DA5T-{selectedTent}-0{grp}
                       </span>
+                      {multiSelectMode && (
+                        <button
+                          type="button"
+                          onClick={() => handleQuickSelectA5Group(selectedTent, grp)}
+                          className="mt-1 px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[9px] font-bold whitespace-nowrap shrink-0 transition-colors"
+                          title={isEn ? `Select all 28 slots in Group 0${grp}` : `เลือกทั้งกลุ่ม 0${grp} (28 ช่อง)`}
+                        >
+                          {isEn ? `All G0${grp}` : `ทั้งกลุ่ม 0${grp}`}
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -772,6 +902,10 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                                selectedSlotData.rowCode === rowCode &&
                                selectedSlotData.colNum === colNum);
 
+                            const rowNum = parseInt(rowCode.replace(/\D/g, ''), 10) || 1;
+                            const canonLocator = `DA5T-${selectedTent}-${String(grpNum).padStart(2, '0')}-R${rowNum}-C${String(colNum).padStart(2, '0')}`;
+                            const isMultiSelected = selectedLocatorSet.has(canonLocator.toUpperCase());
+
                             // Standard Color Tokens
                             let cellBg = 'bg-white hover:bg-blue-50/50 border-slate-300 text-slate-600 hover:border-blue-400 dark:bg-[#0B1017] dark:hover:bg-[#151D2A] dark:border-[#273244] dark:text-slate-400 dark:hover:border-slate-500';
 
@@ -785,7 +919,9 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                               }
                             }
 
-                            if (isSelected) {
+                            if (isMultiSelected) {
+                              cellBg = 'bg-[#059669] border-[#34D399] text-white ring-2 ring-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.7)] z-20 scale-[1.03] font-bold';
+                            } else if (isSelected) {
                               cellBg = 'bg-blue-600 ring-2 ring-blue-400 text-white animate-pulse';
                             } else if (isSearchHit) {
                               cellBg = 'bg-[#065F46] border-[#34D399] text-[#ECFDF5] ring-2 ring-[#6EE7B7] shadow-[0_0_12px_rgba(52,211,153,0.85)] z-20 scale-[1.03]';
@@ -807,7 +943,7 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                                     title: isEn
                                       ? `A5 Tent ${selectedTent} (Group ${String(grpNum).padStart(2, '0')}) - ${rowCode} Col ${String(colNum).padStart(2, '0')}`
                                       : `เต็นท์ A5 Tent ${selectedTent} (กลุ่ม ${String(grpNum).padStart(2, '0')}) - ${rowCode} เสา ${String(colNum).padStart(2, '0')}`,
-                                    locatorCode: locator,
+                                    locatorCode: canonLocator,
                                     zoneName: isEn ? `A5 Tent Zone (DA5T-${selectedTent})` : `ลานเต็นท์ A5 (DA5T-${selectedTent})`,
                                     positionLabel: isEn
                                       ? `Group ${grpNum} • Row ${rowCode} • Slot ${colNum} of 7`
@@ -826,9 +962,14 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
                                 className={`w-full h-full min-h-[34px] sm:min-h-[40px] border rounded p-0.5 sm:p-1 flex flex-col justify-between items-center text-center transition-all cursor-pointer relative overflow-visible select-none active:scale-[0.98] ${cellBg} ${
                                   !isVisible ? 'opacity-20' : 'opacity-100'
                                 }`}
-                                title={`Locator: ${locator}${item ? ` | ${item.modelHE} - ${item.partName}` : (isEn ? ' (Empty)' : ' (ว่าง)')}`}
+                                title={`Locator: ${canonLocator}${item ? ` | ${item.modelHE} - ${item.partName}` : (isEn ? ' (Empty)' : ' (ว่าง)')}`}
                               >
-                                {isSearchHit && <SlotSearchPinBadge compact />}
+                                {isMultiSelected && (
+                                  <span className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 rounded-full bg-emerald-500 text-white text-[8px] font-black flex items-center justify-center shadow ring-1 ring-white z-30">
+                                    ✓
+                                  </span>
+                                )}
+                                {!isMultiSelected && isSearchHit && <SlotSearchPinBadge compact />}
                                 <div className="w-full flex items-center justify-between text-[7px] sm:text-[8px] font-mono leading-none">
                                   <span className="font-black opacity-80">{rowCode}</span>
                                   {item && (
@@ -978,6 +1119,32 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
         }}
         onRelocateItem={onRelocateItem}
         onEditItem={onEditItem}
+      />
+
+      <MultiSelectActionDock
+        isActive={multiSelectMode}
+        selectedSlots={selectedSlots}
+        errorMessage={multiSelectError}
+        onRemoveSlot={(code) => {
+          setSelectedSlots((prev) => prev.filter((s) => s.locatorCode.toUpperCase() !== code.toUpperCase()));
+          setMultiSelectError(null);
+        }}
+        onClearSelection={() => {
+          setSelectedSlots([]);
+          setMultiSelectError(null);
+        }}
+        onExitMultiSelect={() => {
+          setMultiSelectMode(false);
+          setSelectedSlots([]);
+          setMultiSelectError(null);
+        }}
+        onTriggerBatchAction={(mode) => {
+          onOpenBatchScanner?.(selectedSlots, mode, () => {
+            setSelectedSlots([]);
+            setMultiSelectMode(false);
+            setMultiSelectError(null);
+          });
+        }}
       />
     </div>
   );

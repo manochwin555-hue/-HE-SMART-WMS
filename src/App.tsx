@@ -30,7 +30,8 @@ import { CampusMasterOverview } from './components/CampusMasterOverview';
 import { GlobalSearchZoneLookup } from './components/GlobalSearchZoneLookup';
 import { calculateVinylWrappingStatus, getBangkokDateString } from './utils/vinylWrappingRule';
 import { recalculateInventoryConsistency, validateSlotPlacement, getModelStdCapacity } from './utils/inventoryConsistency';
-import { executeMovementTransaction, executeRelocateTransaction, MovementInput } from './utils/movementTransaction';
+import { executeBatchMovementTransaction, executeMovementTransaction, executeRelocateTransaction, BatchMovementInput, MovementInput } from './utils/movementTransaction';
+import { SelectedLocatorSlot } from './utils/multiLocatorHelper';
 import { resolveCanonicalCoordinate } from './utils/locatorUtils';
 import { LanguageToggle } from './components/common/LanguageToggle';
 import { ThemeToggle } from './components/common/ThemeToggle';
@@ -382,6 +383,9 @@ export default function App() {
   const [scannerPalletPosition, setScannerPalletPosition] = useState<string | undefined>(undefined);
   const [scannerTargetItem, setScannerTargetItem] = useState<InventoryItem | null>(null);
   const [isScannerEditMode, setIsScannerEditMode] = useState<boolean>(false);
+  const [scannerBatchSlots, setScannerBatchSlots] = useState<SelectedLocatorSlot[]>([]);
+  const [isScannerBatchMode, setIsScannerBatchMode] = useState<boolean>(false);
+  const batchSuccessCallbackRef = React.useRef<(() => void) | undefined>(undefined);
 
   // Vinyl Action Modal state
   const [activeVinylItem, setActiveVinylItem] = useState<InventoryItem | null>(null);
@@ -446,6 +450,29 @@ export default function App() {
     setScannerPalletPosition(palletPosition);
     setScannerTargetItem(targetItem || null);
     setIsScannerEditMode(false);
+    setScannerBatchSlots([]);
+    setIsScannerBatchMode(false);
+    batchSuccessCallbackRef.current = undefined;
+    setIsScannerOpen(true);
+  };
+
+  const handleOpenBatchScanner = (
+    slots: SelectedLocatorSlot[],
+    mode: MovementType = 'IN',
+    onBatchDone?: () => void
+  ) => {
+    const first = slots[0];
+    setScannerZone(first ? first.zone : selected3DZone);
+    setScannerBay(first ? first.bayNumber : selected3DBay);
+    setScannerLevel(first ? first.level : (1 as ShelfLevel));
+    setScannerMode(mode);
+    setScannerLocatorCode(first?.locatorCode);
+    setScannerPalletPosition(first?.palletPosition);
+    setScannerTargetItem(first?.item || null);
+    setIsScannerEditMode(false);
+    setScannerBatchSlots(slots);
+    setIsScannerBatchMode(true);
+    batchSuccessCallbackRef.current = onBatchDone;
     setIsScannerOpen(true);
   };
 
@@ -458,6 +485,9 @@ export default function App() {
     setScannerPalletPosition(item.palletPosition);
     setScannerTargetItem(item);
     setIsScannerEditMode(true);
+    setScannerBatchSlots([]);
+    setIsScannerBatchMode(false);
+    batchSuccessCallbackRef.current = undefined;
     setIsScannerOpen(true);
   };
 
@@ -484,6 +514,26 @@ export default function App() {
       stats,
       masterData,
       language: language as 'th' | 'en'
+    });
+
+    if (!result.ok) {
+      return { ok: false, error: result.error };
+    }
+
+    setItems(result.items);
+    setLogs(result.logs);
+    setStats(result.stats);
+    return { ok: true };
+  };
+
+  const handleSaveBatchMovement = (batch: BatchMovementInput): { ok: boolean; error?: string } => {
+    const result = executeBatchMovementTransaction({
+      batch,
+      items,
+      logs,
+      stats,
+      masterData,
+      language: language as 'th' | 'en',
     });
 
     if (!result.ok) {
@@ -672,6 +722,7 @@ export default function App() {
                 searchQuery={globalSearchQuery}
                 onUpdateSearchQuery={setGlobalSearchQuery}
                 onOpenScanner={(z, b, l, m, loc, pos, item) => handleOpenScanner(z, b, l, m, loc, pos, item)}
+                onOpenBatchScanner={handleOpenBatchScanner}
                 onRelocateItem={(item) => {
                   handleOpenScanner(item.zone, item.bayNumber, item.level, 'TRANSFER', item.locatorCode, item.palletPosition, item);
                 }}
@@ -696,6 +747,7 @@ export default function App() {
                 onSelectBay={(z, b) => handleOpen3DForBay(z, b)}
                 onOpen3D={(z, b) => handleOpen3DForBay(z, b)}
                 onOpenScanner={(z, b, l, m, loc, pos, item) => handleOpenScanner(z, b, l, m, loc, pos, item)}
+                onOpenBatchScanner={handleOpenBatchScanner}
                 onRelocateItem={(item) => {
                   handleOpenScanner(item.zone, item.bayNumber, item.level, 'TRANSFER', item.locatorCode, item.palletPosition, item);
                 }}
@@ -720,6 +772,7 @@ export default function App() {
                   setScannerLevel(l as ShelfLevel);
                 }}
                 onOpenScanner={(z, b, l, m, loc, pos, item) => handleOpenScanner(z, b, l, m, loc, pos, item)}
+                onOpenBatchScanner={handleOpenBatchScanner}
                 onRelocateItem={(item) => {
                   handleOpenScanner(item.zone, item.bayNumber, item.level, 'TRANSFER', item.locatorCode, item.palletPosition, item);
                 }}
@@ -744,6 +797,7 @@ export default function App() {
                   setScannerLevel(1 as ShelfLevel);
                 }}
                 onOpenScanner={(z, b, l, m, loc, pos, item) => handleOpenScanner(z, b, l, m, loc, pos, item)}
+                onOpenBatchScanner={handleOpenBatchScanner}
                 onRelocateItem={(item) => {
                   handleOpenScanner(item.zone, item.bayNumber, item.level, 'TRANSFER', item.locatorCode, item.palletPosition, item);
                 }}
@@ -761,6 +815,7 @@ export default function App() {
                 searchQuery={globalSearchQuery}
                 onUpdateSearchQuery={setGlobalSearchQuery}
                 onOpenScanner={(z, b, l, m, loc, pos, item) => handleOpenScanner(z, b, l, m, loc, pos, item)}
+                onOpenBatchScanner={handleOpenBatchScanner}
                 onRelocateItem={(item) => {
                   handleOpenScanner(item.zone, item.bayNumber, item.level, 'TRANSFER', item.locatorCode, item.palletPosition, item);
                 }}
@@ -785,6 +840,18 @@ export default function App() {
                 onEditItem={handleOpenEditItem}
                 agingConfig={agingConfig}
                 onQuickPickItem={handleQuickPickAgingItem}
+                onClearInventory={() => {
+                  setItems([]);
+                  setStats(prev => ({
+                    ...prev,
+                    totalBalanceUnits: 0,
+                    occupiedRacksCount: 0,
+                    agingAlertCount: 0,
+                    rackBFOccupied: 0,
+                    rackJGOccupied: 0,
+                  }));
+                  localStorage.setItem('lge_wms_items', JSON.stringify([]));
+                }}
               />
             </div>
           )}
@@ -855,8 +922,14 @@ export default function App() {
         onClose={() => {
           setIsScannerOpen(false);
           setIsScannerEditMode(false);
+          setIsScannerBatchMode(false);
+          setScannerBatchSlots([]);
         }}
         onSaveMovement={handleSaveMovement}
+        onSaveBatchMovement={handleSaveBatchMovement}
+        initialBatchSlots={scannerBatchSlots}
+        initialBatchMode={isScannerBatchMode}
+        onBatchSuccess={() => batchSuccessCallbackRef.current?.()}
         initialZone={scannerZone}
         initialBayNumber={scannerBay}
         initialLevel={scannerLevel}

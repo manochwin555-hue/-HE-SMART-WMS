@@ -13,13 +13,22 @@ import {
   Maximize,
   Minimize,
   RotateCcw,
-  ArrowLeft
+  ArrowLeft,
+  CheckSquare
 } from 'lucide-react';
 import { useTranslation } from '../i18n/i18nContext';
 import { LanguageToggle } from './common/LanguageToggle';
 import { ThemeToggle } from './common/ThemeToggle';
 import { matchesInventorySearch, summarizeSearchMatches } from '../utils/searchHighlight';
 import { SearchMatchCountBadge, SlotSearchPinBadge } from './common/SearchHighlightBadge';
+import {
+  buildCanonicalSlotMap,
+  canAddSlotToSelection,
+  resolveSlotEntry,
+  SelectedLocatorSlot,
+  toggleSlotInSelection,
+} from '../utils/multiLocatorHelper';
+import { MultiSelectActionDock } from './common/MultiSelectActionDock';
 
 interface RackLayout2DProps {
   items: InventoryItem[];
@@ -30,6 +39,7 @@ interface RackLayout2DProps {
   onSelectBay: (zone: StorageZone, bayNumber: number) => void;
   onOpen3D: (zone: StorageZone, bayNumber: number) => void;
   onOpenScanner?: (zone: StorageZone, bay: number, level: ShelfLevel, mode: MovementType, locatorCode?: string, palletPosition?: string, item?: InventoryItem) => void;
+  onOpenBatchScanner?: (slots: SelectedLocatorSlot[], mode: MovementType, onBatchComplete?: () => void) => void;
   onRelocateItem?: (item: InventoryItem) => void;
   onEditItem?: (item: InventoryItem) => void;
   onNavigateToFloor?: () => void;
@@ -49,6 +59,7 @@ export const RackLayout2D: React.FC<RackLayout2DProps> = ({
   onSelectBay,
   onOpen3D,
   onOpenScanner,
+  onOpenBatchScanner,
   onRelocateItem,
   onEditItem,
   onNavigateToFloor,
@@ -67,6 +78,9 @@ export const RackLayout2D: React.FC<RackLayout2DProps> = ({
   const [selectedZone, setSelectedZone] = useState<StorageZone>('B');
   const [localSearch, setLocalSearch] = useState<string>(searchQuery);
   const [selectedSlotModal, setSelectedSlotModal] = useState<UnifiedSlotData | null>(null);
+  const [multiSelectMode, setMultiSelectMode] = useState<boolean>(false);
+  const [selectedSlots, setSelectedSlots] = useState<SelectedLocatorSlot[]>([]);
+  const [multiSelectError, setMultiSelectError] = useState<string | null>(null);
 
   useEffect(() => {
     if (searchQuery !== undefined) {
@@ -91,6 +105,107 @@ export const RackLayout2D: React.FC<RackLayout2DProps> = ({
   const handleSearchChange = (val: string) => {
     setLocalSearch(val);
     onUpdateSearchQuery?.(val);
+  };
+
+  const canonicalSlotMap = useMemo(() => buildCanonicalSlotMap(items), [items]);
+  const selectedLocatorSet = useMemo(
+    () => new Set(selectedSlots.map((s) => s.locatorCode.toUpperCase())),
+    [selectedSlots]
+  );
+  const selectedLocatorList = useMemo(
+    () => selectedSlots.map((s) => s.locatorCode),
+    [selectedSlots]
+  );
+
+  const toggleMultiSelectMode = () => {
+    if (multiSelectMode) {
+      setMultiSelectMode(false);
+      setSelectedSlots([]);
+      setMultiSelectError(null);
+    } else {
+      setMultiSelectMode(true);
+      setMultiSelectError(null);
+    }
+  };
+
+  const handleToggleRackEntry = (entry: SelectedLocatorSlot) => {
+    const { next, error } = toggleSlotInSelection(selectedSlots, entry, isEn);
+    setSelectedSlots(next);
+    setMultiSelectError(error || null);
+  };
+
+  const handleMultiSelectBatchEntries = (entries: SelectedLocatorSlot[]) => {
+    if (entries.length === 0) return;
+    const allSelected = entries.every((e) => selectedLocatorSet.has(e.locatorCode.toUpperCase()));
+    if (allSelected) {
+      const removeSet = new Set(entries.map((e) => e.locatorCode.toUpperCase()));
+      setSelectedSlots((prev) => prev.filter((s) => !removeSet.has(s.locatorCode.toUpperCase())));
+      setMultiSelectError(null);
+      return;
+    }
+    let working = [...selectedSlots];
+    let lastErr: string | null = null;
+    for (const cand of entries) {
+      if (working.some((s) => s.locatorCode.toUpperCase() === cand.locatorCode.toUpperCase())) continue;
+      const check = canAddSlotToSelection(working, cand, isEn);
+      if (check.allowed) {
+        working.push(cand);
+      } else if (check.reason) {
+        lastErr = check.reason;
+      }
+    }
+    if (!multiSelectMode) setMultiSelectMode(true);
+    setSelectedSlots(working);
+    setMultiSelectError(lastErr);
+  };
+
+  const handleQuickSelectRackRow = (zone: StorageZone) => {
+    const maxBays = ['B', 'C', 'D', 'E', 'F'].includes(zone) ? 12 : 5;
+    const entries: SelectedLocatorSlot[] = [];
+    for (let bay = 1; bay <= maxBays; bay++) {
+      for (let lvl = 1; lvl <= 4; lvl++) {
+        for (const pPos of ['P1', 'P2'] as const) {
+          entries.push(
+            resolveSlotEntry(
+              { zone, bayNumber: bay, level: lvl as ShelfLevel, palletPosition: pPos },
+              canonicalSlotMap
+            )
+          );
+        }
+      }
+    }
+    handleMultiSelectBatchEntries(entries);
+  };
+
+  const handleQuickSelectRackBay = (zone: StorageZone, bayNumber: number) => {
+    const entries: SelectedLocatorSlot[] = [];
+    for (let lvl = 1; lvl <= 4; lvl++) {
+      for (const pPos of ['P1', 'P2'] as const) {
+        entries.push(
+          resolveSlotEntry(
+            { zone, bayNumber, level: lvl as ShelfLevel, palletPosition: pPos },
+            canonicalSlotMap
+          )
+        );
+      }
+    }
+    handleMultiSelectBatchEntries(entries);
+  };
+
+  const handleQuickSelectRackLevel = (zone: StorageZone, level: ShelfLevel) => {
+    const maxBays = ['B', 'C', 'D', 'E', 'F'].includes(zone) ? 12 : 5;
+    const entries: SelectedLocatorSlot[] = [];
+    for (let bay = 1; bay <= maxBays; bay++) {
+      for (const pPos of ['P1', 'P2'] as const) {
+        entries.push(
+          resolveSlotEntry(
+            { zone, bayNumber: bay, level, palletPosition: pPos },
+            canonicalSlotMap
+          )
+        );
+      }
+    }
+    handleMultiSelectBatchEntries(entries);
   };
 
   return (
@@ -127,46 +242,67 @@ export const RackLayout2D: React.FC<RackLayout2DProps> = ({
           )}
         </div>
 
-        {/* ตรงกลาง: แท็บเลือกมุมมอง */}
-        <div className="flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-bold shrink-0">
-          
-          {/* แท็บ 1: 3D */}
-          <button
-            onClick={() => setActiveSectionTab('FULL3D')}
-            className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all whitespace-nowrap ${
-              activeSectionTab === 'FULL3D'
-                ? 'bg-purple-600 text-white shadow-md ring-1 ring-purple-400/50'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-900'
-            }`}
-          >
-            <Box className={`w-3.5 h-3.5 ${activeSectionTab === 'FULL3D' ? 'text-purple-100' : 'text-purple-600 dark:text-purple-400'}`} />
-            <span>{isEn ? '3D Rack View' : 'แร็ค 3D ผัง 3 มิติ'}</span>
-          </button>
+        {/* ตรงกลาง: แท็บเลือกมุมมอง + ปุ่มเลือกหลายพิกัด */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+          <div className="flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-bold shrink-0">
+            
+            {/* แท็บ 1: 3D */}
+            <button
+              onClick={() => setActiveSectionTab('FULL3D')}
+              className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all whitespace-nowrap shrink-0 ${
+                activeSectionTab === 'FULL3D'
+                  ? 'bg-purple-600 text-white shadow-md ring-1 ring-purple-400/50'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-900'
+              }`}
+            >
+              <Box className={`w-3.5 h-3.5 ${activeSectionTab === 'FULL3D' ? 'text-purple-100' : 'text-purple-600 dark:text-purple-400'}`} />
+              <span>{isEn ? '3D Rack View' : 'แร็ค 3D ผัง 3 มิติ'}</span>
+            </button>
 
-          {/* แท็บ 2: Top 2D */}
-          <button
-            onClick={() => setActiveSectionTab('RACK_ZONES')}
-            className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all whitespace-nowrap ${
-              activeSectionTab === 'RACK_ZONES'
-                ? 'bg-blue-600 text-white shadow-md ring-1 ring-blue-400/50'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-900'
-            }`}
-          >
-            <Layers className={`w-3.5 h-3.5 ${activeSectionTab === 'RACK_ZONES' ? 'text-blue-100' : 'text-blue-600 dark:text-blue-400'}`} />
-            <span>{isEn ? 'Top 2D Plan' : 'แปลนบน (Top 2D)'}</span>
-          </button>
+            {/* แท็บ 2: Top 2D */}
+            <button
+              onClick={() => setActiveSectionTab('RACK_ZONES')}
+              className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all whitespace-nowrap shrink-0 ${
+                activeSectionTab === 'RACK_ZONES'
+                  ? 'bg-blue-600 text-white shadow-md ring-1 ring-blue-400/50'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-900'
+              }`}
+            >
+              <Layers className={`w-3.5 h-3.5 ${activeSectionTab === 'RACK_ZONES' ? 'text-blue-100' : 'text-blue-600 dark:text-blue-400'}`} />
+              <span>{isEn ? 'Top 2D Plan' : 'แปลนบน (Top 2D)'}</span>
+            </button>
 
-          {/* แท็บ 3: Front Elevation */}
+            {/* แท็บ 3: Front Elevation */}
+            <button
+              onClick={() => setActiveSectionTab('FRONT_ELEVATION')}
+              className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all whitespace-nowrap shrink-0 ${
+                activeSectionTab === 'FRONT_ELEVATION'
+                  ? 'bg-cyan-600 text-white shadow-md ring-1 ring-cyan-400/50'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-900'
+              }`}
+            >
+              <Columns className={`w-3.5 h-3.5 ${activeSectionTab === 'FRONT_ELEVATION' ? 'text-cyan-100' : 'text-cyan-600 dark:text-cyan-400'}`} />
+              <span>{isEn ? 'Front View (L1-L4)' : 'มุมมองหน้าตรง (L1-L4)'}</span>
+            </button>
+          </div>
+
           <button
-            onClick={() => setActiveSectionTab('FRONT_ELEVATION')}
-            className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all whitespace-nowrap ${
-              activeSectionTab === 'FRONT_ELEVATION'
-                ? 'bg-cyan-600 text-white shadow-md ring-1 ring-cyan-400/50'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-900'
+            type="button"
+            onClick={toggleMultiSelectMode}
+            className={`px-2.5 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all whitespace-nowrap shrink-0 ${
+              multiSelectMode
+                ? 'bg-emerald-600 border-emerald-500 text-white shadow-sm ring-2 ring-emerald-400/40'
+                : 'bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200'
             }`}
+            title={isEn ? 'Select multiple locators for Batch IN/OUT/Transfer' : 'เลือกหลายพิกัดพร้อมกันสำหรับ รับเข้า/เบิก/ย้ายแบบกลุ่ม'}
           >
-            <Columns className={`w-3.5 h-3.5 ${activeSectionTab === 'FRONT_ELEVATION' ? 'text-cyan-100' : 'text-cyan-600 dark:text-cyan-400'}`} />
-            <span>{isEn ? 'Front View (L1-L4)' : 'มุมมองหน้าตรง (L1-L4)'}</span>
+            <CheckSquare className="w-3.5 h-3.5" />
+            <span>{isEn ? 'Multi-Select' : 'เลือกหลายพิกัด'}</span>
+            {selectedSlots.length > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full bg-white/25 text-white font-mono text-[10px] font-black">
+                {selectedSlots.length}
+              </span>
+            )}
           </button>
         </div>
 
@@ -232,9 +368,26 @@ export const RackLayout2D: React.FC<RackLayout2DProps> = ({
             <A4UnifiedFactory3DView
               items={items}
               searchQuery={localSearch}
+              selectedLocators={selectedLocatorList}
+              multiSelectMode={multiSelectMode}
               initialFocus="RACKS"
               onSelectSlot={(type, locator, item) => {
                 const resolved = resolveCanonicalCoordinate({ locatorCode: locator });
+                if (multiSelectMode) {
+                  const entry = resolveSlotEntry(
+                    {
+                      zone: resolved.zone,
+                      bayNumber: resolved.bayNumber,
+                      level: resolved.level,
+                      palletPosition: resolved.palletPosition,
+                      locatorCode: resolved.canonicalLocator,
+                      item: item ?? undefined,
+                    },
+                    canonicalSlotMap
+                  );
+                  handleToggleRackEntry(entry);
+                  return;
+                }
                 if (type === 'RACK') {
                   const bayItems = items.filter(it => {
                     const r = resolveCanonicalCoordinate({
@@ -313,6 +466,10 @@ export const RackLayout2D: React.FC<RackLayout2DProps> = ({
                     <div
                       key={zone}
                       onClick={() => {
+                        if (multiSelectMode) {
+                          handleQuickSelectRackRow(zone);
+                          return;
+                        }
                         setSelectedZone(zone);
                         setActiveSectionTab('FRONT_ELEVATION');
                       }}
@@ -343,38 +500,74 @@ export const RackLayout2D: React.FC<RackLayout2DProps> = ({
                           const bayItems = currentZoneItems.filter(it => it.bayNumber === bayNum);
                           const hasItems = bayItems.length > 0;
                           const hasMatch = Boolean(activeTrimmed && bayItems.some(it => matchesInventorySearch(it, activeTrimmed)));
+                          const prefix = ['G', 'H', 'I', 'J', 'K'].includes(zone) ? 'DA4D-3' : 'DA4D-2';
+                          let baySelectedCount = 0;
+                          if (selectedLocatorSet.size > 0) {
+                            for (let lvl = 1; lvl <= 4; lvl++) {
+                              for (const pPos of ['P1', 'P2'] as const) {
+                                const canon = `${prefix}-${zone}${String(bayNum).padStart(2, '0')}-L${lvl}-${pPos}`;
+                                if (selectedLocatorSet.has(canon)) baySelectedCount++;
+                              }
+                            }
+                          }
+                          const isBaySelected = baySelectedCount > 0;
                           return (
                             <div
                               key={idx}
                               onClick={(e) => {
                                 e.stopPropagation();
+                                if (multiSelectMode) {
+                                  handleQuickSelectRackBay(zone, bayNum);
+                                  return;
+                                }
                                 onSelectBay(zone, bayNum);
                               }}
                               className={`relative h-7 rounded flex items-center justify-center font-mono text-[10px] font-bold border transition-all ${
-                                hasMatch
+                                isBaySelected
+                                  ? 'bg-[#059669] border-[#34D399] text-white ring-2 ring-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.7)] z-10'
+                                  : hasMatch
                                   ? 'bg-[#065F46] border-[#34D399] text-[#ECFDF5] ring-2 ring-[#6EE7B7] shadow-[0_0_12px_rgba(52,211,153,0.85)] z-10 scale-[1.04]'
                                   : hasItems 
                                   ? `bg-blue-600 border-blue-500 dark:border-blue-400 text-white shadow-xs ${activeTrimmed ? 'opacity-45' : ''}` 
                                   : `bg-white border-slate-200 text-slate-500 hover:border-slate-300 dark:bg-slate-950/80 dark:border-slate-800 dark:text-slate-500 dark:hover:border-slate-700 ${activeTrimmed ? 'opacity-45' : ''}`
                               }`}
                             >
-                              {hasMatch && <SlotSearchPinBadge compact />}
+                              {isBaySelected && (
+                                <span className="absolute -top-1.5 -right-1.5 px-1 min-w-[14px] h-3.5 rounded-full bg-emerald-500 text-white text-[8px] font-black flex items-center justify-center shadow ring-1 ring-white z-20">
+                                  {baySelectedCount === 8 ? '✓' : baySelectedCount}
+                                </span>
+                              )}
+                              {!isBaySelected && hasMatch && <SlotSearchPinBadge compact />}
                               B{bayNum}
                             </div>
                           );
                         })}
                       </div>
 
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedZone(zone);
-                          setActiveSectionTab('FRONT_ELEVATION');
-                        }}
-                        className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 text-xs font-bold border dark:border-slate-700 shrink-0 shadow-xs"
-                      >
-                        {isEn ? 'Front View L1-L4 →' : 'ดูหน้าตรง L1-L4 →'}
-                      </button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {multiSelectMode && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleQuickSelectRackRow(zone);
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold whitespace-nowrap shrink-0 shadow-xs transition-colors"
+                          >
+                            {isEn ? 'All Row' : 'เลือกทั้งแถว'}
+                          </button>
+                        )}
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedZone(zone);
+                            setActiveSectionTab('FRONT_ELEVATION');
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 text-xs font-bold border dark:border-slate-700 shrink-0 whitespace-nowrap shadow-xs"
+                        >
+                          {isEn ? 'Front View L1-L4 →' : 'ดูหน้าตรง L1-L4 →'}
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
@@ -390,8 +583,25 @@ export const RackLayout2D: React.FC<RackLayout2DProps> = ({
               items={items}
               searchQuery={localSearch}
               selectedZone={selectedZone}
+              multiSelectMode={multiSelectMode}
+              selectedLocatorSet={selectedLocatorSet}
+              onQuickSelectLevel={handleQuickSelectRackLevel}
               onSelectZone={(z) => setSelectedZone(z)}
-              onSlotClick={(z, b) => {
+              onSlotClick={(z, b, loc, lvl, targetItem) => {
+                if (multiSelectMode) {
+                  const entry = resolveSlotEntry(
+                    {
+                      zone: z,
+                      bayNumber: b,
+                      level: (lvl || 1) as ShelfLevel,
+                      locatorCode: loc,
+                      item: targetItem ?? undefined,
+                    },
+                    canonicalSlotMap
+                  );
+                  handleToggleRackEntry(entry);
+                  return;
+                }
                 onSelectBay(z, b);
               }}
               onSlotHover={() => {}}
@@ -420,6 +630,32 @@ export const RackLayout2D: React.FC<RackLayout2DProps> = ({
         onRelocateItem={onRelocateItem}
         onEditItem={onEditItem}
         onOpen3D={onOpen3D}
+      />
+
+      <MultiSelectActionDock
+        isActive={multiSelectMode}
+        selectedSlots={selectedSlots}
+        errorMessage={multiSelectError}
+        onRemoveSlot={(code) => {
+          setSelectedSlots((prev) => prev.filter((s) => s.locatorCode.toUpperCase() !== code.toUpperCase()));
+          setMultiSelectError(null);
+        }}
+        onClearSelection={() => {
+          setSelectedSlots([]);
+          setMultiSelectError(null);
+        }}
+        onExitMultiSelect={() => {
+          setMultiSelectMode(false);
+          setSelectedSlots([]);
+          setMultiSelectError(null);
+        }}
+        onTriggerBatchAction={(mode) => {
+          onOpenBatchScanner?.(selectedSlots, mode, () => {
+            setSelectedSlots([]);
+            setMultiSelectMode(false);
+            setMultiSelectError(null);
+          });
+        }}
       />
 
     </div>

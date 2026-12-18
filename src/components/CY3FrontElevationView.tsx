@@ -24,10 +24,13 @@ interface CY3FrontElevationViewProps {
   searchQuery?: string;
   floorFilter?: 'ALL' | 1 | 2 | 3 | 4;
   filterStatus?: 'ALL' | 'OCCUPIED' | 'EMPTY' | 'AGING';
-  onSlotClick: (rowCode: 'A' | 'B' | 'C' | 'D', bayNum: number, locatorSign: string, targetLevel?: ShelfLevel) => void;
+  multiSelectMode?: boolean;
+  selectedLocatorSet?: Set<string>;
+  onQuickSelectRowLevel?: (rowCode: 'A' | 'B' | 'C' | 'D', level: ShelfLevel) => void;
+  onSlotClick: (rowCode: 'A' | 'B' | 'C' | 'D', bayNum: number, locatorSign: string, targetLevel?: ShelfLevel, targetItem?: InventoryItem) => void;
   onSlotHover: (e: React.MouseEvent, rowCode: 'A' | 'B' | 'C' | 'D', bayNum: number, locatorSign: string) => void;
   onSlotLeave: () => void;
-  onOpenScanner: (zone: StorageZone, bay: number, level: ShelfLevel, mode: MovementType) => void;
+  onOpenScanner: (zone: StorageZone, bay: number, level: ShelfLevel, mode: MovementType, locatorCode?: string, palletPosition?: string, item?: InventoryItem | null) => void;
 }
 
 interface RowElevationConfig {
@@ -89,6 +92,9 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
   searchQuery = '',
   floorFilter = 'ALL',
   filterStatus = 'ALL',
+  multiSelectMode = false,
+  selectedLocatorSet,
+  onQuickSelectRowLevel,
   onSlotClick,
   onSlotHover,
   onSlotLeave,
@@ -301,6 +307,16 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
                           <span className="text-[9px] font-mono text-slate-500 leading-tight">
                             {lvl === 4 ? '+6.0m' : lvl === 3 ? '+4.2m' : lvl === 2 ? '+2.4m' : '+0.6m'}
                           </span>
+                          {multiSelectMode && onQuickSelectRowLevel && (
+                            <button
+                              type="button"
+                              onClick={() => onQuickSelectRowLevel(row.rowCode, lvl as ShelfLevel)}
+                              className="mt-1 px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[8.5px] font-bold whitespace-nowrap shrink-0 transition-colors"
+                              title={isEn ? `Select all L${lvl} slots in Row ${row.rowCode}` : `เลือกทั้งชั้น L${lvl}`}
+                            >
+                              {isEn ? `All L${lvl}` : `ทั้งชั้น L${lvl}`}
+                            </button>
+                          )}
                         </div>
 
                         <div className="flex-1 grid grid-cols-25 gap-1">
@@ -331,6 +347,7 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
                                       palletLocator.toLowerCase().includes(activeSearch.toLowerCase())
                                     )
                                   );
+                                  const isMultiSelected = Boolean(selectedLocatorSet?.has(palletLocator.toUpperCase()));
 
                                   const statusInfo = evaluateSlotStatus(item, isItemMatch, 14, 28, language);
 
@@ -341,6 +358,7 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
                                       onClick={() => onSlotClick(row.rowCode, bayNum, palletLocator, lvl as ShelfLevel, item)}
                                       onDoubleClick={(e) => {
                                         e.stopPropagation();
+                                        if (multiSelectMode) return;
                                         if (onOpenScanner) {
                                           const cy3Zone = `CY3-${row.rowCode}` as StorageZone;
                                           onOpenScanner(cy3Zone, bayNum, lvl as ShelfLevel, hasItem ? 'OUT' : 'IN', palletLocator, pPos, item || null);
@@ -349,13 +367,19 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
                                       onMouseEnter={(e) => onSlotHover(e, row.rowCode, bayNum, palletLocator)}
                                       onMouseLeave={onSlotLeave}
                                       style={{
-                                        backgroundColor: statusInfo.bgHex,
-                                        borderColor: statusInfo.ringHex || (isLocatorMatch ? '#34D399' : statusInfo.borderHex),
-                                        color: statusInfo.textColorHex,
-                                        boxShadow: isItemMatch ? '0 0 14px rgba(52, 211, 153, 0.85)' : undefined,
+                                        backgroundColor: isMultiSelected ? '#059669' : statusInfo.bgHex,
+                                        borderColor: isMultiSelected ? '#34D399' : statusInfo.ringHex || (isLocatorMatch ? '#34D399' : statusInfo.borderHex),
+                                        color: isMultiSelected ? '#FFFFFF' : statusInfo.textColorHex,
+                                        boxShadow: isMultiSelected
+                                          ? '0 0 12px rgba(16, 185, 129, 0.75)'
+                                          : isItemMatch
+                                          ? '0 0 14px rgba(52, 211, 153, 0.85)'
+                                          : undefined,
                                       }}
                                       className={`relative overflow-visible h-14 flex-1 rounded-sm border flex flex-col justify-between p-0.5 transition-all active:scale-95 group focus:outline-none ${
-                                        isItemMatch
+                                        isMultiSelected
+                                          ? 'ring-2 ring-emerald-300 z-20 scale-[1.04]'
+                                          : isItemMatch
                                           ? 'ring-2 ring-[#6EE7B7] z-20 scale-[1.05]'
                                           : isLocatorMatch
                                           ? 'ring-2 ring-emerald-400 z-10'
@@ -365,7 +389,12 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
                                         hasItem ? `${item.modelHE} - ${item.partName} (${item.quantity} ${isEn ? 'pcs' : 'ชิ้น'})` : (isEn ? 'Empty' : 'ว่าง')
                                       }`}
                                     >
-                                      {isItemMatch && <SlotSearchPinBadge compact />}
+                                      {isMultiSelected && (
+                                        <span className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 rounded-full bg-emerald-500 text-white text-[8px] font-black flex items-center justify-center shadow ring-1 ring-white z-30">
+                                          ✓
+                                        </span>
+                                      )}
+                                      {!isMultiSelected && isItemMatch && <SlotSearchPinBadge compact />}
                                       {hasItem ? (
                                         <>
                                           <div className="flex items-center justify-between w-full leading-none">
@@ -387,7 +416,7 @@ export const CY3FrontElevationView: React.FC<CY3FrontElevationViewProps> = ({
                                           </div>
                                         </>
                                       ) : (
-                                        <div className="h-full flex flex-col items-center justify-center text-slate-500 group-hover:text-blue-400">
+                                        <div className={`h-full flex flex-col items-center justify-center ${isMultiSelected ? 'text-emerald-50' : 'text-slate-500 group-hover:text-blue-400'}`}>
                                           <span className="text-[8px] font-mono font-bold">{pPos}</span>
                                         </div>
                                       )}

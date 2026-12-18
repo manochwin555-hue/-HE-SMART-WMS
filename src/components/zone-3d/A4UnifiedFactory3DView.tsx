@@ -40,6 +40,13 @@ import {
   createSearchHighlight3DResources,
   SearchHighlight3DResources,
 } from './searchHighlight3D';
+import {
+  clearParentedSelectedMarkers,
+  createMultiSelectHighlight3DResources,
+  MultiSelectHighlight3DResources,
+  MultiSelectNode3D,
+  rebuildParentedSelectedMarkers,
+} from './multiSelectHighlight3D';
 
 interface A4OccupiedBoxNode {
   item: InventoryItem;
@@ -99,6 +106,8 @@ const PRESET_CONFIGS: Record<CameraPresetKey, { pos: [number, number, number]; t
 interface A4UnifiedFactory3DViewProps {
   items: InventoryItem[];
   searchQuery?: string;
+  selectedLocators?: string[];
+  multiSelectMode?: boolean;
   initialFocus?: CameraPresetKey;
   onSelectSlot?: (type: 'RACK' | 'FLOOR', locator: string, item?: InventoryItem) => void;
   onDoubleClickSlot?: (type: 'RACK' | 'FLOOR', locator: string, item?: InventoryItem) => void;
@@ -109,6 +118,8 @@ interface A4UnifiedFactory3DViewProps {
 export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
   items,
   searchQuery = '',
+  selectedLocators = [],
+  multiSelectMode = false,
   initialFocus = 'ALL_A4',
   onSelectSlot,
   onDoubleClickSlot,
@@ -134,6 +145,19 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
   const occupiedBoxNodesRef = useRef<A4OccupiedBoxNode[]>([]);
   const searchHighlightResRef = useRef<SearchHighlight3DResources | null>(null);
   const searchMarkerGroupsRef = useRef<THREE.Group[]>([]);
+  const multiSelectNodesRef = useRef<MultiSelectNode3D[]>([]);
+  const multiSelectResRef = useRef<MultiSelectHighlight3DResources | null>(null);
+  const multiSelectMarkerGroupsRef = useRef<THREE.Group[]>([]);
+  const selectedLocatorsRef = useRef<string[]>(selectedLocators);
+  selectedLocatorsRef.current = selectedLocators;
+  const multiSelectModeRef = useRef(multiSelectMode);
+  multiSelectModeRef.current = multiSelectMode;
+  const onSelectSlotRef = useRef(onSelectSlot);
+  onSelectSlotRef.current = onSelectSlot;
+  const onDoubleClickSlotRef = useRef(onDoubleClickSlot);
+  onDoubleClickSlotRef.current = onDoubleClickSlot;
+  const onOpenScannerRef = useRef(onOpenScanner);
+  onOpenScannerRef.current = onOpenScanner;
 
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [cameraFocus, setCameraFocus] = useState<CameraPresetKey>(
@@ -728,6 +752,9 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
     // =========================================================================
     const racksContainer = new THREE.Group();
     scene.add(racksContainer);
+    multiSelectNodesRef.current = [];
+    multiSelectMarkerGroupsRef.current = [];
+    multiSelectResRef.current = createMultiSelectHighlight3DResources();
 
     const BAY_SPAN_Z = 2.4; // 2.4m width along Z (fits 2 pallets side-by-side)
     const RACK_FRAME_DEPTH = 1.15; // 1.15m depth along X
@@ -953,6 +980,17 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
                 statusMode: 'EMPTY'
               });
             }
+
+            multiSelectNodesRef.current.push({
+              locator: locatorStr,
+              x: r.x,
+              centerY: yLvl + (lvl === 1 ? 0.0 : 0.05) + 0.95 / 2,
+              z: zBayCenter + zOff,
+              w: RACK_FRAME_DEPTH - 0.05,
+              h: 0.95,
+              d: 0.95,
+              markerParent: rowGroup,
+            });
           });
         }
       }
@@ -1171,6 +1209,17 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
                 statusMode: 'EMPTY'
               });
             }
+
+            multiSelectNodesRef.current.push({
+              locator: locatorStr,
+              x: r.x,
+              centerY: yLvl + (lvl === 1 ? 0.0 : 0.05) + 0.95 / 2,
+              z: zBayCenter + zOff,
+              w: RACK_FRAME_DEPTH - 0.05,
+              h: 0.95,
+              d: 0.95,
+              markerParent: rowGroup,
+            });
           });
         }
       }
@@ -1377,6 +1426,17 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
               statusMode: 'EMPTY'
             });
           }
+
+          multiSelectNodesRef.current.push({
+            locator: locatorStr,
+            x: xSlot,
+            centerY: 0.02 + 0.75 / 2,
+            z: zSlot,
+            w: slotPitchX - 0.12,
+            h: 0.75,
+            d: slotPitchZ - 0.08,
+            markerParent: zoneGroup,
+          });
         }
       }
     });
@@ -1391,6 +1451,12 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
 
     // Apply active isolation state immediately after scene construction
     applyA4Isolation(cameraFocus);
+    multiSelectMarkerGroupsRef.current = rebuildParentedSelectedMarkers(
+      multiSelectMarkerGroupsRef.current,
+      multiSelectNodesRef.current,
+      selectedLocatorsRef.current,
+      multiSelectResRef.current
+    );
 
     // =========================================================================
     // 3D HOLOGRAPHIC GHOST BLOCK & LASER TARGET SYSTEM
@@ -1505,15 +1571,15 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
           intersects[0].object.parent?.parent === m.mesh
         );
         if (hit) {
-          if (onSelectSlot) {
-            onSelectSlot(hit.type, hit.locator, hit.item);
-          } else if (onDoubleClickSlot) {
-            onDoubleClickSlot(hit.type, hit.locator, hit.item);
-          } else if (onOpenScanner) {
+          if (onSelectSlotRef.current) {
+            onSelectSlotRef.current(hit.type, hit.locator, hit.item);
+          } else if (!multiSelectModeRef.current && onDoubleClickSlotRef.current) {
+            onDoubleClickSlotRef.current(hit.type, hit.locator, hit.item);
+          } else if (!multiSelectModeRef.current && onOpenScannerRef.current) {
             const targetZone = (hit.rowName || hit.group || 'B') as StorageZone;
             const targetBay = hit.bay || hit.row || 1;
             const targetLevel = (hit.level || hit.col || 1) as ShelfLevel;
-            onOpenScanner(targetZone, targetBay, targetLevel, hit.item ? 'OUT' : 'IN', hit.locator, hit.palletPosition, hit.item);
+            onOpenScannerRef.current(targetZone, targetBay, targetLevel, hit.item ? 'OUT' : 'IN', hit.locator, hit.palletPosition, hit.item);
           }
         }
       }
@@ -1592,6 +1658,12 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
         searchHighlightResRef.current.dispose();
         searchHighlightResRef.current = null;
       }
+      multiSelectMarkerGroupsRef.current = clearParentedSelectedMarkers(multiSelectMarkerGroupsRef.current);
+      multiSelectNodesRef.current = [];
+      if (multiSelectResRef.current) {
+        multiSelectResRef.current.dispose();
+        multiSelectResRef.current = null;
+      }
       rackBayNeon.dispose();
       renderer.dispose();
     };
@@ -1628,6 +1700,15 @@ export const A4UnifiedFactory3DView: React.FC<A4UnifiedFactory3DViewProps> = ({
       }
     });
   }, [searchQuery, items]);
+
+  useEffect(() => {
+    multiSelectMarkerGroupsRef.current = rebuildParentedSelectedMarkers(
+      multiSelectMarkerGroupsRef.current,
+      multiSelectNodesRef.current,
+      selectedLocators,
+      multiSelectResRef.current
+    );
+  }, [selectedLocators, items]);
 
   useEffect(() => {
     decalUpdatersRef.current.forEach(fn => fn(isEn));

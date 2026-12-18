@@ -11,6 +11,14 @@ import { LanguageToggle } from './common/LanguageToggle';
 import { ThemeToggle } from './common/ThemeToggle';
 import { matchesInventorySearch, summarizeSearchMatches } from '../utils/searchHighlight';
 import { SearchMatchCountBadge, SlotSearchPinBadge } from './common/SearchHighlightBadge';
+import {
+  buildCanonicalSlotMap,
+  canAddSlotToSelection,
+  resolveSlotEntry,
+  SelectedLocatorSlot,
+  toggleSlotInSelection,
+} from '../utils/multiLocatorHelper';
+import { MultiSelectActionDock } from './common/MultiSelectActionDock';
 import { 
   GitCommit, 
   Layers, 
@@ -25,6 +33,7 @@ import {
   QrCode, 
   Clock, 
   CheckCircle2, 
+  CheckSquare,
   Sparkles, 
   Filter,
   Grid,
@@ -49,6 +58,7 @@ interface FlowRailFloorMapProps {
   onUpdateSearchQuery?: (query: string) => void;
   onSelectSlot?: (stationId: string, zone: string, bayNumber: number, level: number) => void;
   onOpenScanner: (zone: StorageZone, bay: number, level: ShelfLevel, mode: MovementType, locatorCode?: string, palletPosition?: string, item?: InventoryItem | null) => void;
+  onOpenBatchScanner?: (slots: SelectedLocatorSlot[], mode: MovementType, onBatchComplete?: () => void) => void;
   onRelocateItem?: (item: InventoryItem) => void;
   onEditItem?: (item: InventoryItem) => void;
   onNavigateToCampus?: () => void;
@@ -64,6 +74,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
   onUpdateSearchQuery,
   onSelectSlot,
   onOpenScanner,
+  onOpenBatchScanner,
   onRelocateItem,
   onEditItem,
   onNavigateToCampus
@@ -74,6 +85,9 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
   const [selectedRailFilter, setSelectedRailFilter] = useState<'ALL' | 'TOP' | 'BOTTOM'>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'OCCUPIED' | 'EMPTY' | 'AGING'>('ALL');
   const [localSearch, setLocalSearch] = useState<string>(searchQuery);
+  const [multiSelectMode, setMultiSelectMode] = useState<boolean>(false);
+  const [selectedSlots, setSelectedSlots] = useState<SelectedLocatorSlot[]>([]);
+  const [multiSelectError, setMultiSelectError] = useState<string | null>(null);
 
   React.useEffect(() => {
     setLocalSearch(searchQuery || '');
@@ -103,6 +117,69 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
   } | null>(null);
 
   const activeSearch = localSearch;
+  const canonicalSlotMap = useMemo(() => buildCanonicalSlotMap(items), [items]);
+  const selectedLocatorSet = useMemo(
+    () => new Set(selectedSlots.map((s) => s.locatorCode.toUpperCase())),
+    [selectedSlots]
+  );
+  const selectedLocatorList = useMemo(
+    () => selectedSlots.map((s) => s.locatorCode),
+    [selectedSlots]
+  );
+
+  const toggleMultiSelectMode = () => {
+    if (multiSelectMode) {
+      setMultiSelectMode(false);
+      setSelectedSlots([]);
+      setMultiSelectError(null);
+    } else {
+      setMultiSelectMode(true);
+      setMultiSelectError(null);
+    }
+  };
+
+  const handleMultiSelectRailSlot = (railNum: number, posNum: number, item?: InventoryItem | null) => {
+    const loc = `DA2D-1-R${String(railNum).padStart(2, '0')}-${String(posNum).padStart(2, '0')}`;
+    const entry = resolveSlotEntry(
+      { zone: `R${railNum}` as StorageZone, bayNumber: posNum, level: 1, locatorCode: loc, item: item ?? undefined },
+      canonicalSlotMap
+    );
+    const { next, error } = toggleSlotInSelection(selectedSlots, entry, isEn);
+    setSelectedSlots(next);
+    setMultiSelectError(error || null);
+  };
+
+  const handleQuickSelectRail = (railNum: number) => {
+    const entries = Array.from({ length: 8 }, (_, idx) => {
+      const posNum = idx + 1;
+      const loc = `DA2D-1-R${String(railNum).padStart(2, '0')}-${String(posNum).padStart(2, '0')}`;
+      return resolveSlotEntry(
+        { zone: `R${railNum}` as StorageZone, bayNumber: posNum, level: 1, locatorCode: loc },
+        canonicalSlotMap
+      );
+    });
+    const allSelected = entries.every((e) => selectedLocatorSet.has(e.locatorCode.toUpperCase()));
+    if (allSelected) {
+      const removeSet = new Set(entries.map((e) => e.locatorCode.toUpperCase()));
+      setSelectedSlots((prev) => prev.filter((s) => !removeSet.has(s.locatorCode.toUpperCase())));
+      setMultiSelectError(null);
+      return;
+    }
+    let working = [...selectedSlots];
+    let lastErr: string | null = null;
+    for (const cand of entries) {
+      if (working.some((s) => s.locatorCode.toUpperCase() === cand.locatorCode.toUpperCase())) continue;
+      const check = canAddSlotToSelection(working, cand, isEn);
+      if (check.allowed) {
+        working.push(cand);
+      } else if (check.reason) {
+        lastErr = check.reason;
+      }
+    }
+    if (!multiSelectMode) setMultiSelectMode(true);
+    setSelectedSlots(working);
+    setMultiSelectError(lastErr);
+  };
 
   // Find item for a specific rail & position (1 Box = 1 Pallet)
   const getItemAtSlot = (railNum: number, posNum: number): InventoryItem | undefined => {
@@ -245,6 +322,25 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
               <span>2D Matrix</span>
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={toggleMultiSelectMode}
+            className={`px-2.5 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all whitespace-nowrap shrink-0 ${
+              multiSelectMode
+                ? 'bg-emerald-600 border-emerald-500 text-white shadow-sm ring-2 ring-emerald-400/40'
+                : 'bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200'
+            }`}
+            title={isEn ? 'Select multiple locators for Batch IN/OUT/Transfer' : 'เลือกหลายพิกัดพร้อมกันสำหรับ รับเข้า/เบิก/ย้ายแบบกลุ่ม'}
+          >
+            <CheckSquare className="w-3.5 h-3.5" />
+            <span>{isEn ? 'Multi-Select' : 'เลือกหลายพิกัด'}</span>
+            {selectedSlots.length > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full bg-white/25 text-white font-mono text-[10px] font-black">
+                {selectedSlots.length}
+              </span>
+            )}
+          </button>
         </div>
 
         {/* ด้านขวา: ช่องค้นหาด่วน + สลับธีม + สลับภาษา */}
@@ -281,7 +377,13 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
             <A2FlowRail3DView
               items={items}
               searchQuery={activeSearch}
+              selectedLocators={selectedLocatorList}
+              multiSelectMode={multiSelectMode}
               onSelectSlot={(rail, pos, item) => {
+                if (multiSelectMode) {
+                  handleMultiSelectRailSlot(rail, pos, item);
+                  return;
+                }
                 const loc = `DA2D-1-R${String(rail).padStart(2, '0')}-${String(pos).padStart(2, '0')}`;
                 setSelectedSlot({
                   railNumber: rail,
@@ -294,6 +396,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                 }
               }}
               onDoubleClickSlot={(rail, pos, item) => {
+                if (multiSelectMode) return;
                 const loc = `DA2D-1-R${String(rail).padStart(2, '0')}-${String(pos).padStart(2, '0')}`;
                 if (onOpenScanner) {
                   onOpenScanner(`R${rail}` as StorageZone, pos, 1, item ? 'OUT' : 'IN', loc, 'P1', item || null);
@@ -449,9 +552,21 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                             key={railNum}
                             className="flex items-center space-x-2 bg-slate-50 dark:bg-slate-950 p-1.5 rounded-xl border border-slate-200 dark:border-slate-800/90 shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 transition-all"
                           >
-                            {/* Rail Number Label (Left) */}
-                            <div className="w-9 text-center font-mono font-black text-xs text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-900 py-2 rounded-lg border border-slate-200 dark:border-slate-800">
-                              R{railNum}
+                            {/* Rail Number Label + Quick Select (Left) */}
+                            <div className="flex items-center gap-1 shrink-0">
+                              <div className="w-9 text-center font-mono font-black text-xs text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-900 py-2 rounded-lg border border-slate-200 dark:border-slate-800">
+                                R{railNum}
+                              </div>
+                              {multiSelectMode && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleQuickSelectRail(railNum)}
+                                  className="px-1.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/70 border border-emerald-300 dark:border-emerald-600/50 text-emerald-700 dark:text-emerald-300 text-[9px] font-black whitespace-nowrap shrink-0"
+                                  title={isEn ? `Select whole rail R${railNum}` : `เลือกทั้งราง R${railNum}`}
+                                >
+                                  {isEn ? 'All' : 'ทั้งราง'}
+                                </button>
+                              )}
                             </div>
 
                             {/* 8 Pallet Slots (Boxes) along this Rail */}
@@ -463,6 +578,7 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                                 const item = getItemAtSlot(railNum, posNum);
                                 const isMatch = isMatchSearch(item, locatorCode);
                                 const isExactItemMatch = Boolean(activeSearch.trim() && item && matchesInventorySearch(item, activeSearch));
+                                const isMultiSelected = selectedLocatorSet.has(locatorCode.toUpperCase());
 
                                 // Check special solid red indicator like in the user's diagram for R3-02
                                 const isDiagramRedSample = (railNum === 3 && posNum === 2) || (item && (item.agingStatus === 'OVERDUE' || item.remark?.includes('Red Mark')));
@@ -477,12 +593,18 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                                   <div
                                     key={posNum}
                                     id={`slot-box-${railNum}-${posNum}`}
-                                    onClick={() => setSelectedSlot({
-                                      railNumber: railNum,
-                                      positionNumber: posNum,
-                                      locatorCode,
-                                      item: item || null
-                                    })}
+                                    onClick={() => {
+                                      if (multiSelectMode) {
+                                        handleMultiSelectRailSlot(railNum, posNum, item);
+                                        return;
+                                      }
+                                      setSelectedSlot({
+                                        railNumber: railNum,
+                                        positionNumber: posNum,
+                                        locatorCode,
+                                        item: item || null
+                                      });
+                                    }}
                                     onMouseEnter={(e) => {
                                       setHoveredSlot({
                                         railNumber: railNum,
@@ -503,6 +625,8 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                                     className={`h-7.5 sm:h-8 rounded p-0.5 flex flex-col justify-between text-left transition-all cursor-pointer relative overflow-visible border select-none ${
                                       !isSlotActive
                                         ? 'opacity-20 grayscale'
+                                        : isMultiSelected
+                                        ? 'bg-emerald-600/95 text-white border-emerald-300 ring-2 ring-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.75)] z-20'
                                         : isExactItemMatch
                                         ? 'bg-[#065F46] text-[#ECFDF5] border-[#34D399] ring-2 ring-[#6EE7B7] shadow-[0_0_12px_rgba(52,211,153,0.85)] z-20 scale-[1.03]'
                                         : item
@@ -514,6 +638,11 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
                                         : 'bg-white border-dashed border-slate-300 text-slate-500 hover:border-blue-400 hover:bg-blue-50/40 dark:bg-[#0B1017] dark:border-[#273244] dark:text-[#667085] dark:hover:border-[#60A5FA] dark:hover:bg-[#111823]'
                                     }`}
                                   >
+                                    {isMultiSelected && (
+                                      <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-emerald-500 text-white border border-white text-[9px] font-black flex items-center justify-center shadow z-30">
+                                        ✓
+                                      </span>
+                                    )}
                                     {isExactItemMatch && <SlotSearchPinBadge compact />}
                                     {item ? (
                                       <>
@@ -633,6 +762,32 @@ export const FlowRailFloorMap: React.FC<FlowRailFloorMapProps> = ({
         }}
         onRelocateItem={onRelocateItem}
         onEditItem={onEditItem}
+      />
+
+      <MultiSelectActionDock
+        isActive={multiSelectMode}
+        selectedSlots={selectedSlots}
+        errorMessage={multiSelectError}
+        onRemoveSlot={(code) => {
+          setSelectedSlots((prev) => prev.filter((s) => s.locatorCode.toUpperCase() !== code.toUpperCase()));
+          setMultiSelectError(null);
+        }}
+        onClearSelection={() => {
+          setSelectedSlots([]);
+          setMultiSelectError(null);
+        }}
+        onExitMultiSelect={() => {
+          setMultiSelectMode(false);
+          setSelectedSlots([]);
+          setMultiSelectError(null);
+        }}
+        onTriggerBatchAction={(mode) => {
+          onOpenBatchScanner?.(selectedSlots, mode, () => {
+            setSelectedSlots([]);
+            setMultiSelectMode(false);
+            setMultiSelectError(null);
+          });
+        }}
       />
 
     </div>

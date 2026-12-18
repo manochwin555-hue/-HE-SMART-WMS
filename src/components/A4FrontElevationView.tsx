@@ -27,11 +27,14 @@ interface A4FrontElevationViewProps {
   floorFilter?: 'ALL' | 1 | 2 | 3 | 4;
   filterStatus?: 'ALL' | 'OCCUPIED' | 'EMPTY' | 'AGING';
   selectedZone?: StorageZone;
+  multiSelectMode?: boolean;
+  selectedLocatorSet?: Set<string>;
+  onQuickSelectLevel?: (zone: StorageZone, level: ShelfLevel) => void;
   onSelectZone?: (zone: StorageZone) => void;
   onSlotClick: (zone: StorageZone, bayNum: number, locatorSign: string, targetLevel?: ShelfLevel, targetItem?: InventoryItem) => void;
   onSlotHover: (e: React.MouseEvent, zone: StorageZone, bayNum: number, locatorSign: string) => void;
   onSlotLeave: () => void;
-  onOpenScanner?: (zone: StorageZone, bay: number, level: ShelfLevel, mode: MovementType) => void;
+  onOpenScanner?: (zone: StorageZone, bay: number, level: ShelfLevel, mode: MovementType, locatorCode?: string, palletPosition?: string, item?: InventoryItem | null) => void;
 }
 
 interface A4RowElevationConfig {
@@ -63,6 +66,9 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
   floorFilter = 'ALL',
   filterStatus = 'ALL',
   selectedZone,
+  multiSelectMode = false,
+  selectedLocatorSet,
+  onQuickSelectLevel,
   onSelectZone,
   onSlotClick,
   onSlotHover,
@@ -229,7 +235,7 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
             return (
               <div key={level} className="flex items-stretch gap-2.5">
                 {/* Level Height Axis Label */}
-                <div className="w-20 shrink-0 bg-slate-50 dark:bg-slate-950/90 border border-blue-200 dark:border-blue-900/50 rounded-lg p-1.5 flex flex-col justify-center text-right pr-2.5 shadow-inner">
+                <div className="w-20 shrink-0 bg-slate-50 dark:bg-slate-950/90 border border-blue-200 dark:border-blue-900/50 rounded-lg p-1.5 flex flex-col justify-center items-end text-right pr-2 shadow-inner">
                   <span className="font-mono font-black text-xs text-blue-600 dark:text-blue-400 flex items-center justify-end gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
                     {isEn ? `Level ${level}` : `ชั้น ${level}`}
@@ -237,6 +243,16 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
                   <span className="font-mono text-[9.5px] text-slate-500 dark:text-slate-400">
                     {levelHeights[level]}
                   </span>
+                  {multiSelectMode && onQuickSelectLevel && (
+                    <button
+                      type="button"
+                      onClick={() => onQuickSelectLevel(currentRowConfig.rowCode, level)}
+                      className="mt-1 px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[9px] font-bold whitespace-nowrap shrink-0 transition-colors"
+                      title={isEn ? `Select all L${level} slots in Row ${currentRowConfig.rowCode}` : `เลือกทั้งชั้น L${level}`}
+                    >
+                      {isEn ? `All L${level}` : `ทั้งชั้น L${level}`}
+                    </button>
+                  )}
                 </div>
 
                 {/* Bay Columns for this Level framed by Blue Upright Posts & Orange Beams */}
@@ -288,6 +304,7 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
                                                  (posNum === 1 ? slotMap.get(`${currentRowConfig.rowCode}-${bayNum}-${level}`) : undefined);
                               const isPalletMatch = Boolean(activeSearch && matchesInventorySearch(palletItem, activeSearch));
                               const isLocatorMatch = Boolean(!palletItem && activeSearch && palletLocator.toLowerCase().includes(activeSearch.toLowerCase()));
+                              const isMultiSelected = Boolean(selectedLocatorSet?.has(palletLocator.toUpperCase()));
                               const palletStatus = evaluateSlotStatus(palletItem, isPalletMatch, 14, 28, language);
 
                               return (
@@ -296,6 +313,7 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
                                   onClick={() => onSlotClick(currentRowConfig.rowCode, bayNum, palletLocator, level, palletItem)}
                                   onDoubleClick={(e) => {
                                     e.stopPropagation();
+                                    if (multiSelectMode) return;
                                     if (onOpenScanner) {
                                       onOpenScanner(currentRowConfig.rowCode, bayNum, level, palletItem ? 'OUT' : 'IN', palletLocator, pPos, palletItem || null);
                                     }
@@ -303,26 +321,41 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
                                   onMouseMove={(e) => onSlotHover(e, currentRowConfig.rowCode, bayNum, palletLocator)}
                                   onMouseLeave={onSlotLeave}
                                   style={{
-                                    backgroundColor: palletStatus.bgHex,
-                                    borderColor: isPalletMatch ? '#34D399' : isLocatorMatch ? '#34D399' : palletStatus.borderHex,
-                                    boxShadow: isPalletMatch ? '0 0 14px rgba(52, 211, 153, 0.85)' : undefined,
+                                    backgroundColor: isMultiSelected ? '#059669' : palletStatus.bgHex,
+                                    borderColor: isMultiSelected ? '#34D399' : isPalletMatch ? '#34D399' : isLocatorMatch ? '#34D399' : palletStatus.borderHex,
+                                    boxShadow: isMultiSelected
+                                      ? '0 0 12px rgba(16, 185, 129, 0.75)'
+                                      : isPalletMatch
+                                      ? '0 0 14px rgba(52, 211, 153, 0.85)'
+                                      : undefined,
                                   }}
                                   className={`relative overflow-visible flex-1 rounded-sm border p-1 transition-all cursor-pointer select-none min-h-[72px] flex flex-col justify-between hover:scale-[1.03] hover:z-30 hover:shadow-lg ${
-                                    isPalletMatch ? 'ring-2 ring-[#6EE7B7] z-20 scale-[1.03]' : activeSearch && palletItem ? 'opacity-45' : ''
+                                    isMultiSelected
+                                      ? 'ring-2 ring-emerald-300 z-20 scale-[1.03] text-white'
+                                      : isPalletMatch
+                                      ? 'ring-2 ring-[#6EE7B7] z-20 scale-[1.03]'
+                                      : activeSearch && palletItem
+                                      ? 'opacity-45'
+                                      : ''
                                   }`}
                                   title={`${palletLocator}: ${palletItem ? `${palletItem.modelHE} (${palletItem.quantity} EA)` : (isEn ? 'Empty — Ready' : 'ว่าง พร้อมจัดเก็บ')}`}
                                 >
-                                  {isPalletMatch && <SlotSearchPinBadge compact />}
+                                  {isMultiSelected && (
+                                    <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-emerald-500 text-white text-[9px] font-black flex items-center justify-center shadow ring-1 ring-white z-30">
+                                      ✓
+                                    </span>
+                                  )}
+                                  {!isMultiSelected && isPalletMatch && <SlotSearchPinBadge compact />}
 
                                   {/* Top: Bay Number + Pallet Position Indicator */}
                                   <div className="flex items-center justify-between text-[9px] leading-none">
                                     <span
                                       className="font-mono font-black"
-                                      style={{ color: isPalletMatch ? '#ECFDF5' : palletStatus.textColorHex }}
+                                      style={{ color: isMultiSelected ? '#FFFFFF' : isPalletMatch ? '#ECFDF5' : palletStatus.textColorHex }}
                                     >
                                       B{String(bayNum).padStart(2, '0')}
                                     </span>
-                                    <span className={`font-mono text-[8px] font-bold ${isPalletMatch ? 'text-emerald-200' : 'text-slate-500 dark:text-slate-400'}`}>
+                                    <span className={`font-mono text-[8px] font-bold ${isMultiSelected || isPalletMatch ? 'text-emerald-100' : 'text-slate-500 dark:text-slate-400'}`}>
                                       {pPos}
                                     </span>
                                   </div>
@@ -333,19 +366,19 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
                                       <div className="space-y-0.5">
                                         <span
                                           className="font-mono font-black text-[10px] block truncate leading-tight"
-                                          style={{ color: isPalletMatch ? '#FFFFFF' : palletStatus.textColorHex }}
+                                          style={{ color: isMultiSelected || isPalletMatch ? '#FFFFFF' : palletStatus.textColorHex }}
                                         >
                                           {palletItem.modelHE}
                                         </span>
                                         <span
                                           className="font-mono font-bold text-[9px] block leading-none"
-                                          style={{ color: isPalletMatch ? '#A7F3D0' : palletStatus.textColorHex }}
+                                          style={{ color: isMultiSelected || isPalletMatch ? '#D1FAE5' : palletStatus.textColorHex }}
                                         >
                                           {palletItem.quantity} EA
                                         </span>
                                       </div>
                                     ) : (
-                                      <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 italic block">
+                                      <span className={`text-[9px] font-bold italic block ${isMultiSelected ? 'text-emerald-50' : 'text-slate-400 dark:text-slate-500'}`}>
                                         {isEn ? 'Free' : 'ว่าง'}
                                       </span>
                                     )}
@@ -358,18 +391,18 @@ export const A4FrontElevationView: React.FC<A4FrontElevationViewProps> = ({
                                         <span className={`px-1 py-0.2 rounded font-bold ${
                                           palletItem.agingDays > 28
                                             ? 'bg-rose-100 text-rose-800 border border-rose-300 dark:bg-rose-950 dark:text-rose-300 dark:border-rose-800'
-                                            : isPalletMatch
-                                            ? 'bg-emerald-950 text-emerald-200 border border-emerald-500/40'
+                                            : isMultiSelected || isPalletMatch
+                                            ? 'bg-emerald-950 text-emerald-100 border border-emerald-400/50'
                                             : 'bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                                         }`}>
                                           {palletItem.agingDays}d
                                         </span>
-                                        <span className={`truncate max-w-[32px] ${isPalletMatch ? 'text-emerald-100' : 'text-slate-600 dark:text-slate-400'}`}>
+                                        <span className={`truncate max-w-[32px] ${isMultiSelected || isPalletMatch ? 'text-emerald-100' : 'text-slate-600 dark:text-slate-400'}`}>
                                           {palletItem.partName || 'Part'}
                                         </span>
                                       </>
                                     ) : (
-                                      <span className="text-slate-400 dark:text-slate-600 block w-full text-center">
+                                      <span className={`block w-full text-center ${isMultiSelected ? 'text-emerald-100' : 'text-slate-400 dark:text-slate-600'}`}>
                                         L{level}
                                       </span>
                                     )}

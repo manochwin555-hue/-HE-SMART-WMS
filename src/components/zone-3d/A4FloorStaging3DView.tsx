@@ -5,6 +5,8 @@ import { A4UnifiedFactory3DView } from './A4UnifiedFactory3DView';
 interface A4FloorStaging3DViewProps {
   items: InventoryItem[];
   searchQuery?: string;
+  selectedLocators?: string[];
+  multiSelectMode?: boolean;
   onSelectSlot: (group: string, row: number, col: number, item?: InventoryItem) => void;
   onSelectAnySlot?: (type: 'RACK' | 'FLOOR', locator: string, item?: InventoryItem) => void;
   onDoubleClickSlot?: (group: string, row: number, col: number, item?: InventoryItem) => void;
@@ -15,6 +17,8 @@ interface A4FloorStaging3DViewProps {
 export const A4FloorStaging3DView: React.FC<A4FloorStaging3DViewProps> = ({
   items,
   searchQuery = '',
+  selectedLocators = [],
+  multiSelectMode = false,
   onSelectSlot,
   onSelectAnySlot,
   onDoubleClickSlot,
@@ -25,6 +29,8 @@ export const A4FloorStaging3DView: React.FC<A4FloorStaging3DViewProps> = ({
     <A4UnifiedFactory3DView
       items={items}
       searchQuery={searchQuery}
+      selectedLocators={selectedLocators}
+      multiSelectMode={multiSelectMode}
       initialFocus="FLOOR"
       onSelectSlot={(type, locator, item) => {
         if (onSelectAnySlot) {

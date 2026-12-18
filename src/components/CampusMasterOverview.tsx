@@ -8,11 +8,8 @@ import {
   Compass,
   Eye,
   ExternalLink,
-  Flame,
   Grid,
   Layers,
-  Maximize2,
-  Minimize2,
   RotateCcw,
   Search,
   Square,
@@ -319,6 +316,10 @@ const TOUR_WAYPOINTS: TourWaypoint[] = [
 ];
 
 // --- Canvas Texture Builders ---
+const BILLBOARD_CANVAS_WIDTH = 960;
+const BILLBOARD_CANVAS_HEIGHT = 224;
+const BILLBOARD_ASPECT = BILLBOARD_CANVAS_HEIGHT / BILLBOARD_CANVAS_WIDTH;
+
 function createBillboardLabelTexture(
   title: string,
   subtitle: string,
@@ -326,54 +327,54 @@ function createBillboardLabelTexture(
   statusText: string
 ): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 600;
-  canvas.height = 136;
+  canvas.width = BILLBOARD_CANVAS_WIDTH;
+  canvas.height = BILLBOARD_CANVAS_HEIGHT;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = 'rgba(8, 14, 26, 0.92)';
+  ctx.fillStyle = 'rgba(8, 14, 26, 0.94)';
   ctx.strokeStyle = accentHex;
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 6;
 
-  const r = 18;
+  const r = 26;
   ctx.beginPath();
-  ctx.moveTo(r, 6);
-  ctx.lineTo(canvas.width - r, 6);
-  ctx.quadraticCurveTo(canvas.width - 6, 6, canvas.width - 6, r);
-  ctx.lineTo(canvas.width - 6, canvas.height - r);
-  ctx.quadraticCurveTo(canvas.width - 6, canvas.height - 6, canvas.width - r, canvas.height - 6);
-  ctx.lineTo(r, canvas.height - 6);
-  ctx.quadraticCurveTo(6, canvas.height - 6, 6, canvas.height - r);
-  ctx.lineTo(6, r);
-  ctx.quadraticCurveTo(6, 6, r, 6);
+  ctx.moveTo(r, 8);
+  ctx.lineTo(canvas.width - r, 8);
+  ctx.quadraticCurveTo(canvas.width - 8, 8, canvas.width - 8, r);
+  ctx.lineTo(canvas.width - 8, canvas.height - r);
+  ctx.quadraticCurveTo(canvas.width - 8, canvas.height - 8, canvas.width - r, canvas.height - 8);
+  ctx.lineTo(r, canvas.height - 8);
+  ctx.quadraticCurveTo(8, canvas.height - 8, 8, canvas.height - r);
+  ctx.lineTo(8, r);
+  ctx.quadraticCurveTo(8, 8, r, 8);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
   // Left technical vertical bar
   ctx.fillStyle = accentHex;
-  ctx.fillRect(20, 24, 8, 88);
+  ctx.fillRect(26, 30, 12, 164);
 
   // Title (capped maxWidth so it never overlaps right status tag)
   ctx.textAlign = 'left';
-  ctx.font = 'bold 28px system-ui, sans-serif';
+  ctx.font = '800 46px "Segoe UI", system-ui, sans-serif';
   ctx.fillStyle = '#f8fafc';
-  ctx.fillText(title, 44, 52, 415);
+  ctx.fillText(title, 56, 84, 675);
 
   // Subtitle
-  ctx.font = 'bold 23px monospace, system-ui, sans-serif';
+  ctx.font = '700 36px monospace, system-ui, sans-serif';
   ctx.fillStyle = accentHex;
-  ctx.fillText(subtitle, 44, 96, 510);
+  ctx.fillText(subtitle, 56, 158, 855);
 
   // Right status tag
-  ctx.font = 'bold 20px monospace, sans-serif';
+  ctx.font = '800 30px monospace, sans-serif';
   const tagColor = statusText === 'ALERT' ? '#f97316' : statusText === 'ACTIVE' ? '#38bdf8' : '#94a3b8';
   ctx.fillStyle = tagColor;
   ctx.textAlign = 'right';
-  ctx.fillText(statusText, canvas.width - 26, 50);
+  ctx.fillText(statusText, canvas.width - 36, 82);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
+  texture.anisotropy = 8;
   return texture;
 }
 
@@ -1025,7 +1026,6 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
     locator: string;
     item?: InventoryItem;
   } | null>(null);
-  const [colorMode, setColorMode] = useState<'UTILIZATION' | 'AGING' | 'URGENT'>('AGING');
   const [activeAgingFilter, setActiveAgingFilter] = useState<AgingTier | null>(null);
   const [showLabels, setShowLabels] = useState<boolean>(true);
   const [showXrayShells, setShowXrayShells] = useState<boolean>(true);
@@ -1106,7 +1106,6 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
   const isTourActiveRef = useRef(isTourActive);
   const tourStepRef = useRef(0);
   const tourTimerRef = useRef(0);
-  const colorModeRef = useRef(colorMode);
   const hoveredBuildingRef = useRef<BuildingKey | null>(hoveredBuilding);
   const selectedBuildingRef = useRef<BuildingKey | null>(selectedBuilding);
   const activeOverviewPresetRef = useRef<'ISO_45' | 'TOP_85' | 'MANUAL'>('TOP_85');
@@ -1114,9 +1113,6 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
   useEffect(() => {
     isTourActiveRef.current = isTourActive;
   }, [isTourActive]);
-  useEffect(() => {
-    colorModeRef.current = colorMode;
-  }, [colorMode]);
   useEffect(() => {
     hoveredBuildingRef.current = hoveredBuilding;
   }, [hoveredBuilding]);
@@ -1235,7 +1231,8 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
     renderer.shadowMap.enabled = !isSoftwareGl;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.debug.checkShaderErrors = false;
     container.appendChild(renderer.domElement);
 
     // Subtle procedural IBL for realistic steel racks & glass X-ray shells
@@ -2476,8 +2473,9 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
       );
       const spriteMat = new THREE.SpriteMaterial({ map: spriteTex, depthTest: false });
       const sprite = new THREE.Sprite(spriteMat);
-      sprite.position.set(spec.position.x, spec.size.h + 5.5, spec.position.z);
-      sprite.scale.set(24, 5.8, 1);
+      sprite.position.set(spec.position.x, spec.size.h + 6.5, spec.position.z);
+      sprite.renderOrder = 2;
+      sprite.scale.set(46, 46 * BILLBOARD_ASPECT, 1);
       labelSpritesRef.current.set(bKey, sprite);
       scene.add(sprite);
     });
@@ -2656,12 +2654,14 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
 
     // Animation Loop (Pre-allocated variables inside closure, no allocations per frame)
     let animFrameId: number;
-    const clock = new THREE.Clock();
+    const timer = new THREE.Timer();
+    timer.connect(document);
 
-    const animate = () => {
+    const animate = (timestamp?: number) => {
       animFrameId = requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.1);
-      const time = clock.getElapsedTime();
+      timer.update(timestamp);
+      const dt = Math.min(timer.getDelta(), 0.1);
+      const time = timer.getElapsed();
 
       if (isCameraTransitioningRef.current) {
         const lambda = isTourActiveRef.current ? 2.2 : 4.5;
@@ -2738,6 +2738,17 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
         animateSearchHighlightGroup(searchHighlightGroupRef.current, time);
       }
 
+      // Distance-responsive zone billboard sizing: large & clear in 85°/45° overview, compact when zoomed close
+      labelSpritesRef.current.forEach((sprite) => {
+        if (!sprite.visible) return;
+        const dist = camera.position.distanceTo(sprite.position);
+        const zoomFactor = THREE.MathUtils.clamp((dist - 24) / 132, 0, 1);
+        const smoothFactor = zoomFactor * zoomFactor * (3 - 2 * zoomFactor);
+        const ratio = THREE.MathUtils.lerp(0.14, 0.305, smoothFactor);
+        const targetW = THREE.MathUtils.clamp(dist * ratio, 3.6, 50);
+        sprite.scale.set(targetW, targetW * BILLBOARD_ASPECT, 1);
+      });
+
       renderer.render(scene, camera);
     };
 
@@ -2745,6 +2756,7 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
 
     return () => {
       cancelAnimationFrame(animFrameId);
+      timer.dispose();
       resizeObserver.disconnect();
       window.removeEventListener('resize', updateSize);
       controls.removeEventListener('start', onControlStart);
@@ -2792,9 +2804,6 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
       }
       const tier = resolveItemAgingTier(item, effectiveAgingConfig);
       if (activeAgingFilter && tier !== activeAgingFilter) {
-        return { mat: assets.dimmedMat, wire: null, isMatch: false };
-      }
-      if (colorMode === 'URGENT' && tier !== 'OVERDUE' && tier !== 'URGENT') {
         return { mat: assets.dimmedMat, wire: null, isMatch: false };
       }
       return {
@@ -3080,7 +3089,7 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
         }
       });
     }
-  }, [slotMaps, effectiveAgingConfig, colorMode, activeAgingFilter, activeSearch]);
+  }, [slotMaps, effectiveAgingConfig, activeAgingFilter, activeSearch]);
 
   // Sync Billboard Label, Heatmap & Zone Decal Textures on Metrics or Language Change
   useEffect(() => {
@@ -3135,15 +3144,9 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
     handleResetView();
   };
 
-  const handleToggleZen3D = () => {
-    setBottomHudOpen(prev => !prev);
-  };
-
   const handleToggleAgingFilter = (tier: AgingTier) => {
     setActiveAgingFilter(prev => (prev === tier ? null : tier));
   };
-
-  const isZenMode = !bottomHudOpen;
 
   return (
     <div className="w-full h-full flex flex-col min-h-0 bg-slate-100 dark:bg-[#07090D] text-slate-900 dark:text-white font-sans relative overflow-hidden">
@@ -3270,32 +3273,6 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
             </button>
           </div>
 
-          {/* Color Mode */}
-          <div className="flex items-center p-0.5 rounded-xl hud-glass-card">
-            <button
-              type="button"
-              onClick={() => setColorMode('AGING')}
-              className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
-                colorMode === 'AGING'
-                  ? 'bg-sky-600 text-white border border-sky-500 dark:bg-sky-500/30 dark:text-white dark:border-sky-400/60'
-                  : 'text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
-              }`}
-            >
-              {isEn ? 'Aging Color' : 'สีเฝ้าระวัง'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setColorMode('URGENT')}
-              className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
-                colorMode === 'URGENT'
-                  ? 'bg-orange-500 text-white border border-orange-400 dark:bg-orange-500/80 dark:border-orange-300/60'
-                  : 'text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
-              }`}
-            >
-              {isEn ? 'Urgent Only' : 'เฉพาะเคสด่วน'}
-            </button>
-          </div>
-
           {/* X-Ray / Canopy Roof & Label Toggles */}
           <label className="flex items-center gap-1.5 px-2.5 py-1.5 hud-glass-card rounded-xl text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white cursor-pointer whitespace-nowrap">
             <input
@@ -3315,21 +3292,6 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
             />
             <span>{isEn ? 'Labels' : 'ป้ายชื่อ'}</span>
           </label>
-
-          {/* Zen 3D Fullscreen Toggle */}
-          <button
-            type="button"
-            onClick={handleToggleZen3D}
-            className={`px-3 py-1.5 rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-              isZenMode
-                ? 'bg-sky-600 text-white border-sky-500 dark:bg-sky-500/25 dark:text-white dark:border-sky-400/75'
-                : 'hud-glass-pill text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white'
-            }`}
-            title={isZenMode ? (isEn ? 'Show bottom KPI HUD' : 'แสดงแถบ KPI HUD ด้านล่าง') : (isEn ? 'Expand 3D viewport' : 'ขยายผัง 3D เต็มจอ')}
-          >
-            {isZenMode ? <Minimize2 className="w-4 h-4 shrink-0" /> : <Maximize2 className="w-4 h-4 shrink-0" />}
-            <span className="hidden md:inline">{isZenMode ? (isEn ? 'Show HUD' : 'แสดง HUD') : (isEn ? 'Full 3D' : '3D เต็มจอ')}</span>
-          </button>
 
           <ThemeToggle variant="compact" size="xs" />
           <LanguageToggle size="xs" />

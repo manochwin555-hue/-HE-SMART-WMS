@@ -18,6 +18,12 @@ import {
   createSearchHighlight3DResources,
   SearchHighlight3DResources,
 } from './searchHighlight3D';
+import {
+  createMultiSelectHighlight3DResources,
+  MultiSelectHighlight3DResources,
+  MultiSelectNode3D,
+  rebuildSelectedHighlightGroup,
+} from './multiSelectHighlight3D';
 
 interface A5OccupiedBoxNode {
   item: InventoryItem;
@@ -51,6 +57,8 @@ import {
 interface A5CanopyTents3DViewProps {
   items: InventoryItem[];
   searchQuery?: string;
+  selectedLocators?: string[];
+  multiSelectMode?: boolean;
   onSelectSlot: (tentNum: number, groupNum: number, row: number, col: number, item?: InventoryItem) => void;
   onDoubleClickSlot?: (tentNum: number, groupNum: number, row: number, col: number, item?: InventoryItem) => void;
   onOpenScanner?: (zone: StorageZone, bay: number, level: ShelfLevel, mode: MovementType, locatorCode?: string, palletPosition?: string, item?: InventoryItem) => void;
@@ -59,6 +67,8 @@ interface A5CanopyTents3DViewProps {
 export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
   items,
   searchQuery = '',
+  selectedLocators = [],
+  multiSelectMode = false,
   onSelectSlot,
   onDoubleClickSlot,
   onOpenScanner
@@ -81,6 +91,19 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
   const occupiedBoxNodesRef = useRef<A5OccupiedBoxNode[]>([]);
   const searchHighlightResRef = useRef<SearchHighlight3DResources | null>(null);
   const searchMarkerGroupsRef = useRef<THREE.Group[]>([]);
+  const multiSelectNodesRef = useRef<MultiSelectNode3D[]>([]);
+  const multiSelectGroupRef = useRef<THREE.Group | null>(null);
+  const multiSelectResRef = useRef<MultiSelectHighlight3DResources | null>(null);
+  const selectedLocatorsRef = useRef<string[]>(selectedLocators);
+  selectedLocatorsRef.current = selectedLocators;
+  const multiSelectModeRef = useRef(multiSelectMode);
+  multiSelectModeRef.current = multiSelectMode;
+  const onSelectSlotRef = useRef(onSelectSlot);
+  onSelectSlotRef.current = onSelectSlot;
+  const onDoubleClickSlotRef = useRef(onDoubleClickSlot);
+  onDoubleClickSlotRef.current = onDoubleClickSlot;
+  const onOpenScannerRef = useRef(onOpenScanner);
+  onOpenScannerRef.current = onOpenScanner;
 
   const [hoveredSlot, setHoveredSlot] = useState<ZoneSlotHoverData | null>(null);
 
@@ -170,6 +193,7 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
     decalUpdatersRef.current = [];
     occupiedBoxNodesRef.current = [];
     searchMarkerGroupsRef.current = [];
+    multiSelectNodesRef.current = [];
     if (!mountRef.current) return;
     const container = mountRef.current;
     const width = container.clientWidth;
@@ -369,6 +393,11 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
     const pillarMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.5, metalness: 0.7 });
     const searchHighlightRes = createSearchHighlight3DResources();
     searchHighlightResRef.current = searchHighlightRes;
+    const multiSelectRes = createMultiSelectHighlight3DResources();
+    multiSelectResRef.current = multiSelectRes;
+    const multiSelectGroup = new THREE.Group();
+    scene.add(multiSelectGroup);
+    multiSelectGroupRef.current = multiSelectGroup;
 
     // Helper: Create Tent Floor Engraved Decal Texture
     const createA5TentFloorDecalTexture = (tentId: number, signCode: string, en: boolean) => {
@@ -755,12 +784,29 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
                 statusMode: 'EMPTY'
               });
             }
+
+            multiSelectNodesRef.current.push({
+              locator,
+              x: worldX,
+              centerY: worldY + 0.65,
+              z: worldZ,
+              w: slotWidth,
+              h: 1.3,
+              d: slotDepth,
+            });
           }
         }
       }
 
       scene.add(tentGroup);
     });
+
+    rebuildSelectedHighlightGroup(
+      multiSelectGroupRef.current,
+      multiSelectNodesRef.current,
+      selectedLocatorsRef.current,
+      multiSelectResRef.current
+    );
 
     // =========================================================================
     // 8. REALISTIC INDUSTRIAL FORKLIFTS (Stationed in Central Logistics Way)
@@ -865,13 +911,15 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
           intersects[0].object.parent?.parent === c.mesh
         );
         if (hit) {
-          if (onDoubleClickSlot) {
-            onDoubleClickSlot(hit.tent, hit.grp, hit.r, hit.c, hit.item);
-          } else if (onOpenScanner) {
+          if (multiSelectModeRef.current) {
+            onSelectSlotRef.current(hit.tent, hit.grp, hit.r, hit.c, hit.item);
+          } else if (onDoubleClickSlotRef.current) {
+            onDoubleClickSlotRef.current(hit.tent, hit.grp, hit.r, hit.c, hit.item);
+          } else if (onOpenScannerRef.current) {
             const tentZone = `T${hit.tent}` as StorageZone;
-            onOpenScanner(tentZone, hit.c, hit.r as ShelfLevel, hit.item ? 'OUT' : 'IN', hit.locator, undefined, hit.item || null);
+            onOpenScannerRef.current(tentZone, hit.c, hit.r as ShelfLevel, hit.item ? 'OUT' : 'IN', hit.locator, undefined, hit.item || null);
           } else {
-            onSelectSlot(hit.tent, hit.grp, hit.r, hit.c, hit.item);
+            onSelectSlotRef.current(hit.tent, hit.grp, hit.r, hit.c, hit.item);
           }
         }
       }
@@ -934,6 +982,15 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
         searchHighlightResRef.current.dispose();
         searchHighlightResRef.current = null;
       }
+      if (multiSelectGroupRef.current) {
+        multiSelectGroupRef.current.clear();
+        multiSelectGroupRef.current = null;
+      }
+      if (multiSelectResRef.current) {
+        multiSelectResRef.current.dispose();
+        multiSelectResRef.current = null;
+      }
+      multiSelectNodesRef.current = [];
       rackBayNeon.dispose();
       renderer.dispose();
       container.innerHTML = '';
@@ -970,6 +1027,15 @@ export const A5CanopyTents3DView: React.FC<A5CanopyTents3DViewProps> = ({
       }
     });
   }, [searchQuery, a5ItemMap, roofMode]);
+
+  useEffect(() => {
+    rebuildSelectedHighlightGroup(
+      multiSelectGroupRef.current,
+      multiSelectNodesRef.current,
+      selectedLocators,
+      multiSelectResRef.current
+    );
+  }, [selectedLocators, a5ItemMap, roofMode]);
 
   useEffect(() => {
     decalUpdatersRef.current.forEach(fn => fn(isEn));

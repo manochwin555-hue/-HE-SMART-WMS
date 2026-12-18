@@ -12,6 +12,14 @@ import { ThemeToggle } from './common/ThemeToggle';
 import { resolveCanonicalCoordinate } from '../utils/locatorUtils';
 import { matchesInventorySearch } from '../utils/searchHighlight';
 import { SlotSearchPinBadge } from './common/SearchHighlightBadge';
+import {
+  buildCanonicalSlotMap,
+  canAddSlotToSelection,
+  resolveSlotEntry,
+  SelectedLocatorSlot,
+  toggleSlotInSelection,
+} from '../utils/multiLocatorHelper';
+import { MultiSelectActionDock } from './common/MultiSelectActionDock';
 import { 
   Building2, 
   Search, 
@@ -20,6 +28,7 @@ import {
   ChevronRight, 
   AlertTriangle, 
   CheckCircle2, 
+  CheckSquare,
   Box, 
   Grid, 
   Clock,
@@ -35,7 +44,8 @@ interface CY3TentRackMapProps {
   logs?: MovementLog[];
   searchQuery?: string;
   onUpdateSearchQuery?: (query: string) => void;
-  onOpenScanner: (zone: StorageZone, bay: number, level: ShelfLevel, mode: MovementType) => void;
+  onOpenScanner: (zone: StorageZone, bay: number, level: ShelfLevel, mode: MovementType, locatorCode?: string, palletPosition?: string, item?: InventoryItem | null) => void;
+  onOpenBatchScanner?: (slots: SelectedLocatorSlot[], mode: MovementType, onBatchComplete?: () => void) => void;
   onRelocateItem?: (item: InventoryItem) => void;
   onEditItem?: (item: InventoryItem) => void;
   onNavigateToCampus?: () => void;
@@ -97,6 +107,7 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
   searchQuery = '',
   onUpdateSearchQuery,
   onOpenScanner,
+  onOpenBatchScanner,
   onRelocateItem,
   onEditItem,
   onNavigateToCampus
@@ -107,6 +118,9 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
   const [floorFilter, setFloorFilter] = useState<'ALL' | 1 | 2 | 3 | 4>('ALL');
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'OCCUPIED' | 'EMPTY' | 'AGING'>('ALL');
   const [localSearch, setLocalSearch] = useState<string>(searchQuery);
+  const [multiSelectMode, setMultiSelectMode] = useState<boolean>(false);
+  const [selectedSlots, setSelectedSlots] = useState<SelectedLocatorSlot[]>([]);
+  const [multiSelectError, setMultiSelectError] = useState<string | null>(null);
 
   React.useEffect(() => {
     setLocalSearch(searchQuery || '');
@@ -115,6 +129,69 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
   const handleSearchChange = (val: string) => {
     setLocalSearch(val);
     onUpdateSearchQuery?.(val);
+  };
+
+  const canonicalSlotMap = useMemo(() => buildCanonicalSlotMap(items), [items]);
+  const selectedLocatorSet = useMemo(
+    () => new Set(selectedSlots.map((s) => s.locatorCode.toUpperCase())),
+    [selectedSlots]
+  );
+  const selectedLocatorList = useMemo(
+    () => selectedSlots.map((s) => s.locatorCode),
+    [selectedSlots]
+  );
+
+  const toggleMultiSelectMode = () => {
+    if (multiSelectMode) {
+      setMultiSelectMode(false);
+      setSelectedSlots([]);
+      setMultiSelectError(null);
+    } else {
+      setMultiSelectMode(true);
+      setMultiSelectError(null);
+    }
+  };
+
+  const handleToggleCy3Entry = (entry: SelectedLocatorSlot) => {
+    const { next, error } = toggleSlotInSelection(selectedSlots, entry, isEn);
+    setSelectedSlots(next);
+    setMultiSelectError(error || null);
+  };
+
+  const handleQuickSelectCy3RowLevel = (rowCode: 'A' | 'B' | 'C' | 'D', level: ShelfLevel) => {
+    const maxBays = rowCode === 'B' || rowCode === 'C' ? 23 : 25;
+    const entries: SelectedLocatorSlot[] = [];
+    for (let bay = 1; bay <= maxBays; bay++) {
+      for (const pPos of ['P1', 'P2'] as const) {
+        entries.push(
+          resolveSlotEntry(
+            { zone: `CY3-${rowCode}` as StorageZone, bayNumber: bay, level, palletPosition: pPos },
+            canonicalSlotMap
+          )
+        );
+      }
+    }
+    const allSelected = entries.every((e) => selectedLocatorSet.has(e.locatorCode.toUpperCase()));
+    if (allSelected) {
+      const removeSet = new Set(entries.map((e) => e.locatorCode.toUpperCase()));
+      setSelectedSlots((prev) => prev.filter((s) => !removeSet.has(s.locatorCode.toUpperCase())));
+      setMultiSelectError(null);
+      return;
+    }
+    let working = [...selectedSlots];
+    let lastErr: string | null = null;
+    for (const cand of entries) {
+      if (working.some((s) => s.locatorCode.toUpperCase() === cand.locatorCode.toUpperCase())) continue;
+      const check = canAddSlotToSelection(working, cand, isEn);
+      if (check.allowed) {
+        working.push(cand);
+      } else if (check.reason) {
+        lastErr = check.reason;
+      }
+    }
+    if (!multiSelectMode) setMultiSelectMode(true);
+    setSelectedSlots(working);
+    setMultiSelectError(lastErr);
   };
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [lastSyncTime, setLastSyncTime] = useState<string>(isEn ? 'Synced' : 'ซิงค์แล้ว');
@@ -245,6 +322,22 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
     const locator = resolved.canonicalLocator;
     const item = targetItem || slotMap.get(locator) || slotMap.get(`${rowCode}-${bayNum}-${lvl}-${pPos}`) || null;
 
+    if (multiSelectMode) {
+      const entry = resolveSlotEntry(
+        {
+          zone: `CY3-${rowCode}` as StorageZone,
+          bayNumber: bayNum,
+          level: lvl as ShelfLevel,
+          palletPosition: resolved.palletPosition || pPos,
+          locatorCode: locator,
+          item: item ?? undefined,
+        },
+        canonicalSlotMap
+      );
+      handleToggleCy3Entry(entry);
+      return;
+    }
+
     setSelectedSlotModal({
       sectorType: 'RACK',
       buildingName: 'CY3 Tent',
@@ -359,7 +452,7 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
               <button
                 key={lvl}
                 onClick={() => setFloorFilter(lvl)}
-                className={`px-2 py-1 rounded-lg text-xs font-bold transition-all ${
+                className={`px-2 py-1 rounded-lg text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
                   floorFilter === lvl
                     ? 'bg-rose-600 text-white font-black shadow-xs'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
@@ -372,6 +465,25 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
               </button>
             ))}
           </div>
+
+          <button
+            type="button"
+            onClick={toggleMultiSelectMode}
+            className={`px-2.5 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all whitespace-nowrap shrink-0 ${
+              multiSelectMode
+                ? 'bg-emerald-600 border-emerald-500 text-white shadow-sm ring-2 ring-emerald-400/40'
+                : 'bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200'
+            }`}
+            title={isEn ? 'Select multiple locators for Batch IN/OUT/Transfer' : 'เลือกหลายพิกัดพร้อมกันสำหรับ รับเข้า/เบิก/ย้ายแบบกลุ่ม'}
+          >
+            <CheckSquare className="w-3.5 h-3.5" />
+            <span>{isEn ? 'Multi-Select' : 'เลือกหลายพิกัด'}</span>
+            {selectedSlots.length > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full bg-white/25 text-white font-mono text-[10px] font-black">
+                {selectedSlots.length}
+              </span>
+            )}
+          </button>
         </div>
         {/* ด้านขวา: กลุ่มค้นหาด่วน + สลับภาษา */}
         <div className="flex items-center gap-1.5 shrink-0">
@@ -412,6 +524,8 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
               <CY3OutdoorRack3DView
                 items={items}
                 searchQuery={activeSearch}
+                selectedLocators={selectedLocatorList}
+                multiSelectMode={multiSelectMode}
                 onSelectSlot={(row, bay, locator, level, item) => {
                   const locatorSign = row === 'A' ? 'DY3T-1.01' : row === 'B' ? 'DY3T-1.02' : row === 'C' ? 'DY3T-1.03' : 'DY3T-1.04';
                   handleSlotClick(row as any, bay, locator || locatorSign, level as any, item);
@@ -430,6 +544,9 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
               searchQuery={activeSearch}
               floorFilter={floorFilter}
               filterStatus={filterStatus}
+              multiSelectMode={multiSelectMode}
+              selectedLocatorSet={selectedLocatorSet}
+              onQuickSelectRowLevel={handleQuickSelectCy3RowLevel}
               onSlotClick={handleSlotClick}
               onSlotHover={handleSlotMouseEnter}
               onSlotLeave={handleSlotMouseLeave}
@@ -682,6 +799,32 @@ export const CY3TentRackMap: React.FC<CY3TentRackMapProps> = ({
         onOpenScanner={onOpenScanner}
         onRelocateItem={onRelocateItem}
         onEditItem={onEditItem}
+      />
+
+      <MultiSelectActionDock
+        isActive={multiSelectMode}
+        selectedSlots={selectedSlots}
+        errorMessage={multiSelectError}
+        onRemoveSlot={(code) => {
+          setSelectedSlots((prev) => prev.filter((s) => s.locatorCode.toUpperCase() !== code.toUpperCase()));
+          setMultiSelectError(null);
+        }}
+        onClearSelection={() => {
+          setSelectedSlots([]);
+          setMultiSelectError(null);
+        }}
+        onExitMultiSelect={() => {
+          setMultiSelectMode(false);
+          setSelectedSlots([]);
+          setMultiSelectError(null);
+        }}
+        onTriggerBatchAction={(mode) => {
+          onOpenBatchScanner?.(selectedSlots, mode, () => {
+            setSelectedSlots([]);
+            setMultiSelectMode(false);
+            setMultiSelectError(null);
+          });
+        }}
       />
 
     </div>

@@ -893,17 +893,14 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col h-full w-full min-w-0 max-w-full animate-fadeIn text-slate-900 dark:text-slate-100 flex-1">
       {/* Header & Main Mode Tabs */}
-      <div className="bg-slate-50/95 dark:bg-slate-900/95 px-3.5 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-slate-800 space-y-3 sm:space-y-4">
-        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-          <div className="flex items-center space-x-3">
-          </div>
-
-          {/* Sub Tab Buttons - Light & Dark Theme High Contrast */}
-          <div className="flex overflow-x-auto sm:flex-wrap bg-slate-100 dark:bg-slate-950 p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 gap-1.5 scrollbar-thin shadow-inner">
+      <div className="bg-slate-50/95 dark:bg-slate-900/95 px-3.5 sm:px-5 py-3 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          {/* Sub Tab Buttons - Pinned Left */}
+          <div className="flex items-center overflow-x-auto bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800 gap-1 scrollbar-thin shadow-inner max-w-full">
             <button
               id="tab-btn-lines"
               onClick={() => setActiveTab('LINES')}
-              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
+              className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
                 activeTab === 'LINES'
                   ? 'bg-emerald-600 text-white shadow-md ring-2 ring-emerald-400 font-black shadow-emerald-900/20 dark:shadow-emerald-900/50'
                   : 'bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-850 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-2xs'
@@ -917,7 +914,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
             <button
               id="tab-btn-target-lines"
               onClick={() => setActiveTab('TARGET_LINES')}
-              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
+              className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
                 activeTab === 'TARGET_LINES'
                   ? 'bg-orange-600 text-white shadow-md ring-2 ring-orange-400 font-black shadow-orange-900/20 dark:shadow-orange-900/50'
                   : 'bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-850 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-2xs'
@@ -931,7 +928,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
             <button
               id="tab-btn-master-parts"
               onClick={() => setActiveTab('MASTER_PARTS')}
-              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
+              className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
                 activeTab === 'MASTER_PARTS'
                   ? 'bg-blue-600 text-white shadow-md ring-2 ring-blue-400 font-black shadow-blue-900/20 dark:shadow-blue-900/50'
                   : 'bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-850 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-2xs'
@@ -945,7 +942,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
             <button
               id="tab-btn-aging-config"
               onClick={() => setActiveTab('AGING_CONFIG')}
-              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
+              className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
                 activeTab === 'AGING_CONFIG'
                   ? 'bg-rose-600 text-white shadow-md ring-2 ring-rose-400 font-black shadow-rose-900/20 dark:shadow-rose-900/50'
                   : 'bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-850 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-2xs'
@@ -959,7 +956,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
             <button
               id="tab-btn-guide-legend"
               onClick={() => setActiveTab('GUIDE_LEGEND')}
-              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
+              className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
                 activeTab === 'GUIDE_LEGEND'
                   ? 'bg-slate-700 text-white shadow-md ring-2 ring-slate-400 dark:ring-slate-500 font-black shadow-slate-900/20 dark:shadow-slate-900/50'
                   : 'bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-850 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-2xs'
@@ -970,11 +967,117 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
               {activeTab === 'GUIDE_LEGEND' && <span className="w-1.5 h-1.5 rounded-full bg-slate-300 animate-pulse ml-0.5" />}
             </button>
           </div>
+
+          {/* Master Parts Action Buttons - Same row level, Pinned Far Right */}
+          {activeTab === 'MASTER_PARTS' && (
+            <div className="flex items-center justify-end gap-1.5 shrink-0 flex-wrap ml-auto">
+              {isBulkEditing ? (
+                <>
+                  <span
+                    className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border tabular-nums whitespace-nowrap ${
+                      bulkValidation.hasErrors
+                        ? 'bg-rose-50 dark:bg-rose-950/70 border-rose-300 dark:border-rose-500/60 text-rose-700 dark:text-rose-200'
+                        : bulkValidation.modifiedKeys.size > 0
+                        ? 'bg-sky-50 dark:bg-sky-950/70 border-sky-300 dark:border-sky-400/50 text-sky-700 dark:text-sky-200'
+                        : 'bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {bulkValidation.hasErrors
+                      ? (isEn
+                          ? `${bulkValidation.emptyModelKeys.size + bulkValidation.duplicateModelKeys.size} error rows`
+                          : `พบข้อผิดพลาด ${bulkValidation.emptyModelKeys.size + bulkValidation.duplicateModelKeys.size} แถว`)
+                      : (isEn
+                          ? `${bulkValidation.modifiedKeys.size} modified`
+                          : `แก้ไขแล้ว ${bulkValidation.modifiedKeys.size} รายการ`)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleSaveAllBulk}
+                    disabled={bulkValidation.hasErrors || bulkValidation.modifiedKeys.size === 0}
+                    className={`flex items-center justify-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 border whitespace-nowrap ${
+                      bulkValidation.hasErrors || bulkValidation.modifiedKeys.size === 0
+                        ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border-slate-300 dark:border-slate-700 cursor-not-allowed opacity-70'
+                        : 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-400/40 shadow-md active:scale-95 cursor-pointer'
+                    }`}
+                    title={
+                      bulkValidation.hasErrors
+                        ? (isEn ? 'Fix empty or duplicate Part No. before saving' : 'กรุณาแก้ไขรหัส Part NO ที่ว่างหรือซ้ำกันก่อนบันทึก')
+                        : bulkValidation.modifiedKeys.size === 0
+                        ? (isEn ? 'No changes made yet' : 'ยังไม่มีรายการที่มีการเปลี่ยนแปลง')
+                        : (isEn ? 'Save all changes at once' : 'บันทึกการแก้ไขทั้งหมดในครั้งเดียว')
+                    }
+                  >
+                    <Save className="w-4 h-4" />
+                    <span>{isEn ? `Save All (${bulkValidation.modifiedKeys.size})` : `บันทึกทั้งหมด (${bulkValidation.modifiedKeys.size})`}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCancelBulkEdit}
+                    className="flex items-center justify-center space-x-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-2 rounded-xl text-xs font-bold transition-all shrink-0 border border-slate-300 dark:border-slate-700 cursor-pointer whitespace-nowrap"
+                  >
+                    <X className="w-4 h-4" />
+                    <span>{isEn ? 'Cancel' : 'ยกเลิก'}</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleExportMasterExcel}
+                    disabled={isExportingMaster || filteredData.length === 0}
+                    className="flex items-center justify-center space-x-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 text-white rounded-xl text-xs font-bold transition-all shrink-0 border border-emerald-400/30 shadow-md active:scale-95 cursor-pointer whitespace-nowrap"
+                    title={
+                      isEn
+                        ? 'Export filtered Master Parts as a text-only Excel (.xlsx) file'
+                        : 'ส่งออกข้อมูล Master Parts ที่กรองเป็นไฟล์ Excel (.xlsx) แบบ Text ล้วน'
+                    }
+                  >
+                    {isExportingMaster ? (
+                      <Loader2 className="w-3.5 h-3.5 text-white animate-spin" />
+                    ) : (
+                      <Download className="w-3.5 h-3.5 text-white" />
+                    )}
+                    <span>
+                      {isExportingMaster
+                        ? isEn
+                          ? 'Exporting...'
+                          : 'กำลังสร้าง...'
+                        : isEn
+                        ? 'Export Excel (.xlsx)'
+                        : 'ส่งออก Excel (.xlsx)'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleStartBulkEdit}
+                    disabled={filteredData.length === 0}
+                    className={`flex items-center justify-center space-x-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all shrink-0 border whitespace-nowrap ${
+                      filteredData.length === 0
+                        ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border-slate-300 dark:border-slate-700 cursor-not-allowed opacity-60'
+                        : 'bg-amber-600/90 hover:bg-amber-500 text-white border-amber-400/40 shadow-md active:scale-95 cursor-pointer'
+                    }`}
+                    title={isEn ? 'Edit all visible rows at once' : 'เปิดโหมดแก้ไขทุกรายการที่แสดงพร้อมกัน'}
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                    <span>{isEn ? `Edit All (${filteredData.length})` : `แก้ไขทั้งหมด (${filteredData.length})`}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleAddNew}
+                    className="flex items-center justify-center space-x-1.5 bg-blue-600 hover:bg-blue-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 shadow-md active:scale-95 border border-blue-400/30 cursor-pointer whitespace-nowrap"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{isEn ? 'Add Master Part' : 'เพิ่ม Master Part ใหม่'}</span>
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Toolbar per tab */}
         {activeTab === 'GUIDE_LEGEND' && (
-          <div className="flex items-center justify-between gap-3 pt-1">
+          <div className="flex items-center justify-between gap-3 pt-3 mt-3 border-t border-slate-200/70 dark:border-slate-800/70">
             <div className="text-xs text-slate-600 dark:text-slate-400 font-medium flex items-center space-x-2">
               <span className="font-bold text-slate-800 dark:text-slate-200">{isEn ? '📘 Color Codes & Locator Naming Convention:' : '📘 คู่มือโค้ดสี & โครงสร้างรหัสตำแหน่ง (Dynamic Legend & Naming Convention):'}</span>
               <span>{isEn ? 'Locator standards across A4 Rack/Floor, A2 Flow Rail, and A5 Tents with density colors' : 'มาตรฐานรหัสพิกัดทั้ง 3 โซน (A4 แร็ค/พื้น, A2 รางเลื่อน FIFO, A5 ลานกองเต็นท์) และโค้ดสีแสดงความหนาแน่น'}</span>
@@ -983,7 +1086,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
         )}
 
         {activeTab === 'LINES' && (
-          <div className="flex items-center justify-between gap-3 pt-2">
+          <div className="flex items-center justify-between gap-3 pt-3 mt-3 border-t border-slate-200/70 dark:border-slate-800/70">
             <div className="relative flex-1 max-w-md">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <Search className="h-4 w-4 text-slate-400" />
@@ -1007,7 +1110,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
         )}
 
         {activeTab === 'TARGET_LINES' && (
-          <div className="flex items-center justify-between gap-3 pt-2">
+          <div className="flex items-center justify-between gap-3 pt-3 mt-3 border-t border-slate-200/70 dark:border-slate-800/70">
             <div className="relative flex-1 max-w-md">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <Search className="h-4 w-4 text-slate-400" />
@@ -1027,113 +1130,6 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
               <Plus className="w-4 h-4" />
               <span>{isEn ? 'Add Target Line' : 'เพิ่มไลน์ที่นำไปใช้ใหม่'}</span>
             </button>
-          </div>
-        )}
-
-        {activeTab === 'MASTER_PARTS' && (
-          <div className="flex items-center justify-end gap-2 pt-2 flex-wrap">
-            <div className="flex items-center gap-2 shrink-0 flex-wrap">
-              {isBulkEditing ? (
-                <>
-                  <span
-                    className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border tabular-nums ${
-                      bulkValidation.hasErrors
-                        ? 'bg-rose-50 dark:bg-rose-950/70 border-rose-300 dark:border-rose-500/60 text-rose-700 dark:text-rose-200'
-                        : bulkValidation.modifiedKeys.size > 0
-                        ? 'bg-sky-50 dark:bg-sky-950/70 border-sky-300 dark:border-sky-400/50 text-sky-700 dark:text-sky-200'
-                        : 'bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300'
-                    }`}
-                  >
-                    {bulkValidation.hasErrors
-                      ? (isEn
-                          ? `${bulkValidation.emptyModelKeys.size + bulkValidation.duplicateModelKeys.size} error rows`
-                          : `พบข้อผิดพลาด ${bulkValidation.emptyModelKeys.size + bulkValidation.duplicateModelKeys.size} แถว`)
-                      : (isEn
-                          ? `${bulkValidation.modifiedKeys.size} modified`
-                          : `แก้ไขแล้ว ${bulkValidation.modifiedKeys.size} รายการ`)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleSaveAllBulk}
-                    disabled={bulkValidation.hasErrors || bulkValidation.modifiedKeys.size === 0}
-                    className={`flex items-center justify-center space-x-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 border ${
-                      bulkValidation.hasErrors || bulkValidation.modifiedKeys.size === 0
-                        ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border-slate-300 dark:border-slate-700 cursor-not-allowed opacity-70'
-                        : 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-400/40 shadow-md active:scale-95 cursor-pointer'
-                    }`}
-                    title={
-                      bulkValidation.hasErrors
-                        ? (isEn ? 'Fix empty or duplicate Part No. before saving' : 'กรุณาแก้ไขรหัส Part NO ที่ว่างหรือซ้ำกันก่อนบันทึก')
-                        : bulkValidation.modifiedKeys.size === 0
-                        ? (isEn ? 'No changes made yet' : 'ยังไม่มีรายการที่มีการเปลี่ยนแปลง')
-                        : (isEn ? 'Save all changes at once' : 'บันทึกการแก้ไขทั้งหมดในครั้งเดียว')
-                    }
-                  >
-                    <Save className="w-4 h-4" />
-                    <span>{isEn ? `Save All (${bulkValidation.modifiedKeys.size})` : `บันทึกทั้งหมด (${bulkValidation.modifiedKeys.size})`}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleCancelBulkEdit}
-                    className="flex items-center justify-center space-x-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 border border-slate-300 dark:border-slate-700 cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                    <span>{isEn ? 'Cancel' : 'ยกเลิก'}</span>
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={handleExportMasterExcel}
-                    disabled={isExportingMaster || filteredData.length === 0}
-                    className="flex items-center justify-center space-x-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 text-white rounded-xl text-xs font-bold transition-all shrink-0 border border-emerald-400/30 shadow-md active:scale-95 cursor-pointer whitespace-nowrap"
-                    title={
-                      isEn
-                        ? 'Export filtered Master Parts as a text-only Excel (.xlsx) file'
-                        : 'ส่งออกข้อมูล Master Parts ที่กรองเป็นไฟล์ Excel (.xlsx) แบบ Text ล้วน'
-                    }
-                  >
-                    {isExportingMaster ? (
-                      <Loader2 className="w-4 h-4 text-white animate-spin" />
-                    ) : (
-                      <Download className="w-4 h-4 text-white" />
-                    )}
-                    <span>
-                      {isExportingMaster
-                        ? isEn
-                          ? 'Exporting...'
-                          : 'กำลังสร้าง...'
-                        : isEn
-                        ? 'Export Excel (.xlsx)'
-                        : 'ส่งออก Excel (.xlsx)'}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleStartBulkEdit}
-                    disabled={filteredData.length === 0}
-                    className={`flex items-center justify-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 border ${
-                      filteredData.length === 0
-                        ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border-slate-300 dark:border-slate-700 cursor-not-allowed opacity-60'
-                        : 'bg-amber-600/90 hover:bg-amber-500 text-white border-amber-400/40 shadow-md active:scale-95 cursor-pointer'
-                    }`}
-                    title={isEn ? 'Edit all visible rows at once' : 'เปิดโหมดแก้ไขทุกรายการที่แสดงพร้อมกัน'}
-                  >
-                    <Edit2 className="w-3.5 h-3.5" />
-                    <span>{isEn ? `Edit All (${filteredData.length})` : `แก้ไขทั้งหมด (${filteredData.length})`}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleAddNew}
-                    className="flex items-center justify-center space-x-1.5 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 shadow-md active:scale-95 border border-blue-400/30 cursor-pointer"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>{isEn ? 'Add Master Part' : 'เพิ่ม Master Part ใหม่'}</span>
-                  </button>
-                </>
-              )}
-            </div>
           </div>
         )}
       </div>

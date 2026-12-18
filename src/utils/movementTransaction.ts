@@ -61,6 +61,32 @@ export interface MovementTransactionResult {
   stats: WmsStats;
 }
 
+export interface BatchMovementEntry {
+  zone: StorageZone;
+  bayNumber: number;
+  level: ShelfLevel;
+  palletPosition?: string;
+  locatorCode: string;
+  actualQty: number;
+  targetItemId?: string;
+  targetZone?: StorageZone;
+  targetBayNumber?: number;
+  targetLevel?: ShelfLevel;
+  targetPalletPosition?: string;
+  targetLocatorCode?: string;
+}
+
+export interface BatchMovementInput {
+  type: MovementType;
+  modelHE: string;
+  useLine: string;
+  remark: string;
+  stdQtyPerPallet?: number;
+  inboundDate?: string;
+  productionDate?: string;
+  entries: BatchMovementEntry[];
+}
+
 function resolveFacilityAndStorage(cleanZone: string): {
   storageType: 'RACK' | 'FLOW_RAIL' | 'FLOOR_STAGING';
   facilityId: string;
@@ -143,9 +169,11 @@ export function executeMovementTransaction(params: {
   masterData: MasterDataItem[];
   language?: 'th' | 'en';
   now?: Date;
+  uniqueSuffix?: string;
 }): MovementTransactionResult {
-  const { data, items, logs, stats, masterData, language = 'th', now = new Date() } = params;
+  const { data, items, logs, stats, masterData, language = 'th', now = new Date(), uniqueSuffix } = params;
   const isEn = language === 'en';
+  const idSuffix = uniqueSuffix ? `-${uniqueSuffix}` : '';
 
   const reject = (error: string): MovementTransactionResult => ({
     ok: false,
@@ -470,7 +498,7 @@ export function executeMovementTransaction(params: {
     }
 
     const newItem: InventoryItem = {
-      id: `item-${cleanZone}${bayNumber}-${level}-${cleanPalletPos || 'P1'}-${now.getTime()}`,
+      id: `item-${cleanZone}${bayNumber}-${level}-${cleanPalletPos || 'P1'}-${now.getTime()}${idSuffix}`,
       modelHE: cleanModel,
       partName: `Part ${cleanModel}`,
       quantity: actualQty,
@@ -582,7 +610,7 @@ export function executeMovementTransaction(params: {
 
     const transferredItem: InventoryItem = {
       ...sourceItem,
-      id: `item-${resolvedTarget.zone}${resolvedTarget.bayNumber}-${resolvedTarget.level}-${resolvedTarget.palletPosition || 'P1'}-${now.getTime()}`,
+      id: `item-${resolvedTarget.zone}${resolvedTarget.bayNumber}-${resolvedTarget.level}-${resolvedTarget.palletPosition || 'P1'}-${now.getTime()}${idSuffix}`,
       modelHE: cleanModel,
       partName: sourceItem.partName || `Part ${cleanModel}`,
       quantity: actualQty,
@@ -656,7 +684,7 @@ export function executeMovementTransaction(params: {
 
   const resolvedGroup = resolveLocatorGroup(targetLocText);
   const newLog: MovementLog = {
-    id: isEditMode ? `log-edit-${now.getTime()}` : `log-${now.getTime()}`,
+    id: isEditMode ? `log-edit-${now.getTime()}${idSuffix}` : `log-${now.getTime()}${idSuffix}`,
     scanInput,
     type,
     modelHE: cleanModel,
@@ -857,3 +885,227 @@ export function executeRelocateTransaction(params: {
     stats: nextStats
   };
 }
+
+export function executeBatchMovementTransaction(params: {
+  batch: BatchMovementInput;
+  items: InventoryItem[];
+  logs: MovementLog[];
+  stats: WmsStats;
+  masterData: MasterDataItem[];
+  language?: 'th' | 'en';
+  now?: Date;
+}): MovementTransactionResult {
+  const { batch, items, logs, stats, masterData, language = 'th', now = new Date() } = params;
+  const isEn = language === 'en';
+
+  const reject = (error: string): MovementTransactionResult => ({
+    ok: false,
+    error,
+    items,
+    logs,
+    stats
+  });
+
+  const { type, modelHE, useLine, remark, stdQtyPerPallet = 0, inboundDate, productionDate, entries } = batch;
+  const cleanModel = (modelHE || '').trim().toUpperCase();
+
+  if (!entries || entries.length === 0) {
+    return reject(isEn ? 'Please select at least 1 locator.' : 'กรุณาเลือกพิกัดอย่างน้อย 1 ตำแหน่ง');
+  }
+  if (!cleanModel) {
+    return reject(isEn ? 'Part No. (Model HE) is required.' : 'กรุณาระบุรหัสสินค้า (Parts No)');
+  }
+
+  if (type === 'IN') {
+    if (!(useLine || '').trim()) {
+      return reject(isEn ? 'Production Line is required.' : 'กรุณาเลือกไลน์ที่ผลิต (Production Line)');
+    }
+    if (!Number.isFinite(stdQtyPerPallet) || stdQtyPerPallet <= 0) {
+      return reject(isEn ? 'Standard Pallet Capacity must be greater than 0.' : 'กรุณากรอกความจุมาตรฐานต่อพาเลทให้มากกว่า 0');
+    }
+    if (!(productionDate || '').trim() || !/^\d{4}-\d{2}-\d{2}$/.test(productionDate!.trim())) {
+      return reject(isEn ? 'Production Date is required.' : 'กรุณาระบุวันที่ผลิต (Production Date)');
+    }
+  } else if (type === 'OUT') {
+    if (!(useLine || '').trim()) {
+      return reject(isEn ? 'Target Use Line is required.' : 'กรุณาเลือกไลน์ที่นำไปใช้ (Target Use Line)');
+    }
+  }
+
+  // Validate unique canonical source locators & destination locators before mutating
+  const seenSources = new Set<string>();
+  const seenTargets = new Set<string>();
+
+  for (let i = 0; i < entries.length; i++) {
+    const entry = entries[i];
+    const resolvedSrc = resolveCanonicalCoordinate({
+      zone: entry.zone,
+      bayNumber: entry.bayNumber,
+      level: entry.level,
+      palletPosition: entry.palletPosition,
+      locatorCode: entry.locatorCode
+    });
+    const canonSrc = resolvedSrc.canonicalLocator.toUpperCase();
+
+    if (seenSources.has(canonSrc)) {
+      return reject(
+        isEn
+          ? `Duplicate source locator in batch: ${canonSrc}`
+          : `พบพิกัดต้นทางซ้ำกันในกลุ่ม: ${canonSrc}`
+      );
+    }
+    seenSources.add(canonSrc);
+
+    if (typeof entry.actualQty !== 'number' || !Number.isFinite(entry.actualQty) || entry.actualQty <= 0) {
+      return reject(
+        isEn
+          ? `Quantity must be greater than 0 at ${canonSrc}.`
+          : `กรุณากรอกจำนวนชิ้นงานมากกว่า 0 ที่พิกัด ${canonSrc}`
+      );
+    }
+
+    if (type === 'OUT' || type === 'TRANSFER') {
+      const matchedItem = entry.targetItemId
+        ? items.find(it => it.id === entry.targetItemId)
+        : items.find(it => {
+            const itCanon = resolveCanonicalCoordinate({
+              zone: it.zone,
+              bayNumber: it.bayNumber,
+              level: it.level,
+              palletPosition: it.palletPosition,
+              locatorCode: it.locatorCode
+            }).canonicalLocator.toUpperCase();
+            return itCanon === canonSrc;
+          });
+
+      if (!matchedItem) {
+        return reject(
+          isEn
+            ? `Source pallet not found at ${canonSrc}.`
+            : `ไม่พบสต็อกพาเลทต้นทางที่พิกัด ${canonSrc}`
+        );
+      }
+
+      if (matchedItem.modelHE.trim().toUpperCase() !== cleanModel) {
+        return reject(
+          isEn
+            ? `Batch model mismatch at ${canonSrc}: found ${matchedItem.modelHE}, expected ${cleanModel}.`
+            : `พบสินค้าคนละ Model ที่พิกัด ${canonSrc} (${matchedItem.modelHE} ≠ ${cleanModel}) — ต้องเป็น Parts No. เดียวกันทั้งกลุ่ม`
+        );
+      }
+    }
+
+    if (type === 'TRANSFER') {
+      if (!entry.targetZone || !entry.targetBayNumber || !entry.targetLevel || !(entry.targetLocatorCode || '').trim()) {
+        return reject(
+          isEn
+            ? `Incomplete destination locator for ${canonSrc}.`
+            : `กรุณาระบุพิกัดปลายทางให้ครบสำหรับต้นทาง ${canonSrc}`
+        );
+      }
+      const resolvedDst = resolveCanonicalCoordinate({
+        zone: entry.targetZone,
+        bayNumber: entry.targetBayNumber,
+        level: entry.targetLevel,
+        palletPosition: entry.targetPalletPosition,
+        locatorCode: entry.targetLocatorCode
+      });
+      const canonDst = resolvedDst.canonicalLocator.toUpperCase();
+
+      if (canonDst === canonSrc) {
+        return reject(
+          isEn
+            ? `Destination ${canonDst} cannot equal source ${canonSrc}.`
+            : `พิกัดปลายทาง (${canonDst}) ต้องไม่ซ้ำกับพิกัดต้นทาง (${canonSrc})`
+        );
+      }
+
+      if (seenTargets.has(canonDst)) {
+        return reject(
+          isEn
+            ? `Duplicate destination locator ${canonDst} in batch.`
+            : `พบพิกัดปลายทางซ้ำกันในกลุ่ม (${canonDst}) — 1 พาเลทต่อ 1 พิกัดปลายทางเท่านั้น`
+        );
+      }
+      seenTargets.add(canonDst);
+    }
+  }
+
+  let workingItems = items.map(it => ({ ...it }));
+  let workingLogs = [...logs];
+  let workingStats = { ...stats };
+
+  const batchTimeTag = now.toISOString().slice(11, 16);
+  const effectiveStdCap = stdQtyPerPallet > 0 ? stdQtyPerPallet : getModelStdCapacity(cleanModel, masterData);
+
+  for (let idx = 0; idx < entries.length; idx++) {
+    const entry = entries[idx];
+    const stepNow = new Date(now.getTime() + idx);
+    const resolvedSrc = resolveCanonicalCoordinate({
+      zone: entry.zone,
+      bayNumber: entry.bayNumber,
+      level: entry.level,
+      palletPosition: entry.palletPosition,
+      locatorCode: entry.locatorCode
+    });
+
+    const scanInput =
+      type === 'TRANSFER'
+        ? `${cleanModel}_BATCH_XFER_${resolvedSrc.canonicalLocator}`
+        : `${cleanModel}_${inboundDate || getBangkokDateString(now)}_${batchTimeTag}_${useLine || 'NA'}_${entry.actualQty}`;
+
+    const stepResult = executeMovementTransaction({
+      data: {
+        type,
+        scanInput,
+        modelHE: cleanModel,
+        zone: resolvedSrc.zone,
+        bayNumber: resolvedSrc.bayNumber,
+        level: resolvedSrc.level,
+        quantityCheck: null,
+        actualQty: entry.actualQty,
+        referenceSource: type === 'TRANSFER' ? 'TRANSFER' : 'NONE',
+        useLine: useLine || '',
+        remark: remark || '',
+        stdQtyPerPallet: type === 'IN' ? effectiveStdCap : undefined,
+        protectionMethod: 'NOT_APPLICABLE',
+        palletPosition: resolvedSrc.palletPosition,
+        locatorCode: resolvedSrc.canonicalLocator,
+        targetItemId: entry.targetItemId,
+        targetZone: entry.targetZone,
+        targetBayNumber: entry.targetBayNumber,
+        targetLevel: entry.targetLevel,
+        targetPalletPosition: entry.targetPalletPosition,
+        targetLocatorCode: entry.targetLocatorCode,
+        inboundDate: type === 'IN' ? inboundDate : undefined,
+        productionDate: type === 'IN' ? productionDate : undefined,
+        wrappingDate: undefined
+      },
+      items: workingItems,
+      logs: workingLogs,
+      stats: workingStats,
+      masterData,
+      language,
+      now: stepNow,
+      uniqueSuffix: `b${idx + 1}`
+    });
+
+    if (!stepResult.ok) {
+      return reject(
+        `[${resolvedSrc.canonicalLocator}] ${stepResult.error || (isEn ? 'Batch transaction failed.' : 'บันทึกรายการแบบกลุ่มไม่สำเร็จ')}`
+      );
+    }
+
+    workingItems = stepResult.items;
+    workingLogs = stepResult.logs;
+    workingStats = stepResult.stats;
+  }
+
+  return {
+    ok: true,
+    items: workingItems,
+    logs: workingLogs,
+    stats: workingStats
+  };
+}
+

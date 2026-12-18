@@ -39,15 +39,25 @@ import {
   ArrowRight,
   Flame,
   Pencil,
-  Lock
+  Lock,
+  Layers
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { QRScanner } from './QRScanner';
 import { getModelStdCapacity, evaluatePalletCapacity, validateSlotPlacement } from '../utils/inventoryConsistency';
-import { checkOutboundQuarantineBlock } from '../utils/movementTransaction';
+import { BatchMovementEntry, BatchMovementInput, checkOutboundQuarantineBlock } from '../utils/movementTransaction';
 import { resolveCanonicalCoordinate } from '../utils/locatorUtils';
 import { parseA5TentLocator } from '../utils/a5TentLocatorParser';
 import { getBangkokDateString } from '../utils/vinylWrappingRule';
+import {
+  BATCH_ZONE_AREAS,
+  buildCanonicalSlotMap,
+  inferAreaFromZone,
+  resolveSlotEntry,
+  SelectedLocatorSlot,
+  ZoneAreaKey,
+} from '../utils/multiLocatorHelper';
+import { BatchScannerSection, BatchSlotRow } from './BatchScannerSection';
 import {
   MovementReferenceSource,
   NO_GAP_LABEL,
@@ -90,6 +100,10 @@ interface QuickScannerModalProps {
     wrappingDate?: string;
     isEditMode?: boolean;
   }) => { ok: boolean; error?: string } | void;
+  onSaveBatchMovement?: (batch: BatchMovementInput) => { ok: boolean; error?: string } | void;
+  initialBatchSlots?: SelectedLocatorSlot[];
+  initialBatchMode?: boolean;
+  onBatchSuccess?: () => void;
   initialZone?: StorageZone;
   initialBayNumber?: number;
   initialLevel?: ShelfLevel;
@@ -103,6 +117,8 @@ interface QuickScannerModalProps {
   targetUseLines?: TargetUseLineMaster[];
   masterData?: MasterDataItem[];
 }
+
+const EMPTY_BATCH_SLOTS: SelectedLocatorSlot[] = [];
 
 export interface LearnedPart {
   modelHE: string;
@@ -165,6 +181,10 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
   isOpen,
   onClose,
   onSaveMovement,
+  onSaveBatchMovement,
+  initialBatchSlots = EMPTY_BATCH_SLOTS,
+  initialBatchMode = false,
+  onBatchSuccess,
   initialZone = 'E',
   initialBayNumber = 6,
   initialLevel = 1,
@@ -256,6 +276,17 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
   const [showAdvancedSettings, setShowAdvancedSettings] = useState<boolean>(false);
   const [remark, setRemark] = useState<string>('');
   const [batchMode, setBatchMode] = useState<boolean>(false);
+
+  // Multi-Locator Batch Mode States
+  const [multiLocatorMode, setMultiLocatorMode] = useState<boolean>(false);
+  const [batchRows, setBatchRows] = useState<BatchSlotRow[]>([]);
+  const [batchDefaultQty, setBatchDefaultQty] = useState<number>(0);
+  const [pickerArea, setPickerArea] = useState<ZoneAreaKey>('A2_RAIL');
+  const [pickerZoneId, setPickerZoneId] = useState<string>('R1');
+  const [pickerSubFilter, setPickerSubFilter] = useState<number>(1);
+  const [transferArea, setTransferArea] = useState<ZoneAreaKey>('A2_RAIL');
+  const [transferZoneId, setTransferZoneId] = useState<string>('R1');
+  const [transferSubFilter, setTransferSubFilter] = useState<number>(1);
 
   // Dropdown container ref
   const modelDropdownRef = useRef<HTMLDivElement>(null);
@@ -772,8 +803,50 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
       setTargetA5Row(0);
       setTargetA5Col(0);
       setTargetPalletPosition('');
+
+      // Multi-Locator Batch Mode initialization
+      const shouldStartBatch = !isEditMode && Boolean(initialBatchMode || (initialBatchSlots && initialBatchSlots.length > 0));
+      setMultiLocatorMode(shouldStartBatch);
+      const areaSeedZone = initialBatchSlots?.[0]?.zone || effZone || 'R1';
+      const inferredArea = inferAreaFromZone(String(areaSeedZone));
+      const areaMeta = BATCH_ZONE_AREAS.find((a) => a.key === inferredArea) || BATCH_ZONE_AREAS[0];
+      const seedZoneStr = String(areaSeedZone).toUpperCase();
+      const matchedAreaZone =
+        areaMeta.zones.find((z) => z.id.toUpperCase() === seedZoneStr)?.id || areaMeta.zones[0].id;
+      setPickerArea(inferredArea);
+      setPickerZoneId(matchedAreaZone);
+      setPickerSubFilter(1);
+      setTransferArea(inferredArea);
+      setTransferZoneId(matchedAreaZone);
+      setTransferSubFilter(1);
+      setBatchDefaultQty(0);
+
+      if (initialBatchSlots && initialBatchSlots.length > 0 && !isEditMode) {
+        const slotMap = buildCanonicalSlotMap(existingItems);
+        const hydratedRows: BatchSlotRow[] = initialBatchSlots.map((rawSlot) => {
+          const freshItem = rawSlot.item ?? slotMap.get(rawSlot.locatorCode.toUpperCase()) ?? null;
+          return {
+            slot: { ...rawSlot, item: freshItem },
+            qty: initialMode === 'IN' ? 0 : (freshItem?.quantity || 0),
+            targetSlot: null,
+          };
+        });
+        setBatchRows(hydratedRows);
+
+        const firstOccupied = hydratedRows.find((r) => Boolean(r.slot.item))?.slot.item;
+        if (firstOccupied && initialMode !== 'IN') {
+          setModelHE(firstOccupied.modelHE);
+          setModelSearchQuery(firstOccupied.modelHE);
+          setStdQtyPerPallet(firstOccupied.stdQtyPerPallet || getModelStdCapacity(firstOccupied.modelHE, masterData));
+          if (initialMode === 'OUT') {
+            setUseLine(firstOccupied.useLine || '');
+          }
+        }
+      } else {
+        setBatchRows([]);
+      }
     }
-  }, [isOpen, isEditMode, initialZone, initialBayNumber, initialLevel, initialMode, initialLocatorCode, initialPalletPosition, initialItem, existingItems]);
+  }, [isOpen, isEditMode, initialBatchMode, initialBatchSlots, initialZone, initialBayNumber, initialLevel, initialMode, initialLocatorCode, initialPalletPosition, initialItem, existingItems]);
 
   // Max Bays / Rows Calculation
   const getMaxBaysForZone = (z: string): number => {
@@ -802,7 +875,21 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
     setManualTime(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
   };
 
-  // Select Model from Dropdown or Chip (ONLY auto-fills stdQty when found in Master Parts; leaves blank otherwise)
+  // Match Master Parts useLine against configured useLines (case-insensitive, supports "HE2" or "Line HE2")
+  const resolveMasterUseLine = (rawLine?: string): string => {
+    const clean = String(rawLine || '').trim();
+    if (!clean) return '';
+    const upper = clean.toUpperCase();
+    const matched = useLines.find(
+      (l) =>
+        l.id.trim().toUpperCase() === upper ||
+        l.name.trim().toUpperCase() === upper ||
+        `LINE ${l.id.trim().toUpperCase()}` === upper
+    );
+    return matched ? matched.id : clean;
+  };
+
+  // Select Model from Dropdown or Chip (Auto-fills both stdQtyPerPallet and useLine from Master Parts)
   const handleSelectModel = (selectedModel: string) => {
     setModelHE(selectedModel);
     setModelSearchQuery(selectedModel);
@@ -816,8 +903,70 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
       setStdQtyPerPallet(0);
     }
 
+    if (type === 'IN' && masterMatch?.useLine) {
+      const resolvedLine = resolveMasterUseLine(masterMatch.useLine);
+      if (resolvedLine) {
+        setUseLine(resolvedLine);
+      }
+    }
+
     if (!hasExternalScan) {
       setActualQty(0);
+    }
+  };
+
+  // Batch-mode Part No selection (auto-fills stdQtyPerPallet, production line, and suggests default pallet qty)
+  const handleSelectModelForBatch = (selectedModel: string) => {
+    setModelHE(selectedModel);
+    setModelSearchQuery(selectedModel);
+    setValidationError(null);
+
+    const masterMatch = masterData.find(
+      (m) => m.modelHE.trim().toUpperCase() === selectedModel.trim().toUpperCase()
+    );
+    const nextStd = masterMatch && Number(masterMatch.stdQtyPerPallet) > 0 ? masterMatch.stdQtyPerPallet : 0;
+    setStdQtyPerPallet(nextStd);
+
+    if (type === 'IN' && masterMatch?.useLine) {
+      const resolvedLine = resolveMasterUseLine(masterMatch.useLine);
+      if (resolvedLine) setUseLine(resolvedLine);
+    }
+
+    if (type === 'IN' && nextStd > 0 && batchDefaultQty === 0) {
+      setBatchDefaultQty(nextStd);
+      setBatchRows((prev) => prev.map((r) => (r.qty <= 0 ? { ...r, qty: nextStd } : r)));
+    }
+  };
+
+  // Toggle between Single Locator and Multi-Locator Batch mode
+  const handleToggleMultiLocatorMode = (nextMulti: boolean) => {
+    if (isEditMode) return;
+    setMultiLocatorMode(nextMulti);
+    setValidationError(null);
+    setHasAttemptedSubmit(false);
+
+    if (nextMulti && batchRows.length === 0) {
+      const slotMap = buildCanonicalSlotMap(existingItems);
+      const currentEntry = resolveSlotEntry(
+        {
+          zone,
+          bayNumber: isA5TentZone(zone) ? a5Col : bayNumber,
+          level: isA5TentZone(zone) ? (a5Row as ShelfLevel) : level,
+          palletPosition: isA5TentZone(zone) ? undefined : palletPosition,
+          locatorCode: effectiveCurrentLocator,
+          item: currentSlotItem || null,
+        },
+        slotMap
+      );
+      if (type === 'IN' && !currentEntry.item) {
+        const seedQty = actualQty > 0 ? actualQty : batchDefaultQty > 0 ? batchDefaultQty : 0;
+        setBatchRows([{ slot: currentEntry, qty: seedQty, targetSlot: null }]);
+      } else if ((type === 'OUT' || type === 'TRANSFER') && currentEntry.item) {
+        setBatchRows([{ slot: currentEntry, qty: actualQty > 0 ? actualQty : currentEntry.item.quantity, targetSlot: null }]);
+        if (!modelHE.trim()) {
+          setModelHE(currentEntry.item.modelHE);
+        }
+      }
     }
   };
 
@@ -872,15 +1021,19 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
       setScannedQrQty(parsedQr.qty);
       setManualReferenceQtyInput('');
 
+      let resolvedLine = parsedQr.useLine ? resolveMasterUseLine(parsedQr.useLine) : '';
       if (type === 'IN') {
         setModelHE(parsedQr.modelHE);
         setModelSearchQuery(parsedQr.modelHE);
         const masterMatch = masterData.find(m => m.modelHE.trim().toUpperCase() === parsedQr.modelHE.toUpperCase());
         setStdQtyPerPallet(masterMatch && masterMatch.stdQtyPerPallet > 0 ? masterMatch.stdQtyPerPallet : 0);
+        if (!resolvedLine && masterMatch?.useLine) {
+          resolvedLine = resolveMasterUseLine(masterMatch.useLine);
+        }
       }
       if (parsedQr.labelDate) setQrLabelDate(parsedQr.labelDate);
       if (parsedQr.labelTime) setManualTime(parsedQr.labelTime);
-      if (parsedQr.useLine) setUseLine(parsedQr.useLine);
+      if (resolvedLine) setUseLine(resolvedLine);
       setActualQty(parsedQr.qty);
       return;
     }
@@ -961,12 +1114,23 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
       }
     }
 
-    // 3. Partial Kanban typing assist (without setting scannedQrQty until all 5 fields are valid)
+    // 3. Partial Kanban typing or single Part No. scan assist (without setting scannedQrQty until all 5 fields are valid)
     const parts = trimmed.split('_');
+    const hasExplicitLineSegment = parts.length >= 4 && /^[A-Z0-9-]{1,20}$/i.test(parts[3].trim());
     if (type === 'IN' && parts.length >= 1 && parts[0].length >= 3) {
       const parsedModel = parts[0].toUpperCase();
       setModelHE(parsedModel);
       setModelSearchQuery(parsedModel);
+      const masterMatch = masterData.find(m => m.modelHE.trim().toUpperCase() === parsedModel);
+      if (masterMatch) {
+        if (Number(masterMatch.stdQtyPerPallet) > 0) {
+          setStdQtyPerPallet(masterMatch.stdQtyPerPallet);
+        }
+        if (!hasExplicitLineSegment && masterMatch.useLine) {
+          const resolvedLine = resolveMasterUseLine(masterMatch.useLine);
+          if (resolvedLine) setUseLine(resolvedLine);
+        }
+      }
     }
     if (parts.length >= 2 && /^\d{4}-\d{2}-\d{2}$/.test(parts[1])) {
       setQrLabelDate(parts[1]);
@@ -974,8 +1138,8 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
     if (parts.length >= 3 && /^\d{1,2}:\d{2}$/.test(parts[2])) {
       setManualTime(parts[2]);
     }
-    if (parts.length >= 4 && /^[A-Z0-9-]{1,20}$/i.test(parts[3].trim())) {
-      setUseLine(parts[3].trim().toUpperCase());
+    if (hasExplicitLineSegment) {
+      setUseLine(resolveMasterUseLine(parts[3].trim().toUpperCase()));
     }
   };
 
@@ -993,9 +1157,162 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
     setTimeout(() => setCopiedQR(false), 2000);
   };
 
+  // Batch Submit Handler (Atomic Multi-Locator Execution)
+  const handleBatchSubmit = () => {
+    if (submittingRef.current || isSubmitting) return;
+    setValidationError(null);
+    setHasAttemptedSubmit(true);
+
+    const cleanModel = modelHE.trim().toUpperCase();
+    if (batchRows.length === 0) {
+      setValidationError('⚠️ กรุณาเลือกพิกัดอย่างน้อย 1 ตำแหน่งในกลุ่ม');
+      return;
+    }
+    if (!cleanModel) {
+      setValidationError('⚠️ กรุณาระบุรหัสสินค้า (Parts No) สำหรับกลุ่มนี้');
+      return;
+    }
+
+    if (type === 'IN') {
+      if (!Number.isFinite(stdQtyPerPallet) || stdQtyPerPallet <= 0) {
+        setValidationError('⚠️ กรุณากรอกความจุมาตรฐานต่อพาเลท (มากกว่า 0)');
+        return;
+      }
+      if (!useLine.trim()) {
+        setValidationError('⚠️ กรุณาเลือกไลน์ที่ผลิต (Production Line)');
+        return;
+      }
+      if (!productionDate.trim()) {
+        setValidationError('⚠️ กรุณาระบุวันที่ผลิต (Production Date)');
+        return;
+      }
+    } else if (type === 'OUT') {
+      if (!useLine.trim()) {
+        setValidationError('⚠️ กรุณาเลือกไลน์ที่นำไปใช้ (Target Use Line)');
+        return;
+      }
+    }
+
+    const seenTargets = new Set<string>();
+    const entries: BatchMovementEntry[] = [];
+
+    for (let i = 0; i < batchRows.length; i++) {
+      const row = batchRows[i];
+      if (!Number.isFinite(row.qty) || row.qty <= 0) {
+        setValidationError(`⚠️ กรุณากรอกจำนวนชิ้นงานมากกว่า 0 ที่พิกัด ${row.slot.locatorCode}`);
+        return;
+      }
+
+      if (type === 'IN') {
+        if (row.slot.item) {
+          setValidationError(`⚠️ พิกัด ${row.slot.locatorCode} มีสินค้าอยู่แล้ว กรุณาลบออกก่อนรับเข้าแบบกลุ่ม`);
+          return;
+        }
+      } else {
+        if (!row.slot.item) {
+          setValidationError(`⚠️ ไม่พบสต็อกพาเลทต้นทางที่พิกัด ${row.slot.locatorCode}`);
+          return;
+        }
+        if (row.slot.item.modelHE.trim().toUpperCase() !== cleanModel) {
+          setValidationError(`⚠️ พิกัด ${row.slot.locatorCode} มีรหัสสินค้า ${row.slot.item.modelHE} ไม่ตรงกับกลุ่ม (${cleanModel})`);
+          return;
+        }
+        if (row.qty > row.slot.item.quantity) {
+          setValidationError(
+            `⚠️ จำนวนที่พิกัด ${row.slot.locatorCode} (${row.qty.toLocaleString()}) เกินยอดคงเหลือ (${row.slot.item.quantity.toLocaleString()} ชิ้น)`
+          );
+          return;
+        }
+        if (type === 'OUT') {
+          const qBlock = checkOutboundQuarantineBlock(row.slot.item, language as 'th' | 'en');
+          if (qBlock.blocked) {
+            setValidationError(`⛔ [${row.slot.locatorCode}] ${qBlock.reason || 'สินค้าติดสถานะกักกัน (HOLD) ห้ามเบิกออก'}`);
+            return;
+          }
+        }
+      }
+
+      if (type === 'TRANSFER') {
+        if (!row.targetSlot) {
+          setValidationError(`⚠️ กรุณาเลือกพิกัดปลายทางสำหรับต้นทาง ${row.slot.locatorCode}`);
+          return;
+        }
+        const dstUpper = row.targetSlot.locatorCode.toUpperCase();
+        if (dstUpper === row.slot.locatorCode.toUpperCase()) {
+          setValidationError(`⚠️ พิกัดปลายทาง (${dstUpper}) ต้องไม่ซ้ำกับพิกัดต้นทาง`);
+          return;
+        }
+        if (seenTargets.has(dstUpper)) {
+          setValidationError(`⚠️ พบพิกัดปลายทางซ้ำกันในกลุ่ม: ${dstUpper}`);
+          return;
+        }
+        if (row.targetSlot.item) {
+          setValidationError(`⚠️ พิกัดปลายทาง ${dstUpper} มีสินค้าอยู่แล้ว`);
+          return;
+        }
+        seenTargets.add(dstUpper);
+      }
+
+      entries.push({
+        zone: row.slot.zone,
+        bayNumber: row.slot.bayNumber,
+        level: row.slot.level,
+        palletPosition: row.slot.palletPosition,
+        locatorCode: row.slot.locatorCode,
+        actualQty: row.qty,
+        targetItemId: row.slot.item?.id,
+        targetZone: row.targetSlot?.zone,
+        targetBayNumber: row.targetSlot?.bayNumber,
+        targetLevel: row.targetSlot?.level,
+        targetPalletPosition: row.targetSlot?.palletPosition,
+        targetLocatorCode: row.targetSlot?.locatorCode,
+      });
+    }
+
+    if (!onSaveBatchMovement) {
+      setValidationError('⚠️ ไม่พบตัวจัดการบันทึกรายการแบบกลุ่ม');
+      return;
+    }
+
+    submittingRef.current = true;
+    setIsSubmitting(true);
+
+    const res = onSaveBatchMovement({
+      type,
+      modelHE: cleanModel,
+      useLine,
+      remark,
+      stdQtyPerPallet: type === 'IN' ? stdQtyPerPallet : undefined,
+      inboundDate: type === 'IN' ? manualDate : undefined,
+      productionDate: type === 'IN' ? productionDate : undefined,
+      entries,
+    });
+
+    if (res && res.ok === false) {
+      submittingRef.current = false;
+      setIsSubmitting(false);
+      setValidationError(res.error || '⚠️ ไม่สามารถบันทึกรายการแบบกลุ่มได้');
+      return;
+    }
+
+    if (!availableModels.some((m) => m.modelHE.toUpperCase() === cleanModel)) {
+      handleLearnNewPart(cleanModel, 'Custom Added Part', batchRows[0]?.qty || stdQtyPerPallet);
+    }
+
+    const totalSum = batchRows.reduce((s, r) => s + (Number(r.qty) || 0), 0);
+    const actText = type === 'IN' ? 'รับเข้าแบบกลุ่ม' : type === 'OUT' ? 'เบิกออกแบบกลุ่ม' : 'ย้ายพิกัดแบบกลุ่ม';
+    setSuccessMessage(`✅ บันทึก${actText} ${cleanModel} (${batchRows.length} พาเลท • รวม ${totalSum.toLocaleString()} ชิ้น) สำเร็จ!`);
+    onBatchSuccess?.();
+    setTimeout(() => onClose(), 900);
+  };
+
   // Form Submit Handler (AUD-06: atomic validation & synchronous submit lock)
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (multiLocatorMode && !isEditMode) {
+      handleBatchSubmit();
+      return;
+    }
     if (submittingRef.current || isSubmitting) return;
     setValidationError(null);
     setHasAttemptedSubmit(true);
@@ -1188,6 +1505,18 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
     ).slice(0, 15);
   }, [existingItems, itemFilterQuery]);
 
+  const batchTotalQty = useMemo(
+    () => batchRows.reduce((s, r) => s + (Number(r.qty) || 0), 0),
+    [batchRows]
+  );
+
+  const batchBlockedByQuarantine = useMemo(() => {
+    if (!multiLocatorMode || type !== 'OUT') return false;
+    return batchRows.some(
+      (r) => r.slot.item && checkOutboundQuarantineBlock(r.slot.item, language as 'th' | 'en').blocked
+    );
+  }, [multiLocatorMode, type, batchRows, language]);
+
   // ALL HOOKS EXECUTED ABOVE. Early return placed cleanly after all hooks:
   if (!isOpen) return null;
 
@@ -1195,18 +1524,22 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 dark:bg-slate-950/85 backdrop-blur-xs animate-fadeIn">
-      {/* POPUP CONTAINER - Visible Frame, Expands Cleanly for Mobile/iPad Camera */}
+      {/* POPUP CONTAINER - Visible Frame, Expands Cleanly for Multi-Locator Batch or Camera */}
       <div
         className={`bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-2xl w-full text-slate-900 dark:text-slate-100 shadow-2xl relative flex flex-col overflow-hidden transition-[max-width,max-height] duration-150 ${
-          cameraActive ? 'max-w-xl max-h-[92dvh]' : 'max-w-lg max-h-[85vh]'
+          multiLocatorMode && !isEditMode
+            ? 'max-w-3xl max-h-[90dvh]'
+            : cameraActive
+            ? 'max-w-xl max-h-[92dvh]'
+            : 'max-w-lg max-h-[85vh]'
         }`}
       >
         
         {/* ========================================================================= */}
         {/* 1. HEADER (CLEAN & MODERN)                                                */}
         {/* ========================================================================= */}
-        <div className="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/80 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2">
+        <div className="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/80 flex items-center justify-between shrink-0 gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <div className={`p-1.5 rounded-lg shrink-0 ${
               isEditMode
                 ? 'bg-amber-50 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-500/30'
@@ -1216,21 +1549,29 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                 ? 'bg-blue-50 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-500/30'
                 : 'bg-purple-50 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400 border border-purple-200 dark:border-purple-500/30'
             }`}>
-              {isEditMode ? <Pencil className="w-4 h-4" /> : type === 'IN' ? <ArrowDownRight className="w-4 h-4" /> : type === 'OUT' ? <ArrowUpRight className="w-4 h-4" /> : <ArrowRightLeft className="w-4 h-4" />}
+              {isEditMode ? <Pencil className="w-4 h-4" /> : multiLocatorMode ? <Layers className="w-4 h-4" /> : type === 'IN' ? <ArrowDownRight className="w-4 h-4" /> : type === 'OUT' ? <ArrowUpRight className="w-4 h-4" /> : <ArrowRightLeft className="w-4 h-4" />}
             </div>
-            <div>
-              <h3 className="font-black text-sm tracking-tight text-slate-900 dark:text-white flex items-center gap-1.5">
+            <div className="min-w-0">
+              <h3 className="font-black text-sm tracking-tight text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
                 <span>
                   {isEditMode
                     ? '✏️ แก้ไขข้อมูลรับเข้าเดิม (Edit Stock IN)'
+                    : multiLocatorMode
+                    ? type === 'IN'
+                      ? '📥 รับเข้าสินค้าแบบกลุ่ม (Batch IN)'
+                      : type === 'OUT'
+                      ? '📤 เบิกออกสินค้าแบบกลุ่ม (Batch OUT)'
+                      : '🔄 ย้ายพิกัดแบบกลุ่ม (Batch Transfer)'
                     : type === 'IN'
                     ? '📥 รับเข้าสินค้า (Stock IN)'
                     : type === 'OUT'
                     ? '📤 เบิกออกสินค้า (Stock OUT)'
                     : '🔄 ย้ายพิกัดสินค้า (Transfer)'}
                 </span>
-                <span className="text-[9.5px] font-mono px-1 py-0.2 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-400 rounded">
-                  {effectiveCurrentLocator}
+                <span className="text-[9.5px] font-mono px-1.5 py-0.5 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded">
+                  {multiLocatorMode && !isEditMode
+                    ? `${batchRows.length} พิกัด • ${batchTotalQty.toLocaleString()} ชิ้น`
+                    : effectiveCurrentLocator}
                 </span>
               </h3>
             </div>
@@ -1261,92 +1602,157 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
             </div>
           </div>
         ) : (
-          <div className="px-3 pt-2 pb-1 bg-slate-50/70 dark:bg-slate-950/40 shrink-0">
-            <div className="grid grid-cols-3 gap-1 p-0.5 bg-slate-100 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800">
-              <button
-                type="button"
-                onClick={() => {
-                  setType('IN');
-                  setValidationError(null);
-                  setHasAttemptedSubmit(false);
-                  setManualReferenceQtyInput('');
-                  if (!targetItemObj) {
-                    setModelHE('');
-                    setModelSearchQuery('');
-                    setActualQty(0);
+          <div className="px-3 pt-2 pb-1 bg-slate-50/70 dark:bg-slate-950/40 shrink-0 space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="grid grid-cols-3 gap-1 p-0.5 bg-slate-100 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 flex-1 min-w-[230px]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setType('IN');
+                    setValidationError(null);
+                    setHasAttemptedSubmit(false);
+                    setManualReferenceQtyInput('');
+                    if (multiLocatorMode) {
+                      setBatchRows((prev) =>
+                        prev
+                          .filter((r) => !r.slot.item)
+                          .map((r) => ({ ...r, targetSlot: null }))
+                      );
+                      setModelHE('');
+                      setModelSearchQuery('');
+                      setStdQtyPerPallet(0);
+                      setUseLine('');
+                    } else if (!targetItemObj) {
+                      setModelHE('');
+                      setModelSearchQuery('');
+                      setActualQty(0);
+                      setScannedQrQty(null);
+                      setHasExternalScan(false);
+                      setStdQtyPerPallet(0);
+                      setUseLine('');
+                      setProductionDate('');
+                      setScanInput('');
+                    }
+                  }}
+                  className={`h-8 rounded-lg font-black text-xs flex items-center justify-center gap-1 transition-all ${
+                    type === 'IN'
+                      ? 'bg-emerald-600 text-white shadow-sm ring-1 ring-emerald-400'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-white dark:hover:bg-slate-800/60'
+                  }`}
+                >
+                  <ArrowDownRight className="w-3.5 h-3.5" />
+                  <span>รับเข้า (IN)</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setType('OUT');
+                    setValidationError(null);
+                    setHasAttemptedSubmit(false);
                     setScannedQrQty(null);
+                    setManualReferenceQtyInput('');
                     setHasExternalScan(false);
-                    setStdQtyPerPallet(0);
-                    setUseLine('');
-                    setProductionDate('');
                     setScanInput('');
-                  }
-                }}
-                className={`h-8 rounded-lg font-black text-xs flex items-center justify-center gap-1 transition-all ${
-                  type === 'IN'
-                    ? 'bg-emerald-600 text-white shadow-sm ring-1 ring-emerald-400'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-white dark:hover:bg-slate-800/60'
-                }`}
-              >
-                <ArrowDownRight className="w-3.5 h-3.5" />
-                <span>รับเข้า (IN)</span>
-              </button>
+                    setCameraActive(false);
+                    setManualDate(getBangkokDateString(new Date()));
+                    if (multiLocatorMode) {
+                      const occupiedOnly = batchRows
+                        .filter((r) => Boolean(r.slot.item))
+                        .map((r) => ({ ...r, qty: r.slot.item?.quantity || r.qty, targetSlot: null }));
+                      setBatchRows(occupiedOnly);
+                      const firstItem = occupiedOnly[0]?.slot.item;
+                      if (firstItem) {
+                        setModelHE(firstItem.modelHE);
+                        setUseLine(firstItem.useLine || '');
+                      } else {
+                        setModelHE('');
+                        setUseLine('');
+                      }
+                    } else if (currentSlotItem) {
+                      setActualQty(currentSlotItem.quantity);
+                      setUseLine(currentSlotItem.useLine || '');
+                    }
+                  }}
+                  className={`h-8 rounded-lg font-black text-xs flex items-center justify-center gap-1 transition-all ${
+                    type === 'OUT'
+                      ? 'bg-blue-600 text-white shadow-sm ring-1 ring-blue-400'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-white dark:hover:bg-slate-800/60'
+                  }`}
+                >
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                  <span>เบิกออก (OUT)</span>
+                </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setType('OUT');
-                  setValidationError(null);
-                  setHasAttemptedSubmit(false);
-                  setScannedQrQty(null);
-                  setManualReferenceQtyInput('');
-                  setHasExternalScan(false);
-                  setScanInput('');
-                  setCameraActive(false);
-                  setManualDate(getBangkokDateString(new Date()));
-                  if (currentSlotItem) {
-                    setActualQty(currentSlotItem.quantity);
-                    setUseLine(currentSlotItem.useLine || '');
-                  }
-                }}
-                className={`h-8 rounded-lg font-black text-xs flex items-center justify-center gap-1 transition-all ${
-                  type === 'OUT'
-                    ? 'bg-blue-600 text-white shadow-sm ring-1 ring-blue-400'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-white dark:hover:bg-slate-800/60'
-                }`}
-              >
-                <ArrowUpRight className="w-3.5 h-3.5" />
-                <span>เบิกออก (OUT)</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setType('TRANSFER');
+                    setValidationError(null);
+                    setHasAttemptedSubmit(false);
+                    setScannedQrQty(null);
+                    setManualReferenceQtyInput('');
+                    setHasExternalScan(false);
+                    setScanInput('');
+                    if (multiLocatorMode) {
+                      const occupiedOnly = batchRows
+                        .filter((r) => Boolean(r.slot.item))
+                        .map((r) => ({ ...r, qty: r.slot.item?.quantity || r.qty, targetSlot: null }));
+                      setBatchRows(occupiedOnly);
+                      const firstItem = occupiedOnly[0]?.slot.item;
+                      if (firstItem) {
+                        setModelHE(firstItem.modelHE);
+                      } else {
+                        setModelHE('');
+                      }
+                    } else {
+                      setActualQty(0);
+                      setTargetZone('');
+                      setTargetBayNumber(0);
+                      setTargetLevel(0);
+                      setTargetA5Group(0);
+                      setTargetA5Row(0);
+                      setTargetA5Col(0);
+                      setTargetPalletPosition('');
+                    }
+                  }}
+                  className={`h-8 rounded-lg font-black text-xs flex items-center justify-center gap-1 transition-all ${
+                    type === 'TRANSFER'
+                      ? 'bg-purple-600 text-white shadow-sm ring-1 ring-purple-400'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-white dark:hover:bg-slate-800/60'
+                  }`}
+                >
+                  <ArrowRightLeft className="w-3.5 h-3.5" />
+                  <span>ย้ายพิกัด</span>
+                </button>
+              </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setType('TRANSFER');
-                  setValidationError(null);
-                  setHasAttemptedSubmit(false);
-                  setScannedQrQty(null);
-                  setManualReferenceQtyInput('');
-                  setHasExternalScan(false);
-                  setScanInput('');
-                  setActualQty(0);
-                  setTargetZone('');
-                  setTargetBayNumber(0);
-                  setTargetLevel(0);
-                  setTargetA5Group(0);
-                  setTargetA5Row(0);
-                  setTargetA5Col(0);
-                  setTargetPalletPosition('');
-                }}
-                className={`h-8 rounded-lg font-black text-xs flex items-center justify-center gap-1 transition-all ${
-                  type === 'TRANSFER'
-                    ? 'bg-purple-600 text-white shadow-sm ring-1 ring-purple-400'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-white dark:hover:bg-slate-800/60'
-                }`}
-              >
-                <ArrowRightLeft className="w-3.5 h-3.5" />
-                <span>ย้ายพิกัด</span>
-              </button>
+              {/* Single vs Multi-Locator Segmented Switcher */}
+              <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleToggleMultiLocatorMode(false)}
+                  className={`h-8 px-2.5 rounded-lg text-[11px] font-black transition-all whitespace-nowrap ${
+                    !multiLocatorMode
+                      ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  ทีละพิกัด
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleToggleMultiLocatorMode(true)}
+                  className={`h-8 px-2.5 rounded-lg text-[11px] font-black flex items-center gap-1 transition-all whitespace-nowrap ${
+                    multiLocatorMode
+                      ? 'bg-emerald-600 text-white shadow-xs ring-1 ring-emerald-400'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <Layers className="w-3 h-3" />
+                  <span>หลายพิกัด</span>
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -1371,7 +1777,49 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
         {/* 3. SCROLLABLE FORM BODY (CONCISE & UNCLUTTERED)                            */}
         {/* ========================================================================= */}
         <form noValidate onSubmit={handleSubmit} className="px-3 sm:px-4 py-2 space-y-2.5 overflow-y-auto flex-1 text-xs">
-
+          {multiLocatorMode && !isEditMode ? (
+            <BatchScannerSection
+              type={type}
+              modelHE={modelHE}
+              matchedMasterPart={matchedMasterPart}
+              hasMasterCapacity={hasMasterCapacity}
+              stdQtyPerPallet={stdQtyPerPallet}
+              setStdQtyPerPallet={setStdQtyPerPallet}
+              useLine={useLine}
+              setUseLine={setUseLine}
+              useLines={useLines}
+              outLineOptions={outLineOptions}
+              manualDate={manualDate}
+              setManualDate={setManualDate}
+              onSetDateToToday={setDateToToday}
+              productionDate={productionDate}
+              setProductionDate={setProductionDate}
+              remark={remark}
+              setRemark={setRemark}
+              existingItems={existingItems}
+              batchRows={batchRows}
+              setBatchRows={setBatchRows}
+              batchDefaultQty={batchDefaultQty}
+              setBatchDefaultQty={setBatchDefaultQty}
+              pickerArea={pickerArea}
+              setPickerArea={setPickerArea}
+              pickerZoneId={pickerZoneId}
+              setPickerZoneId={setPickerZoneId}
+              pickerSubFilter={pickerSubFilter}
+              setPickerSubFilter={setPickerSubFilter}
+              transferArea={transferArea}
+              setTransferArea={setTransferArea}
+              transferZoneId={transferZoneId}
+              setTransferZoneId={setTransferZoneId}
+              transferSubFilter={transferSubFilter}
+              setTransferSubFilter={setTransferSubFilter}
+              hasAttemptedSubmit={hasAttemptedSubmit}
+              onSelectModelForBatch={handleSelectModelForBatch}
+              availableModels={availableModels}
+              onClearError={() => setValidationError(null)}
+            />
+          ) : (
+            <>
           {/* Quick Scan / Barcode One-Liner (Hidden in OUT when slot item is loaded so only Qty & Target Line are editable) */}
           {!(type === 'OUT' && currentSlotItem) && (
             <div className="bg-slate-50 dark:bg-slate-950/60 p-2 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center gap-1.5">
@@ -1519,6 +1967,10 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                     setStdQtyPerPallet(masterMatch.stdQtyPerPallet);
                   } else {
                     setStdQtyPerPallet(0);
+                  }
+                  if (masterMatch?.useLine) {
+                    const resolvedLine = resolveMasterUseLine(masterMatch.useLine);
+                    if (resolvedLine) setUseLine(resolvedLine);
                   }
                 }}
                 placeholder="-- เลือก/ระบุรหัสสินค้า (Parts No) --"
@@ -2659,6 +3111,8 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
               className="w-full h-7 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 focus:border-slate-400 dark:focus:border-slate-600 rounded px-2 text-[11px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none"
             />
           </div>
+            </>
+          )}
         </form>
 
         {/* ========================================================================= */}
@@ -2673,53 +3127,85 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
             ยกเลิก
           </button>
 
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={isSubmitting || !placementValidation.allowed || ((type === 'OUT' || type === 'TRANSFER') && !currentSlotItem) || (type === 'OUT' && outboundQuarantineCheck.blocked)}
-            className={`flex-1 h-10 rounded-xl font-black text-xs sm:text-sm shadow-md flex items-center justify-center gap-1.5 transition-all active:scale-[0.99] ${
-              isSubmitting || !placementValidation.allowed || ((type === 'OUT' || type === 'TRANSFER') && !currentSlotItem) || (type === 'OUT' && outboundQuarantineCheck.blocked)
-                ? 'bg-slate-200 dark:bg-slate-800 cursor-not-allowed text-slate-500 dark:text-slate-500 border border-slate-300 dark:border-slate-700'
-                : isEditMode
-                ? 'bg-amber-500 hover:bg-amber-600 text-white ring-1 ring-amber-400'
-                : type === 'IN'
-                ? 'bg-emerald-600 hover:bg-emerald-500 text-white ring-1 ring-emerald-400'
-                : type === 'OUT'
-                ? 'bg-blue-600 hover:bg-blue-500 text-white ring-1 ring-blue-400'
-                : 'bg-purple-600 hover:bg-purple-500 text-white ring-1 ring-purple-400'
-            }`}
-          >
-            {isEditMode ? <Pencil className="w-3.5 h-3.5" /> : <Zap className="w-3.5 h-3.5" />}
-            <span>
-              {isSubmitting
-                ? 'กำลังบันทึก...'
-                : (type === 'OUT' && outboundQuarantineCheck.blocked)
-                ? '⛔ ติดสถานะกักกัน / หมดอายุ (HOLD) ห้ามเบิกออก'
-                : !placementValidation.allowed
-                ? (type === 'TRANSFER' ? '⛔ พิกัดปลายทางไม่ว่าง (ห้ามย้ายทับ)' : '⛔ ไม่สามารถบันทึกได้ (ห้ามจัดเก็บปน/พิกัดไม่ชัดเจน)')
-                : (type === 'OUT' || type === 'TRANSFER') && !currentSlotItem
-                ? '⛔ ไม่พบสต็อกพาเลทต้นทาง'
-                : type === 'IN' && hasAttemptedSubmit && !inValidationState.isValid
-                ? `⚠️ กรุณากรอกข้อมูลบังคับที่ยังว่าง (${inValidationState.missingLabels.length} ช่อง)`
-                : type === 'TRANSFER' && hasAttemptedSubmit && !transferValidationState.isValid
-                ? `⚠️ กรุณากรอกข้อมูลย้ายพิกัดให้ครบ (${transferValidationState.missingLabels.length} รายการ)`
-                : isEditMode
-                ? actualQty > 0
-                  ? `บันทึกการแก้ไข (${actualQty.toLocaleString()} ชิ้น)`
-                  : 'บันทึกการแก้ไข'
-                : type === 'IN'
-                ? actualQty > 0
-                  ? `ยืนยันรับเข้า (${actualQty.toLocaleString()} ชิ้น)`
-                  : 'ยืนยันรับเข้า (Stock IN)'
-                : type === 'OUT'
-                ? actualQty > 0
-                  ? `ยืนยันเบิกออก (${actualQty.toLocaleString()} ชิ้น)`
-                  : 'ยืนยันเบิกออก (Stock OUT)'
-                : actualQty > 0 && effectiveTargetLocator
-                ? `ยืนยันย้าย (${actualQty.toLocaleString()} ชิ้น) ➔ ${effectiveTargetLocator}`
-                : 'ยืนยันย้ายพิกัด (Transfer)'}
-            </span>
-          </button>
+          {multiLocatorMode && !isEditMode ? (
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={isSubmitting || batchRows.length === 0 || batchBlockedByQuarantine}
+              className={`flex-1 h-10 rounded-xl font-black text-xs sm:text-sm shadow-md flex items-center justify-center gap-1.5 transition-all active:scale-[0.99] ${
+                isSubmitting || batchRows.length === 0 || batchBlockedByQuarantine
+                  ? 'bg-slate-200 dark:bg-slate-800 cursor-not-allowed text-slate-500 border border-slate-300 dark:border-slate-700'
+                  : type === 'IN'
+                  ? 'bg-emerald-600 hover:bg-emerald-500 text-white ring-1 ring-emerald-400'
+                  : type === 'OUT'
+                  ? 'bg-blue-600 hover:bg-blue-500 text-white ring-1 ring-blue-400'
+                  : 'bg-purple-600 hover:bg-purple-500 text-white ring-1 ring-purple-400'
+              }`}
+            >
+              <Layers className="w-4 h-4" />
+              <span>
+                {isSubmitting
+                  ? 'กำลังบันทึกกลุ่ม...'
+                  : batchBlockedByQuarantine
+                  ? '⛔ มีพาเลทติดสถานะกักกัน (HOLD) ในกลุ่ม ห้ามเบิกออก'
+                  : batchRows.length === 0
+                  ? 'กรุณาเลือกพิกัดอย่างน้อย 1 ตำแหน่ง'
+                  : type === 'IN'
+                  ? `ยืนยันรับเข้าแบบกลุ่ม (${batchRows.length} พาเลท • ${batchTotalQty.toLocaleString()} ชิ้น)`
+                  : type === 'OUT'
+                  ? `ยืนยันเบิกออกแบบกลุ่ม (${batchRows.length} พาเลท • ${batchTotalQty.toLocaleString()} ชิ้น)`
+                  : `ยืนยันย้ายพิกัดแบบกลุ่ม (${batchRows.length} พาเลท • ${batchTotalQty.toLocaleString()} ชิ้น)`}
+              </span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={isSubmitting || !placementValidation.allowed || ((type === 'OUT' || type === 'TRANSFER') && !currentSlotItem) || (type === 'OUT' && outboundQuarantineCheck.blocked)}
+              className={`flex-1 h-10 rounded-xl font-black text-xs sm:text-sm shadow-md flex items-center justify-center gap-1.5 transition-all active:scale-[0.99] ${
+                isSubmitting || !placementValidation.allowed || ((type === 'OUT' || type === 'TRANSFER') && !currentSlotItem) || (type === 'OUT' && outboundQuarantineCheck.blocked)
+                  ? 'bg-slate-200 dark:bg-slate-800 cursor-not-allowed text-slate-500 dark:text-slate-500 border border-slate-300 dark:border-slate-700'
+                  : isEditMode
+                  ? 'bg-amber-500 hover:bg-amber-600 text-white ring-1 ring-amber-400'
+                  : type === 'IN'
+                  ? 'bg-emerald-600 hover:bg-emerald-500 text-white ring-1 ring-emerald-400'
+                  : type === 'OUT'
+                  ? 'bg-blue-600 hover:bg-blue-500 text-white ring-1 ring-blue-400'
+                  : 'bg-purple-600 hover:bg-purple-500 text-white ring-1 ring-purple-400'
+              }`}
+            >
+              {isEditMode ? <Pencil className="w-3.5 h-3.5" /> : <Zap className="w-3.5 h-3.5" />}
+              <span>
+                {isSubmitting
+                  ? 'กำลังบันทึก...'
+                  : (type === 'OUT' && outboundQuarantineCheck.blocked)
+                  ? '⛔ ติดสถานะกักกัน / หมดอายุ (HOLD) ห้ามเบิกออก'
+                  : !placementValidation.allowed
+                  ? (type === 'TRANSFER' ? '⛔ พิกัดปลายทางไม่ว่าง (ห้ามย้ายทับ)' : '⛔ ไม่สามารถบันทึกได้ (ห้ามจัดเก็บปน/พิกัดไม่ชัดเจน)')
+                  : (type === 'OUT' || type === 'TRANSFER') && !currentSlotItem
+                  ? '⛔ ไม่พบสต็อกพาเลทต้นทาง'
+                  : type === 'IN' && hasAttemptedSubmit && !inValidationState.isValid
+                  ? `⚠️ กรุณากรอกข้อมูลบังคับที่ยังว่าง (${inValidationState.missingLabels.length} ช่อง)`
+                  : type === 'TRANSFER' && hasAttemptedSubmit && !transferValidationState.isValid
+                  ? `⚠️ กรุณากรอกข้อมูลย้ายพิกัดให้ครบ (${transferValidationState.missingLabels.length} รายการ)`
+                  : isEditMode
+                  ? actualQty > 0
+                    ? `บันทึกการแก้ไข (${actualQty.toLocaleString()} ชิ้น)`
+                    : 'บันทึกการแก้ไข'
+                  : type === 'IN'
+                  ? actualQty > 0
+                    ? `ยืนยันรับเข้า (${actualQty.toLocaleString()} ชิ้น)`
+                    : 'ยืนยันรับเข้า (Stock IN)'
+                  : type === 'OUT'
+                  ? actualQty > 0
+                    ? `ยืนยันเบิกออก (${actualQty.toLocaleString()} ชิ้น)`
+                    : 'ยืนยันเบิกออก (Stock OUT)'
+                  : actualQty > 0 && effectiveTargetLocator
+                  ? `ยืนยันย้าย (${actualQty.toLocaleString()} ชิ้น) ➔ ${effectiveTargetLocator}`
+                  : 'ยืนยันย้ายพิกัด (Transfer)'}
+              </span>
+            </button>
+          )}
         </div>
 
       </div>

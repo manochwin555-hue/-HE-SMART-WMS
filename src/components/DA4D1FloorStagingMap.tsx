@@ -11,6 +11,14 @@ import { ThemeToggle } from './common/ThemeToggle';
 import { resolveCanonicalCoordinate } from '../utils/locatorUtils';
 import { matchesInventorySearch, summarizeSearchMatches } from '../utils/searchHighlight';
 import { SearchMatchCountBadge, SlotSearchPinBadge } from './common/SearchHighlightBadge';
+import {
+  buildCanonicalSlotMap,
+  canAddSlotToSelection,
+  resolveSlotEntry,
+  SelectedLocatorSlot,
+  toggleSlotInSelection,
+} from '../utils/multiLocatorHelper';
+import { MultiSelectActionDock } from './common/MultiSelectActionDock';
 import { 
   Box, 
   Search, 
@@ -19,6 +27,7 @@ import {
   QrCode, 
   ArrowLeftRight, 
   CheckCircle2, 
+  CheckSquare,
   AlertTriangle, 
   Grid, 
   Filter, 
@@ -42,6 +51,7 @@ interface DA4D1FloorStagingMapProps {
   searchQuery?: string;
   onUpdateSearchQuery?: (query: string) => void;
   onOpenScanner?: (zone: StorageZone, bay: number, level: ShelfLevel, mode: MovementType, locatorCode?: string, palletPosition?: string, item?: InventoryItem) => void;
+  onOpenBatchScanner?: (slots: SelectedLocatorSlot[], mode: MovementType, onBatchComplete?: () => void) => void;
   onRelocateItem?: (item: InventoryItem) => void;
   onEditItem?: (item: InventoryItem) => void;
   onNavigateToRack?: () => void;
@@ -151,6 +161,7 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
   searchQuery = '',
   onUpdateSearchQuery,
   onOpenScanner,
+  onOpenBatchScanner,
   onRelocateItem,
   onEditItem,
   onNavigateToRack,
@@ -165,6 +176,9 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'OCCUPIED' | 'EMPTY' | 'AGING'>('ALL');
   const [isGroupDropdownOpen, setIsGroupDropdownOpen] = useState<boolean>(false);
   const [localSearch, setLocalSearch] = useState<string>(searchQuery);
+  const [multiSelectMode, setMultiSelectMode] = useState<boolean>(false);
+  const [selectedSlots, setSelectedSlots] = useState<SelectedLocatorSlot[]>([]);
+  const [multiSelectError, setMultiSelectError] = useState<string | null>(null);
 
   React.useEffect(() => {
     setLocalSearch(searchQuery || '');
@@ -173,6 +187,76 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
   const handleSearchChange = (val: string) => {
     setLocalSearch(val);
     onUpdateSearchQuery?.(val);
+  };
+
+  const canonicalSlotMap = useMemo(() => buildCanonicalSlotMap(items), [items]);
+  const selectedLocatorSet = useMemo(
+    () => new Set(selectedSlots.map((s) => s.locatorCode.toUpperCase())),
+    [selectedSlots]
+  );
+  const selectedLocatorList = useMemo(
+    () => selectedSlots.map((s) => s.locatorCode),
+    [selectedSlots]
+  );
+
+  const toggleMultiSelectMode = () => {
+    if (multiSelectMode) {
+      setMultiSelectMode(false);
+      setSelectedSlots([]);
+      setMultiSelectError(null);
+    } else {
+      setMultiSelectMode(true);
+      setMultiSelectError(null);
+    }
+  };
+
+  const handleMultiSelectLocator = (
+    zone: StorageZone,
+    bay: number,
+    level: ShelfLevel,
+    locatorCode: string,
+    palletPosition?: string,
+    item?: InventoryItem | null
+  ) => {
+    const entry = resolveSlotEntry(
+      { zone, bayNumber: bay, level, palletPosition, locatorCode, item: item ?? undefined },
+      canonicalSlotMap
+    );
+    const { next, error } = toggleSlotInSelection(selectedSlots, entry, isEn);
+    setSelectedSlots(next);
+    setMultiSelectError(error || null);
+  };
+
+  const handleQuickSelectFloorRow = (groupId: string, localRow: number, colsCount: number) => {
+    const entries = Array.from({ length: colsCount }, (_, idx) => {
+      const col = idx + 1;
+      const loc = `DA4D-1.01-${groupId}-R${String(localRow).padStart(2, '0')}-C${String(col).padStart(2, '0')}`;
+      return resolveSlotEntry(
+        { zone: groupId as StorageZone, bayNumber: localRow, level: col as ShelfLevel, locatorCode: loc },
+        canonicalSlotMap
+      );
+    });
+    const allSelected = entries.every((e) => selectedLocatorSet.has(e.locatorCode.toUpperCase()));
+    if (allSelected) {
+      const removeSet = new Set(entries.map((e) => e.locatorCode.toUpperCase()));
+      setSelectedSlots((prev) => prev.filter((s) => !removeSet.has(s.locatorCode.toUpperCase())));
+      setMultiSelectError(null);
+      return;
+    }
+    let working = [...selectedSlots];
+    let lastErr: string | null = null;
+    for (const cand of entries) {
+      if (working.some((s) => s.locatorCode.toUpperCase() === cand.locatorCode.toUpperCase())) continue;
+      const check = canAddSlotToSelection(working, cand, isEn);
+      if (check.allowed) {
+        working.push(cand);
+      } else if (check.reason) {
+        lastErr = check.reason;
+      }
+    }
+    if (!multiSelectMode) setMultiSelectMode(true);
+    setSelectedSlots(working);
+    setMultiSelectError(lastErr);
   };
   
 
@@ -409,6 +493,25 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
               {isEn ? 'South (X1-X4)' : 'ล่าง (X1-X4)'}
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={toggleMultiSelectMode}
+            className={`px-2.5 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all whitespace-nowrap shrink-0 ${
+              multiSelectMode
+                ? 'bg-emerald-600 border-emerald-500 text-white shadow-sm ring-2 ring-emerald-400/40'
+                : 'bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200'
+            }`}
+            title={isEn ? 'Select multiple locators for Batch IN/OUT/Transfer' : 'เลือกหลายพิกัดพร้อมกันสำหรับ รับเข้า/เบิก/ย้ายแบบกลุ่ม'}
+          >
+            <CheckSquare className="w-3.5 h-3.5" />
+            <span>{isEn ? 'Multi-Select' : 'เลือกหลายพิกัด'}</span>
+            {selectedSlots.length > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full bg-white/25 text-white font-mono text-[10px] font-black">
+                {selectedSlots.length}
+              </span>
+            )}
+          </button>
         </div>
 
         {/* ด้านขวา: Search + ThemeToggle + LanguageToggle + Fullscreen */}
@@ -457,10 +560,16 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
             <A4FloorStaging3DView
               items={items}
               searchQuery={activeSearch}
+              selectedLocators={selectedLocatorList}
+              multiSelectMode={multiSelectMode}
               onSelectSlot={(group, row, col, item) => {
                 const rStr = String(row).padStart(2, '0');
                 const cStr = String(col).padStart(2, '0');
                 const loc = `DA4D-1.01-${group}-R${rStr}-C${cStr}`;
+                if (multiSelectMode) {
+                  handleMultiSelectLocator(group as StorageZone, row, col as ShelfLevel, loc, undefined, item);
+                  return;
+                }
                 setSelectedSlotModal({
                   sectorType: 'FLOOR_STAGING',
                   buildingName: isEn ? 'Building A4 Floor (DA4D-1)' : 'อาคาร A4 วางพื้น (DA4D-1)',
@@ -476,6 +585,17 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
               }}
               onSelectAnySlot={(type, locator, item) => {
                 const resolved = resolveCanonicalCoordinate({ locatorCode: locator });
+                if (multiSelectMode) {
+                  handleMultiSelectLocator(
+                    resolved.zone,
+                    resolved.bayNumber,
+                    resolved.level,
+                    resolved.canonicalLocator,
+                    resolved.palletPosition,
+                    item
+                  );
+                  return;
+                }
                 if (type === 'RACK') {
                   const bayItems = items.filter(it => {
                     const r = resolveCanonicalCoordinate({
@@ -517,6 +637,7 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
                 }
               }}
               onDoubleClickSlot={(group, row, col, item) => {
+                if (multiSelectMode) return;
                 const rStr = String(row).padStart(2, '0');
                 const cStr = String(col).padStart(2, '0');
                 const loc = `DA4D-1.01-${group}-R${rStr}-C${cStr}`;
@@ -627,9 +748,21 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
                   
                   return (
                     <div key={rowNum} className="flex items-center space-x-1.5">
-                      {/* Row Label (Left) */}
-                      <div className="w-8 text-center font-mono font-black text-[10px] text-slate-700 bg-slate-100 border-slate-200 dark:text-slate-300 dark:bg-slate-950 py-1.5 rounded-md border dark:border-slate-800 shrink-0 self-stretch flex items-center justify-center">
-                        R{rowNum}
+                      {/* Row Label + Quick Select (Left) */}
+                      <div className="flex items-center gap-1 shrink-0 self-stretch">
+                        <div className="w-8 text-center font-mono font-black text-[10px] text-slate-700 bg-slate-100 border-slate-200 dark:text-slate-300 dark:bg-slate-950 py-1.5 rounded-md border dark:border-slate-800 flex items-center justify-center">
+                          R{rowNum}
+                        </div>
+                        {multiSelectMode && (
+                          <button
+                            type="button"
+                            onClick={() => handleQuickSelectFloorRow(group.id, rowNum - group.startRow + 1, colsCount)}
+                            className="px-1.5 py-1 rounded bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/70 border border-emerald-300 dark:border-emerald-600/50 text-emerald-700 dark:text-emerald-300 text-[8.5px] font-black whitespace-nowrap shrink-0"
+                            title={isEn ? `Select whole row R${rowNum}` : `เลือกทั้งแถว R${rowNum}`}
+                          >
+                            {isEn ? 'Row' : 'แถว'}
+                          </button>
+                        )}
                       </div>
 
                       {/* Columns Grid - 12 Columns Master Track */}
@@ -659,20 +792,28 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
                             activeSlotPreview.rowNumber === rowNum &&
                             activeSlotPreview.colNumber === colNum
                           );
+                          const isMultiSelected = selectedLocatorSet.has(locatorCode.toUpperCase());
 
                           return (
                             <div
                               key={colNum}
                               id={`slot-floor-r${rowNum}-c${colNum}`}
-                              onClick={() => setActiveSlotPreview({
-                                groupId: group.id,
-                                rowNumber: rowNum,
-                                colNumber: colNum,
-                                locatorCode,
-                                item: item || null
-                              })}
+                              onClick={() => {
+                                if (multiSelectMode) {
+                                  handleMultiSelectLocator(group.id as StorageZone, localRow, colNum as ShelfLevel, locatorCode, undefined, item);
+                                  return;
+                                }
+                                setActiveSlotPreview({
+                                  groupId: group.id,
+                                  rowNumber: rowNum,
+                                  colNumber: colNum,
+                                  locatorCode,
+                                  item: item || null
+                                });
+                              }}
                               onDoubleClick={(e) => {
                                 e.stopPropagation();
+                                if (multiSelectMode) return;
                                 if (onOpenScanner) {
                                   const zoneCode = `X${group.id}` as StorageZone;
                                   onOpenScanner(zoneCode, rowNum, colNum, item ? 'OUT' : 'IN', locatorCode, 'P1', item || null);
@@ -699,6 +840,8 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
                               className={`aspect-square min-h-[48px] sm:min-h-[58px] max-h-[76px] rounded-lg p-1 sm:p-1.5 flex flex-col justify-between text-left transition-all cursor-pointer relative overflow-visible border select-none ${
                                 !isSlotActive
                                   ? 'opacity-20 grayscale'
+                                  : isMultiSelected
+                                  ? 'bg-emerald-600/95 text-white border-emerald-300 ring-2 ring-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.75)] z-20'
                                   : isExactItemMatch
                                   ? 'bg-[#065F46] text-[#ECFDF5] border-[#34D399] ring-2 ring-[#6EE7B7] shadow-[0_0_12px_rgba(52,211,153,0.85)] z-20 scale-[1.03]'
                                   : item
@@ -710,6 +853,11 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
                                   : 'bg-slate-50 border-dashed border-slate-300 text-slate-500 hover:border-blue-400 hover:bg-blue-50/40 dark:bg-[#0B1017] dark:border-[#273244] dark:text-[#667085] dark:hover:border-[#60A5FA] dark:hover:bg-[#111823]'
                               }`}
                             >
+                              {isMultiSelected && (
+                                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-emerald-500 text-white border border-white text-[9px] font-black flex items-center justify-center shadow z-30">
+                                  ✓
+                                </span>
+                              )}
                               {isExactItemMatch && <SlotSearchPinBadge compact />}
                               {item ? (
                                 <>
@@ -863,6 +1011,32 @@ export const DA4D1FloorStagingMap: React.FC<DA4D1FloorStagingMapProps> = ({
         onOpenScanner={onOpenScanner}
         onRelocateItem={onRelocateItem}
         onEditItem={onEditItem}
+      />
+
+      <MultiSelectActionDock
+        isActive={multiSelectMode}
+        selectedSlots={selectedSlots}
+        errorMessage={multiSelectError}
+        onRemoveSlot={(code) => {
+          setSelectedSlots((prev) => prev.filter((s) => s.locatorCode.toUpperCase() !== code.toUpperCase()));
+          setMultiSelectError(null);
+        }}
+        onClearSelection={() => {
+          setSelectedSlots([]);
+          setMultiSelectError(null);
+        }}
+        onExitMultiSelect={() => {
+          setMultiSelectMode(false);
+          setSelectedSlots([]);
+          setMultiSelectError(null);
+        }}
+        onTriggerBatchAction={(mode) => {
+          onOpenBatchScanner?.(selectedSlots, mode, () => {
+            setSelectedSlots([]);
+            setMultiSelectMode(false);
+            setMultiSelectError(null);
+          });
+        }}
       />
     </div>
   );

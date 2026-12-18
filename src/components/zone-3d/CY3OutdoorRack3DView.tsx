@@ -18,6 +18,13 @@ import {
   createSearchHighlight3DResources,
   SearchHighlight3DResources,
 } from './searchHighlight3D';
+import {
+  clearParentedSelectedMarkers,
+  createMultiSelectHighlight3DResources,
+  MultiSelectHighlight3DResources,
+  MultiSelectNode3D,
+  rebuildParentedSelectedMarkers,
+} from './multiSelectHighlight3D';
 
 interface OccupiedBoxNode {
   item: InventoryItem;
@@ -35,6 +42,8 @@ interface OccupiedBoxNode {
 interface CY3OutdoorRack3DViewProps {
   items: InventoryItem[];
   searchQuery?: string;
+  selectedLocators?: string[];
+  multiSelectMode?: boolean;
   onSelectSlot: (rowCode: 'A' | 'B' | 'C' | 'D', bay: number, locator: string, level: ShelfLevel, item?: InventoryItem) => void;
   onOpenScanner?: (zone: StorageZone, bay: number, level: ShelfLevel, mode: MovementType) => void;
 }
@@ -42,6 +51,8 @@ interface CY3OutdoorRack3DViewProps {
 export const CY3OutdoorRack3DView: React.FC<CY3OutdoorRack3DViewProps> = ({
   items,
   searchQuery = '',
+  selectedLocators = [],
+  multiSelectMode = false,
   onSelectSlot,
   onOpenScanner
 }) => {
@@ -62,6 +73,15 @@ export const CY3OutdoorRack3DView: React.FC<CY3OutdoorRack3DViewProps> = ({
   const occupiedBoxNodesRef = useRef<OccupiedBoxNode[]>([]);
   const searchHighlightResRef = useRef<SearchHighlight3DResources | null>(null);
   const searchMarkerGroupsRef = useRef<THREE.Group[]>([]);
+  const multiSelectNodesRef = useRef<MultiSelectNode3D[]>([]);
+  const multiSelectResRef = useRef<MultiSelectHighlight3DResources | null>(null);
+  const multiSelectMarkerGroupsRef = useRef<THREE.Group[]>([]);
+  const selectedLocatorsRef = useRef<string[]>(selectedLocators);
+  selectedLocatorsRef.current = selectedLocators;
+  const multiSelectModeRef = useRef(multiSelectMode);
+  multiSelectModeRef.current = multiSelectMode;
+  const onSelectSlotRef = useRef(onSelectSlot);
+  onSelectSlotRef.current = onSelectSlot;
   const [hoveredSlot, setHoveredSlot] = useState<ZoneSlotHoverData | null>(null);
 
   // Map CY3 items using shared cy3SlotHelper (A/D 25 bays, B/C 23 bays x 4 levels x P1/P2)
@@ -73,6 +93,8 @@ export const CY3OutdoorRack3DView: React.FC<CY3OutdoorRack3DViewProps> = ({
     decalUpdatersRef.current = [];
     occupiedBoxNodesRef.current = [];
     searchMarkerGroupsRef.current = [];
+    multiSelectNodesRef.current = [];
+    multiSelectMarkerGroupsRef.current = [];
     if (!mountRef.current) return;
     const container = mountRef.current;
     const width = container.clientWidth;
@@ -181,6 +203,7 @@ export const CY3OutdoorRack3DView: React.FC<CY3OutdoorRack3DViewProps> = ({
     const overdueBoxMat = new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.5 });
     const searchHighlightRes = createSearchHighlight3DResources();
     searchHighlightResRef.current = searchHighlightRes;
+    multiSelectResRef.current = createMultiSelectHighlight3DResources();
 
     // Helper: Create Large Rack Head Decal Texture (A, B, C, D)
     const createRackHeadDecalTexture = (rowName: string, signCode: string, color: string, bayCount: number, en: boolean) => {
@@ -476,12 +499,29 @@ export const CY3OutdoorRack3DView: React.FC<CY3OutdoorRack3DViewProps> = ({
                 statusMode: 'EMPTY'
               });
             }
+
+            multiSelectNodesRef.current.push({
+              locator: palletLocator,
+              x: xPos + xOff,
+              centerY: yPos + (l === 1 ? 0.0 : 0.05) + 0.95 / 2,
+              z: rConfig.z,
+              w: 0.95,
+              h: 0.95,
+              d: RACK_DEPTH - 0.1,
+              markerParent: rowGroup,
+            });
           });
         }
       }
     });
 
     scene.add(racksGroup);
+    multiSelectMarkerGroupsRef.current = rebuildParentedSelectedMarkers(
+      multiSelectMarkerGroupsRef.current,
+      multiSelectNodesRef.current,
+      selectedLocatorsRef.current,
+      multiSelectResRef.current
+    );
 
     // Realistic Forklifts moved outside the central aisle to outer side staging areas (away from B and C aisles)
     const forklift1 = createRealisticForklift(33.5, 0.0, 0, -Math.PI / 2, 1.05);
@@ -579,7 +619,7 @@ export const CY3OutdoorRack3DView: React.FC<CY3OutdoorRack3DViewProps> = ({
           intersects[0].object.parent?.parent === c.mesh
         );
         if (hit) {
-          onSelectSlot(hit.row, hit.bay, hit.locator, hit.lvl, hit.item);
+          onSelectSlotRef.current(hit.row, hit.bay, hit.locator, hit.lvl, hit.item);
         }
       }
     };
@@ -641,6 +681,12 @@ export const CY3OutdoorRack3DView: React.FC<CY3OutdoorRack3DViewProps> = ({
         searchHighlightResRef.current.dispose();
         searchHighlightResRef.current = null;
       }
+      multiSelectMarkerGroupsRef.current = clearParentedSelectedMarkers(multiSelectMarkerGroupsRef.current);
+      multiSelectNodesRef.current = [];
+      if (multiSelectResRef.current) {
+        multiSelectResRef.current.dispose();
+        multiSelectResRef.current = null;
+      }
       rackBayNeon.dispose();
       renderer.dispose();
       container.innerHTML = '';
@@ -677,6 +723,15 @@ export const CY3OutdoorRack3DView: React.FC<CY3OutdoorRack3DViewProps> = ({
       }
     });
   }, [searchQuery, cy3ItemMap]);
+
+  useEffect(() => {
+    multiSelectMarkerGroupsRef.current = rebuildParentedSelectedMarkers(
+      multiSelectMarkerGroupsRef.current,
+      multiSelectNodesRef.current,
+      selectedLocators,
+      multiSelectResRef.current
+    );
+  }, [selectedLocators, cy3ItemMap]);
 
   useEffect(() => {
     decalUpdatersRef.current.forEach(fn => fn(isEn));

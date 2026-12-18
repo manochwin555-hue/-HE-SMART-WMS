@@ -31,7 +31,8 @@ import {
   AlertCircle,
   Loader2,
   Table2,
-  Pencil
+  Pencil,
+  Trash2
 } from 'lucide-react';
 import { HighlightText } from './GlobalSearchZoneLookup';
 import { useTranslation } from '../i18n/i18nContext';
@@ -67,6 +68,7 @@ interface InventoryListPanelProps {
   onEditItem?: (item: InventoryItem) => void;
   agingConfig?: AgingThresholdConfig;
   onQuickPickItem?: (item: InventoryItem) => void;
+  onClearInventory?: () => void;
 }
 
 export type SortField = 
@@ -95,6 +97,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
   onEditItem,
   agingConfig,
   onQuickPickItem,
+  onClearInventory,
 }) => {
   const { language } = useTranslation();
   const isEn = language === 'en';
@@ -108,6 +111,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
   const [facilityFilter, setFacilityFilter] = useState<string>(activeFacilityId);
   const [selectedMatrixModel, setSelectedMatrixModel] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState<boolean>(false);
+  const [confirmClearInventory, setConfirmClearInventory] = useState<boolean>(false);
   
   // Dynamic Sorting States
   const [sortField, setSortField] = useState<SortField>('STATUS');
@@ -536,13 +540,50 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
           </div>
         </div>
 
-        {/* Export */}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Clear Inventory & Export */}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {onClearInventory && items.length > 0 && (
+            confirmClearInventory ? (
+              <div className="flex items-center gap-1.5 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-500/40 rounded-lg px-2 py-1">
+                <span className="text-[11px] font-bold text-rose-700 dark:text-rose-200 whitespace-nowrap">
+                  {isEn ? 'Delete all stock?' : 'ยืนยันลบสต็อกทั้งหมด?'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClearInventory();
+                    setSelectedMatrixModel(null);
+                    setConfirmClearInventory(false);
+                  }}
+                  className="px-2 py-1 bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold rounded whitespace-nowrap shrink-0 transition-colors"
+                >
+                  {isEn ? 'Confirm' : 'ยืนยันลบ'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmClearInventory(false)}
+                  className="px-2 py-1 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold rounded whitespace-nowrap shrink-0 transition-colors"
+                >
+                  {isEn ? 'Cancel' : 'ยกเลิก'}
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmClearInventory(true)}
+                className="px-3 py-2 bg-slate-100 hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-rose-950/50 text-slate-700 hover:text-rose-700 dark:text-slate-200 dark:hover:text-rose-300 border border-slate-200 hover:border-rose-200 dark:border-slate-700 dark:hover:border-rose-500/40 text-xs font-bold rounded-lg flex items-center space-x-1.5 transition-all whitespace-nowrap shrink-0"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>{isEn ? 'Clear Stock' : 'ล้างข้อมูล'}</span>
+              </button>
+            )
+          )}
+
           <button
             type="button"
             onClick={handleExportExcel}
             disabled={isExporting || filteredAndSortedItems.length === 0}
-            className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg shadow-sm flex items-center space-x-1.5 transition-all"
+            className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg shadow-sm flex items-center space-x-1.5 transition-all whitespace-nowrap shrink-0"
             title={
               isEn
                 ? 'Export filtered stock as a single-sheet Excel (.xlsx) grouped by Part No. and Locator'

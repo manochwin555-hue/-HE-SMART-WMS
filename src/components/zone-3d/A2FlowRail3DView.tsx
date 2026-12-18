@@ -16,10 +16,18 @@ import {
   createSearchHighlight3DResources,
   SearchHighlight3DResources,
 } from './searchHighlight3D';
+import {
+  createMultiSelectHighlight3DResources,
+  MultiSelectHighlight3DResources,
+  MultiSelectNode3D,
+  rebuildSelectedHighlightGroup,
+} from './multiSelectHighlight3D';
 
 interface A2FlowRail3DViewProps {
   items: InventoryItem[];
   searchQuery?: string;
+  selectedLocators?: string[];
+  multiSelectMode?: boolean;
   onSelectSlot: (railNum: number, posNum: number, item?: InventoryItem) => void;
   onDoubleClickSlot?: (railNum: number, posNum: number, item?: InventoryItem) => void;
   onOpenScanner?: (zone: StorageZone, bay: number, level: ShelfLevel, mode: MovementType, locatorCode?: string, palletPosition?: string, item?: InventoryItem) => void;
@@ -41,6 +49,8 @@ interface PalletNode {
 export const A2FlowRail3DView: React.FC<A2FlowRail3DViewProps> = ({
   items,
   searchQuery = '',
+  selectedLocators = [],
+  multiSelectMode = false,
   onSelectSlot,
   onDoubleClickSlot,
   onOpenScanner
@@ -61,6 +71,13 @@ export const A2FlowRail3DView: React.FC<A2FlowRail3DViewProps> = ({
   const palletNodesRef = useRef<Map<string, PalletNode>>(new Map());
   const searchHighlightGroupRef = useRef<THREE.Group | null>(null);
   const searchHighlightResRef = useRef<SearchHighlight3DResources | null>(null);
+  const multiSelectNodesRef = useRef<MultiSelectNode3D[]>([]);
+  const multiSelectGroupRef = useRef<THREE.Group | null>(null);
+  const multiSelectResRef = useRef<MultiSelectHighlight3DResources | null>(null);
+  const selectedLocatorsRef = useRef<string[]>(selectedLocators);
+  selectedLocatorsRef.current = selectedLocators;
+  const multiSelectModeRef = useRef(multiSelectMode);
+  multiSelectModeRef.current = multiSelectMode;
   const onSelectSlotRef = useRef(onSelectSlot);
   onSelectSlotRef.current = onSelectSlot;
   const onDoubleClickSlotRef = useRef(onDoubleClickSlot);
@@ -228,6 +245,14 @@ export const A2FlowRail3DView: React.FC<A2FlowRail3DViewProps> = ({
     const searchHighlightGroup = new THREE.Group();
     scene.add(searchHighlightGroup);
     searchHighlightGroupRef.current = searchHighlightGroup;
+
+    // Multi-Select Highlight Overlay Group & Resources
+    const multiSelectRes = createMultiSelectHighlight3DResources();
+    multiSelectResRef.current = multiSelectRes;
+    const multiSelectGroup = new THREE.Group();
+    scene.add(multiSelectGroup);
+    multiSelectGroupRef.current = multiSelectGroup;
+    multiSelectNodesRef.current = [];
 
     // Hover Hologram Ghost
     const hoverGhostGroup = new THREE.Group();
@@ -625,10 +650,26 @@ export const A2FlowRail3DView: React.FC<A2FlowRail3DViewProps> = ({
           emptyMesh,
           hitBox
         });
+        multiSelectNodesRef.current.push({
+          locator: `DA2D-1-R${String(r).padStart(2, '0')}-${String(p).padStart(2, '0')}`,
+          x: xPos,
+          centerY: railSurfaceY + 0.65,
+          z: zPos,
+          w: 1.75,
+          h: 1.05,
+          d: 1.55,
+          rotZ: railSlopeAngle,
+        });
       }
     }
 
     scene.add(railsGroup);
+    rebuildSelectedHighlightGroup(
+      multiSelectGroupRef.current,
+      multiSelectNodesRef.current,
+      selectedLocatorsRef.current,
+      multiSelectResRef.current
+    );
 
     // Raycaster & Event Handlers
     const raycaster = new THREE.Raycaster();
@@ -790,6 +831,15 @@ export const A2FlowRail3DView: React.FC<A2FlowRail3DViewProps> = ({
         searchHighlightResRef.current.dispose();
         searchHighlightResRef.current = null;
       }
+      if (multiSelectGroupRef.current) {
+        multiSelectGroupRef.current.clear();
+        multiSelectGroupRef.current = null;
+      }
+      if (multiSelectResRef.current) {
+        multiSelectResRef.current.dispose();
+        multiSelectResRef.current = null;
+      }
+      multiSelectNodesRef.current = [];
       renderer.dispose();
       palletNodesRef.current.clear();
       container.innerHTML = '';
@@ -862,6 +912,15 @@ export const A2FlowRail3DView: React.FC<A2FlowRail3DViewProps> = ({
       }
     });
   }, [slotItemMap, searchQuery]);
+
+  useEffect(() => {
+    rebuildSelectedHighlightGroup(
+      multiSelectGroupRef.current,
+      multiSelectNodesRef.current,
+      selectedLocators,
+      multiSelectResRef.current
+    );
+  }, [selectedLocators]);
 
   const matchSummary = useMemo(
     () => summarizeSearchMatches(Array.from(slotItemMap.values()), searchQuery),
