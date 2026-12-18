@@ -293,9 +293,9 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
   };
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5 lg:p-6 shadow-sm text-slate-900 flex-1 min-h-0 flex flex-col overflow-hidden gap-3.5 w-full min-w-0 max-w-full">
+    <div className="bg-white border border-slate-200 rounded-xl p-2.5 sm:p-4 lg:p-5 shadow-sm text-slate-900 flex-1 min-h-0 flex flex-col overflow-y-auto xl:overflow-hidden gap-2.5 sm:gap-3 w-full min-w-0 max-w-full">
       {/* Top Header Row with Title and Export Button */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between pb-2 border-b border-slate-200 gap-3 shrink-0">
+      <div className="flex flex-col md:flex-row md:items-center justify-between pb-2 border-b border-slate-200 gap-2.5 shrink-0">
         <div className="flex items-center space-x-2">
           <Clock className="w-5 h-5 text-blue-600" />
           <h2 className="text-lg font-bold text-slate-800">
@@ -596,7 +596,7 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
       <div className="shrink-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5 sm:p-3 text-slate-800 dark:text-white shadow-xs space-y-2.5">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           {/* Search Bar */}
-          <div className="relative flex-1 min-w-[200px]">
+          <div className="relative flex-1 min-w-[160px]">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -706,7 +706,7 @@ export const MovementLogsTable: React.FC<MovementLogsTableProps> = ({
       {activeView === 'MOVEMENT' ? (
         <>
           {/* Logs Data Table */}
-          <div className="flex-1 min-h-0 overflow-auto rounded-lg border border-slate-200 bg-white">
+          <div className="flex-1 min-h-[260px] overflow-auto rounded-lg border border-slate-200 bg-white">
             <table className="w-full text-left text-xs text-slate-700">
 
           <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200 shadow-xs">

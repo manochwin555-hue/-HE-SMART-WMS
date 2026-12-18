@@ -528,9 +528,9 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
   };
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-sm text-slate-900 space-y-4 w-full min-w-0 max-w-full flex-1 flex flex-col h-full overflow-hidden">
+    <div className="bg-white border border-slate-200 rounded-xl p-2.5 sm:p-4 shadow-sm text-slate-900 space-y-2.5 sm:space-y-3 w-full min-w-0 max-w-full flex-1 flex flex-col h-full min-h-0 overflow-y-auto xl:overflow-hidden">
       {/* Header & Title */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between pb-3 sm:pb-4 border-b border-slate-200 gap-3 sm:gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between pb-2.5 sm:pb-3 border-b border-slate-200 gap-2.5 sm:gap-4 shrink-0">
         <div>
           <div className="flex items-center space-x-2">
             <Package className="w-5 h-5 text-blue-600" />
@@ -656,7 +656,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
       })()}
 
       {/* 📊 UNIFIED COMPACT STATUS TABS BAR (Stock & Aging Status Tabs) */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-2 sm:p-2.5 shadow-sm space-y-2">
+      <div className="shrink-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-2 sm:p-2.5 shadow-sm space-y-2">
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center space-x-2 text-xs font-bold text-slate-700 dark:text-slate-300">
             <ClockAlert className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
@@ -906,11 +906,11 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
       </div>
 
       {/* Compact Main Search Bar & Filter Toolbar */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5 sm:p-3 text-slate-800 dark:text-white shadow-xs space-y-2.5">
+      <div className="shrink-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-2 sm:p-2.5 text-slate-800 dark:text-white shadow-xs space-y-2">
         {/* Row 1: Global Search + Safety Threshold + Multi Dropdowns */}
         <div className="flex flex-wrap items-center gap-2">
           {/* Global Input Search */}
-          <div className="relative flex-1 min-w-[200px]">
+          <div className="relative flex-1 min-w-[160px]">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -1186,7 +1186,7 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
       {searchTerm.trim() && partZoneMatrix && (
         <div
           data-testid="part-zone-matrix"
-          className="bg-gradient-to-br from-white via-slate-50 to-emerald-50/70 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/60 border-2 border-emerald-400/60 dark:border-emerald-500/40 rounded-xl p-3 sm:p-4 text-slate-900 dark:text-white shadow-md space-y-3"
+          className="shrink-0 bg-gradient-to-br from-white via-slate-50 to-emerald-50/70 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/60 border-2 border-emerald-400/60 dark:border-emerald-500/40 rounded-xl p-3 sm:p-4 text-slate-900 dark:text-white shadow-md space-y-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800/90 pb-2.5">
             <div className="flex items-center space-x-2.5">
@@ -1469,9 +1469,9 @@ export const InventoryListPanel: React.FC<InventoryListPanelProps> = ({
       )}
 
       {/* Inventory Table List with Interactive Sortable Columns */}
-      <div className="overflow-auto flex-1 rounded-lg border border-slate-200 bg-white">
+      <div className="overflow-auto flex-1 min-h-[260px] rounded-lg border border-slate-200 bg-white">
         <table className="w-full text-left text-xs text-slate-700">
-          <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200 select-none">
+          <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200 shadow-xs select-none">
             <tr>
               {/* Column 1: Safety Stock Status */}
               <th 

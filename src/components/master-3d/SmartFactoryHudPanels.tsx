@@ -170,19 +170,19 @@ export const BottomFactoryHudPanel: React.FC<BottomHudPanelProps> = ({
       aria-label={isEn ? '3D Master Plan Control & KPI Summary' : 'แถบควบคุมและสรุป KPI ผังรวม 3D'}
       className="w-full hud-smoked-glass shrink-0 z-20 flex flex-col text-slate-900 dark:text-white"
     >
-      {/* Top Strip: Quick-Zone Switcher + Summary + Collapse/Expand */}
-      <div className="px-3.5 sm:px-5 py-2 hud-glass-strip flex items-center justify-between gap-2.5 flex-wrap lg:flex-nowrap shrink-0">
-        <div className="flex items-center gap-2 overflow-x-auto custom-scrollbar min-w-0 py-0.5">
+      {/* Top Strip: Quick-Zone Switcher + Summary + Collapse/Expand (Single-Row Compact on Tablet) */}
+      <div className="px-2.5 sm:px-4 py-1 sm:py-1.5 hud-glass-strip flex items-center justify-between gap-2 flex-nowrap shrink-0">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0 py-0.5">
           <button
             type="button"
             onClick={onResetView}
-            className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0 border ${
+            className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 border ${
               !selectedBuilding
                 ? 'bg-sky-600 text-white border-sky-500 shadow-xs dark:bg-sky-500/25 dark:text-white dark:border-sky-400/75 dark:shadow-[0_0_16px_rgba(56,189,248,0.2)]'
                 : 'hud-glass-pill text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white'
             }`}
           >
-            <Grid className={`w-4 h-4 shrink-0 ${!selectedBuilding ? 'text-white dark:text-sky-300' : 'text-sky-600 dark:text-sky-300'}`} />
+            <Grid className={`w-3.5 h-3.5 shrink-0 ${!selectedBuilding ? 'text-white dark:text-sky-300' : 'text-sky-600 dark:text-sky-300'}`} />
             <span>{isEn ? `All (${totalCapacity.toLocaleString()} P)` : `ทั้งหมด (${totalCapacity.toLocaleString()} P)`}</span>
           </button>
 
@@ -196,52 +196,52 @@ export const BottomFactoryHudPanel: React.FC<BottomHudPanelProps> = ({
                 key={bKey}
                 type="button"
                 onClick={() => onSelectBuilding(bKey)}
-                className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer border font-mono tabular-nums whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer border font-mono tabular-nums whitespace-nowrap shrink-0 ${
                   isSel
                     ? 'bg-sky-600 text-white border-sky-500 shadow-xs dark:bg-sky-500/20 dark:text-white dark:border-sky-400/75 dark:shadow-[0_0_14px_rgba(56,189,248,0.18)]'
                     : 'hud-glass-pill text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white'
                 }`}
               >
-                <span className="w-2.5 h-2.5 rounded-xs shrink-0" style={{ backgroundColor: spec.accentHex }} />
+                <span className="w-2 h-2 rounded-xs shrink-0" style={{ backgroundColor: spec.accentHex }} />
                 <span className="font-sans">{spec.shortName}</span>
-                <span className={`font-bold ${isSel ? 'text-sky-100 dark:text-sky-300' : 'text-sky-700 dark:text-sky-300'}`}>{m.percent.toFixed(2)}%</span>
+                <span className={`font-bold ${isSel ? 'text-sky-100 dark:text-sky-300' : 'text-sky-700 dark:text-sky-300'}`}>{m.percent.toFixed(1)}%</span>
               </button>
             );
           })}
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0 ml-auto">
+        <div className="flex items-center gap-2 shrink-0 ml-auto">
           {!open && (
-            <div className="hidden md:flex items-center gap-3 px-3.5 py-1.5 rounded-xl hud-glass-card text-xs sm:text-sm font-mono tabular-nums text-slate-700 dark:text-slate-200 whitespace-nowrap">
+            <div className="hidden lg:flex items-center gap-2.5 px-2.5 py-1 rounded-xl hud-glass-card text-xs font-mono tabular-nums text-slate-700 dark:text-slate-200 whitespace-nowrap">
               <span>
                 <strong className="text-sky-700 dark:text-sky-300">{totalOccupied}</strong> / {totalCapacity.toLocaleString()} P ({totalPct.toFixed(2)}%)
               </span>
               <span className="text-slate-300 dark:text-white/25">·</span>
-              <span className="text-emerald-700 dark:text-emerald-300 font-bold">+{totalIn} IN</span>
-              <span className="text-orange-600 dark:text-orange-300 font-bold">-{totalOut} OUT</span>
+              <span className="text-emerald-700 dark:text-emerald-300 font-bold">+{totalIn}</span>
+              <span className="text-orange-600 dark:text-orange-300 font-bold">-{totalOut}</span>
             </div>
           )}
 
           <button
             type="button"
             onClick={onToggleOpen}
-            className="px-3.5 py-1.5 rounded-xl hud-glass-pill text-xs sm:text-sm font-bold text-slate-800 hover:text-slate-950 dark:text-white flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
+            className="px-2.5 sm:px-3 py-1 rounded-xl hud-glass-pill text-xs font-bold text-slate-800 hover:text-slate-950 dark:text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
             title={open ? (isEn ? 'Collapse bottom KPI bar' : 'พับแถบ KPI ด้านล่างเพื่อดู 3D เต็มจอ') : (isEn ? 'Expand bottom KPI bar' : 'ขยายแถบ KPI ด้านล่าง')}
           >
-            <Activity className="w-4 h-4 text-sky-600 dark:text-sky-300 shrink-0" />
-            <span>{open ? (isEn ? 'Collapse HUD' : 'พับ HUD') : (isEn ? 'Show KPI HUD' : 'แสดง KPI HUD')}</span>
+            <Activity className="w-3.5 h-3.5 text-sky-600 dark:text-sky-300 shrink-0" />
+            <span>{open ? (isEn ? 'Collapse HUD' : 'พับ HUD') : (isEn ? 'KPI HUD' : 'ดู KPI')}</span>
             {open ? (
-              <ChevronDown className="w-4 h-4 text-slate-500 dark:text-slate-300 shrink-0" />
+              <ChevronDown className="w-3.5 h-3.5 text-slate-500 dark:text-slate-300 shrink-0" />
             ) : (
-              <ChevronUp className="w-4 h-4 text-slate-500 dark:text-slate-300 shrink-0" />
+              <ChevronUp className="w-3.5 h-3.5 text-slate-500 dark:text-slate-300 shrink-0" />
             )}
           </button>
         </div>
       </div>
 
-      {/* Expanded Body (~44% of app viewport on xl+): Responsive Grid (2-col+full table at lg, 3:6:3 at xl+) */}
+      {/* Expanded Body: Compact 36dvh cap on tablets (<xl), full 44dvh on xl+ */}
       {open && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-white/10 lg:max-h-[48vh] lg:overflow-y-auto xl:overflow-visible xl:h-[44vh] xl:min-h-[385px] xl:max-h-[500px]">
+        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-white/10 max-h-[36dvh] overflow-y-auto xl:overflow-visible xl:h-[42dvh] xl:min-h-[360px] xl:max-h-[480px]">
           {/* SECTION 1: Oversized Full-Frame Campus Total Donut & KPI Stack */}
           <div className="lg:col-span-1 xl:col-span-3 xl:order-1 p-3.5 2xl:p-5 flex flex-col justify-between gap-2.5 2xl:gap-3 min-h-0 min-w-0">
             <div className="flex items-center justify-between gap-2 shrink-0">

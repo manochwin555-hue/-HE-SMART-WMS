@@ -400,7 +400,7 @@ export const GlobalSearchZoneLookup: React.FC<GlobalSearchZoneLookupProps> = ({
           </div>
 
           {/* Results List / Zone Breakdown Cards */}
-          <div className="max-h-[68vh] overflow-y-auto divide-y divide-slate-200 dark:divide-slate-800 p-2 space-y-2">
+          <div className="max-h-[65dvh] overflow-y-auto divide-y divide-slate-200 dark:divide-slate-800 p-2 space-y-2">
             {searchDistribution.length > 0 ? (
               searchDistribution.map((part, idx) => (
                 <div

@@ -65,6 +65,7 @@ import {
   parseStrictKanbanQR,
 } from '../utils/movementReference';
 import { useTranslation } from '../i18n/i18nContext';
+import { openDatePickerOnClick } from '../utils/datePickerHelper';
 
 interface QuickScannerModalProps {
   isOpen: boolean;
@@ -245,7 +246,7 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
   const [targetA5Col, setTargetA5Col] = useState<number>(0);
   const [targetPalletPosition, setTargetPalletPosition] = useState<'P1' | 'P2' | ''>('');
 
-  const [useLine, setUseLine] = useState<string>('HE2');
+  const [useLine, setUseLine] = useState<string>(initialMode === 'OUT' ? '' : 'HE2');
   
   // Date & Time (AUD-03: Separate Inbound Date, Production Date, and QR Date)
   const [manualDate, setManualDate] = useState<string>(() => getBangkokDateString(new Date()));
@@ -756,7 +757,7 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
         setTargetItemObj(found);
         setModelHE(found.modelHE);
         setModelSearchQuery(found.modelHE);
-        setUseLine(found.useLine || '');
+        setUseLine(isEditMode ? (found.useLine || '') : initialMode === 'OUT' ? '' : (found.useLine || ''));
         const itemStd = found.stdQtyPerPallet || getModelStdCapacity(found.modelHE, masterData);
         setStdQtyPerPallet(itemStd);
         setActualQty(isEditMode || initialMode === 'OUT' ? found.quantity : (initialMode === 'TRANSFER' ? 0 : itemStd));
@@ -839,7 +840,7 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
           setModelSearchQuery(firstOccupied.modelHE);
           setStdQtyPerPallet(firstOccupied.stdQtyPerPallet || getModelStdCapacity(firstOccupied.modelHE, masterData));
           if (initialMode === 'OUT') {
-            setUseLine(firstOccupied.useLine || '');
+            setUseLine('');
           }
         }
       } else {
@@ -1033,7 +1034,7 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
       }
       if (parsedQr.labelDate) setQrLabelDate(parsedQr.labelDate);
       if (parsedQr.labelTime) setManualTime(parsedQr.labelTime);
-      if (resolvedLine) setUseLine(resolvedLine);
+      if (type !== 'OUT' && resolvedLine) setUseLine(resolvedLine);
       setActualQty(parsedQr.qty);
       return;
     }
@@ -1138,7 +1139,7 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
     if (parts.length >= 3 && /^\d{1,2}:\d{2}$/.test(parts[2])) {
       setManualTime(parts[2]);
     }
-    if (hasExplicitLineSegment) {
+    if (type !== 'OUT' && hasExplicitLineSegment) {
       setUseLine(resolveMasterUseLine(parts[3].trim().toUpperCase()));
     }
   };
@@ -1528,10 +1529,10 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
       <div
         className={`bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-2xl w-full text-slate-900 dark:text-slate-100 shadow-2xl relative flex flex-col overflow-hidden transition-[max-width,max-height] duration-150 ${
           multiLocatorMode && !isEditMode
-            ? 'max-w-3xl max-h-[90dvh]'
+            ? 'max-w-3xl max-h-[92dvh]'
             : cameraActive
             ? 'max-w-xl max-h-[92dvh]'
-            : 'max-w-lg max-h-[85vh]'
+            : 'max-w-lg max-h-[92dvh]'
         }`}
       >
         
@@ -1664,14 +1665,15 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                       const firstItem = occupiedOnly[0]?.slot.item;
                       if (firstItem) {
                         setModelHE(firstItem.modelHE);
-                        setUseLine(firstItem.useLine || '');
                       } else {
                         setModelHE('');
-                        setUseLine('');
                       }
+                      setUseLine('');
                     } else if (currentSlotItem) {
                       setActualQty(currentSlotItem.quantity);
-                      setUseLine(currentSlotItem.useLine || '');
+                      setUseLine('');
+                    } else {
+                      setUseLine('');
                     }
                   }}
                   className={`h-8 rounded-lg font-black text-xs flex items-center justify-center gap-1 transition-all ${
@@ -1902,7 +1904,7 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                       setZone(item.zone);
                       setBayNumber(item.bayNumber);
                       setLevel(item.level);
-                      setUseLine(item.useLine || '');
+                      setUseLine(type === 'OUT' ? '' : (item.useLine || ''));
                       setTargetItemObj(item);
                       if (type === 'OUT' || type === 'TRANSFER') {
                         setActualQty(item.quantity);
@@ -1968,7 +1970,7 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                   } else {
                     setStdQtyPerPallet(0);
                   }
-                  if (masterMatch?.useLine) {
+                  if (type === 'IN' && masterMatch?.useLine) {
                     const resolvedLine = resolveMasterUseLine(masterMatch.useLine);
                     if (resolvedLine) setUseLine(resolvedLine);
                   }
@@ -3020,6 +3022,7 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                     value={manualDate}
                     readOnly={type === 'OUT' || isEditMode}
                     disabled={type === 'OUT' || isEditMode}
+                    onClick={openDatePickerOnClick}
                     onChange={(e) => {
                       if (type === 'OUT' || isEditMode) return;
                       setManualDate(e.target.value);
@@ -3027,7 +3030,7 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                     className={`w-full h-8 rounded-lg px-2 font-mono text-xs border focus:outline-none ${
                       type === 'OUT' || isEditMode
                         ? 'bg-slate-100 dark:bg-slate-900/70 border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 cursor-not-allowed opacity-85'
-                        : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 focus:border-amber-500 dark:focus:border-amber-400 text-slate-900 dark:text-white'
+                        : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 focus:border-amber-500 dark:focus:border-amber-400 text-slate-900 dark:text-white cursor-pointer'
                     }`}
                   />
                   {type === 'IN' && !isEditMode && qrLabelDate && qrLabelDate !== manualDate && (
@@ -3054,11 +3057,12 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                     <input
                       type="date"
                       value={productionDate}
+                      onClick={openDatePickerOnClick}
                       onChange={(e) => {
                         setProductionDate(e.target.value);
                         setValidationError(null);
                       }}
-                      className={`w-full h-7 bg-white dark:bg-slate-900 border rounded px-2 font-mono text-xs text-slate-900 dark:text-white focus:outline-none ${
+                      className={`w-full h-7 bg-white dark:bg-slate-900 border rounded px-2 font-mono text-xs text-slate-900 dark:text-white focus:outline-none cursor-pointer ${
                         hasAttemptedSubmit && inValidationState.missingProdDate
                           ? 'border-rose-500 bg-rose-50 dark:bg-rose-950/30 ring-1 ring-rose-500 focus:border-rose-400'
                           : 'border-slate-300 dark:border-slate-700 focus:border-emerald-500 dark:focus:border-emerald-400'
@@ -3090,8 +3094,9 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
               <input
                 type="date"
                 value={manualDate}
+                onClick={openDatePickerOnClick}
                 onChange={(e) => setManualDate(e.target.value)}
-                className="w-full h-7 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-amber-500 dark:focus:border-amber-400 rounded px-2 font-mono text-xs text-slate-900 dark:text-white focus:outline-none"
+                className="w-full h-7 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-amber-500 dark:focus:border-amber-400 rounded px-2 font-mono text-xs text-slate-900 dark:text-white focus:outline-none cursor-pointer"
               />
               {currentSlotItem?.storageInDate && (
                 <span className="text-[9.5px] text-slate-500 font-mono block mt-0.5">
@@ -3186,6 +3191,8 @@ export const QuickScannerModal: React.FC<QuickScannerModalProps> = ({
                   ? '⛔ ไม่พบสต็อกพาเลทต้นทาง'
                   : type === 'IN' && hasAttemptedSubmit && !inValidationState.isValid
                   ? `⚠️ กรุณากรอกข้อมูลบังคับที่ยังว่าง (${inValidationState.missingLabels.length} ช่อง)`
+                  : type === 'OUT' && hasAttemptedSubmit && !outValidationState.isValid
+                  ? `⚠️ กรุณากรอกข้อมูลบังคับที่ยังว่าง (${outValidationState.missingLabels.length} ช่อง)`
                   : type === 'TRANSFER' && hasAttemptedSubmit && !transferValidationState.isValid
                   ? `⚠️ กรุณากรอกข้อมูลย้ายพิกัดให้ครบ (${transferValidationState.missingLabels.length} รายการ)`
                   : isEditMode

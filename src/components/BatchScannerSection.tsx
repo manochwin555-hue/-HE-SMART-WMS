@@ -35,6 +35,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useTranslation } from '../i18n/i18nContext';
+import { openDatePickerOnClick } from '../utils/datePickerHelper';
 
 export interface BatchSlotRow {
   slot: SelectedLocatorSlot;
@@ -274,12 +275,9 @@ export const BatchScannerSection: React.FC<BatchScannerSectionProps> = ({
       }
     }
 
-    // Auto-adopt model & line if this is the first occupied slot picked
+    // Auto-adopt model if this is the first occupied slot picked (keep Target Use Line blank in OUT mode)
     if ((type === 'OUT' || type === 'TRANSFER') && batchRows.length === 0 && slot.item) {
       onSelectModelForBatch(slot.item.modelHE);
-      if (type === 'OUT' && slot.item.useLine && !useLine) {
-        setUseLine(slot.item.useLine);
-      }
     }
 
     const defaultRowQty =
@@ -963,10 +961,21 @@ export const BatchScannerSection: React.FC<BatchScannerSectionProps> = ({
         <div className="bg-slate-50 dark:bg-slate-950/70 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             <div>
-              <label className="block text-[10px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                {type === 'IN' ? 'ไลน์ที่ผลิต (Production Line):' : 'ไลน์ที่นำไปใช้ (Target Use Line):'}{' '}
-                <span className="text-rose-500">*</span>
-              </label>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <label className="block text-[10px] font-bold text-slate-700 dark:text-slate-300">
+                  {type === 'IN' ? 'ไลน์ที่ผลิต (Production Line):' : 'ไลน์ที่นำไปใช้ (Target Use Line):'}{' '}
+                  <span className="text-rose-500">*</span>
+                </label>
+                {useLine ? (
+                  <span className="text-[10px] font-mono font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-500/20 px-1.5 py-0.2 rounded border border-amber-300 dark:border-amber-500/40">
+                    เลือก: {useLine}
+                  </span>
+                ) : (
+                  <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400">
+                    ยังไม่เลือก
+                  </span>
+                )}
+              </div>
               <select
                 value={useLine}
                 onChange={(e) => {
@@ -975,7 +984,9 @@ export const BatchScannerSection: React.FC<BatchScannerSectionProps> = ({
                 }}
                 className={`w-full h-8 bg-white dark:bg-slate-900 border rounded-lg px-2.5 text-xs font-bold font-mono focus:outline-none ${
                   hasAttemptedSubmit && !useLine.trim()
-                    ? 'border-rose-500 ring-1 ring-rose-500 text-rose-700 dark:text-rose-200'
+                    ? 'border-rose-500 bg-rose-50 dark:bg-rose-950/30 ring-1 ring-rose-500 text-rose-700 dark:text-rose-200'
+                    : type === 'OUT'
+                    ? 'border-orange-400 dark:border-orange-500/50 text-orange-700 dark:text-orange-300'
                     : 'border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white'
                 }`}
               >
@@ -988,6 +999,12 @@ export const BatchScannerSection: React.FC<BatchScannerSectionProps> = ({
                   </option>
                 ))}
               </select>
+              {hasAttemptedSubmit && !useLine.trim() && (
+                <p className="text-[10px] font-bold text-rose-600 dark:text-rose-400 mt-1 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3 shrink-0" />
+                  <span>{type === 'OUT' ? 'กรุณาเลือกไลน์ที่นำไปใช้' : 'กรุณาเลือกไลน์ที่ผลิต'}</span>
+                </p>
+              )}
             </div>
 
             <div>
@@ -1012,6 +1029,7 @@ export const BatchScannerSection: React.FC<BatchScannerSectionProps> = ({
                 value={manualDate}
                 readOnly={type === 'OUT'}
                 disabled={type === 'OUT'}
+                onClick={openDatePickerOnClick}
                 onChange={(e) => {
                   if (type === 'OUT') return;
                   setManualDate(e.target.value);
@@ -1019,7 +1037,7 @@ export const BatchScannerSection: React.FC<BatchScannerSectionProps> = ({
                 className={`w-full h-8 rounded-lg px-2 font-mono text-xs border focus:outline-none ${
                   type === 'OUT'
                     ? 'bg-slate-100 dark:bg-slate-900/70 border-slate-200 dark:border-slate-800 text-slate-500 cursor-not-allowed'
-                    : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white'
+                    : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white cursor-pointer'
                 }`}
               />
             </div>
@@ -1033,11 +1051,12 @@ export const BatchScannerSection: React.FC<BatchScannerSectionProps> = ({
               <input
                 type="date"
                 value={productionDate}
+                onClick={openDatePickerOnClick}
                 onChange={(e) => {
                   setProductionDate(e.target.value);
                   onClearError();
                 }}
-                className={`w-full h-7.5 bg-white dark:bg-slate-900 border rounded px-2 font-mono text-xs text-slate-900 dark:text-white focus:outline-none ${
+                className={`w-full h-7.5 bg-white dark:bg-slate-900 border rounded px-2 font-mono text-xs text-slate-900 dark:text-white focus:outline-none cursor-pointer ${
                   hasAttemptedSubmit && !productionDate.trim()
                     ? 'border-rose-500 ring-1 ring-rose-500'
                     : 'border-slate-300 dark:border-slate-700'
@@ -1061,8 +1080,9 @@ export const BatchScannerSection: React.FC<BatchScannerSectionProps> = ({
           <input
             type="date"
             value={manualDate}
+            onClick={openDatePickerOnClick}
             onChange={(e) => setManualDate(e.target.value)}
-            className="w-full h-7.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 font-mono text-xs text-slate-900 dark:text-white"
+            className="w-full h-7.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 font-mono text-xs text-slate-900 dark:text-white cursor-pointer"
           />
         </div>
       )}

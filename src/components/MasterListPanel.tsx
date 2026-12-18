@@ -893,7 +893,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col h-full w-full min-w-0 max-w-full animate-fadeIn text-slate-900 dark:text-slate-100 flex-1">
       {/* Header & Main Mode Tabs */}
-      <div className="bg-slate-50/95 dark:bg-slate-900/95 px-3.5 sm:px-5 py-3 border-b border-slate-200 dark:border-slate-800">
+      <div className="bg-slate-50/95 dark:bg-slate-900/95 px-3 sm:px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 shrink-0">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           {/* Sub Tab Buttons - Pinned Left */}
           <div className="flex items-center overflow-x-auto bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800 gap-1 scrollbar-thin shadow-inner max-w-full">
@@ -1086,8 +1086,8 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
         )}
 
         {activeTab === 'LINES' && (
-          <div className="flex items-center justify-between gap-3 pt-3 mt-3 border-t border-slate-200/70 dark:border-slate-800/70">
-            <div className="relative flex-1 max-w-md">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 mt-2.5 border-t border-slate-200/70 dark:border-slate-800/70">
+            <div className="relative flex-1 min-w-[180px] max-w-md">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <Search className="h-4 w-4 text-slate-400" />
               </div>
@@ -1110,8 +1110,8 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
         )}
 
         {activeTab === 'TARGET_LINES' && (
-          <div className="flex items-center justify-between gap-3 pt-3 mt-3 border-t border-slate-200/70 dark:border-slate-800/70">
-            <div className="relative flex-1 max-w-md">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 mt-2.5 border-t border-slate-200/70 dark:border-slate-800/70">
+            <div className="relative flex-1 min-w-[180px] max-w-md">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <Search className="h-4 w-4 text-slate-400" />
               </div>
@@ -1135,7 +1135,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
       </div>
 
       {/* Main Tab Content */}
-      <div className="overflow-hidden flex-1 p-2 sm:p-4 min-h-0 flex flex-col">
+      <div className="overflow-hidden flex-1 p-2 sm:p-3 min-h-0 flex flex-col">
         {/* TAB: MASTER PARTS MANAGEMENT */}
         {activeTab === 'MASTER_PARTS' && (
           <div className="animate-fadeIn flex-1 flex flex-col min-h-0">
@@ -1189,7 +1189,7 @@ export const MasterListPanel: React.FC<MasterListPanelProps> = ({
                 </div>
               )}
 
-              <div className="overflow-auto flex-1 min-h-0">
+              <div className="overflow-auto flex-1 min-h-[240px]">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead className="bg-slate-50 dark:bg-slate-900/95 text-slate-700 dark:text-slate-300 font-mono sticky top-0 border-b border-slate-200 dark:border-slate-800 z-10 shadow-sm dark:shadow-md">
                     <tr>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   QrCode,
   Maximize,
@@ -24,6 +24,7 @@ import { WarehouseFacility } from '../types';
 import { useTranslation } from '../i18n/i18nContext';
 import { LanguageToggle } from './common/LanguageToggle';
 import { ThemeToggle } from './common/ThemeToggle';
+import { useTabletViewport } from '../hooks/useTabletViewport';
 
 interface NavbarProps {
   activeTab: string;
@@ -56,15 +57,35 @@ export const Navbar: React.FC<NavbarProps> = ({
   toggleFullscreen,
 }) => {
   const { t } = useTranslation();
-  const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
+  const { sidebarMode, isCompactHeight } = useTabletViewport();
+  const isDrawerMode = sidebarMode === 'drawer';
+
+  const [manualCollapsed, setManualCollapsed] = useState<boolean | null>(null);
   const [isMobileOpen, setIsMobileOpen] = useState<boolean>(false);
 
-  const handleToggleCollapse = (collapsed: boolean) => {
-    setIsCollapsed(collapsed);
-    // Dispatch window resize events during and after transition so 3D canvases adjust smoothly
+  // Reset manual sidebar override whenever viewport mode changes (e.g., tablet rotation)
+  useEffect(() => {
+    setManualCollapsed(null);
+    if (!isDrawerMode) {
+      setIsMobileOpen(false);
+    }
+  }, [sidebarMode, isDrawerMode]);
+
+  const isCollapsed = !isDrawerMode && (manualCollapsed !== null ? manualCollapsed : sidebarMode === 'rail');
+
+  const triggerCanvasResize = () => {
     window.dispatchEvent(new Event('resize'));
     setTimeout(() => window.dispatchEvent(new Event('resize')), 150);
     setTimeout(() => window.dispatchEvent(new Event('resize')), 320);
+  };
+
+  useEffect(() => {
+    triggerCanvasResize();
+  }, [sidebarMode, isCollapsed]);
+
+  const handleToggleCollapse = (collapsed: boolean) => {
+    setManualCollapsed(collapsed);
+    triggerCanvasResize();
   };
 
   const navItems: Array<{
@@ -84,68 +105,92 @@ export const Navbar: React.FC<NavbarProps> = ({
     { id: 'master', label: t('navigation.master'), icon: IsoMasterSettingsIcon },
   ];
 
+  const compactRailItem = isCollapsed || isCompactHeight;
+
   return (
     <>
-      {/* Mobile Top Bar (Adaptive Light/Dark Frosted Glass) */}
-      <div className="md:hidden sticky top-0 z-40 hud-glass-topbar text-slate-900 dark:text-white px-4 py-3 flex items-center justify-between">
-        <div className="flex items-center space-x-2.5">
-          <button
-            type="button"
-            onClick={() => setIsMobileOpen(!isMobileOpen)}
-            className="p-1.5 rounded-xl hud-glass-pill text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white cursor-pointer"
-          >
-            {isMobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-          <div className="flex items-center space-x-2 cursor-pointer" onClick={() => setActiveTab('campus_overview')}>
-            <div className="w-8 h-8 rounded-xl hud-glass-card border-sky-500/45 dark:border-sky-400/45 flex items-center justify-center bg-slate-900 dark:bg-transparent">
-              <IsoCampusOverviewIcon className="w-5 h-5" active />
+      {/* Slim Mobile & Portrait-Tablet Top Bar (Hidden in Landscape Tablet & Desktop) */}
+      {isDrawerMode && (
+        <div className="sticky top-0 z-40 hud-glass-topbar text-slate-900 dark:text-white px-2.5 sm:px-3.5 py-1.5 min-h-[42px] flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center space-x-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => setIsMobileOpen(!isMobileOpen)}
+              className="p-1.5 rounded-lg hud-glass-pill text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white cursor-pointer shrink-0"
+              aria-label={isMobileOpen ? 'Close menu' : 'Open menu'}
+            >
+              {isMobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
+            <div
+              className="flex items-center space-x-2 cursor-pointer min-w-0"
+              onClick={() => setActiveTab('campus_overview')}
+            >
+              <div className="w-7 h-7 rounded-lg hud-glass-card border-sky-500/45 dark:border-sky-400/45 flex items-center justify-center bg-slate-900 dark:bg-transparent shrink-0">
+                <IsoCampusOverviewIcon className="w-4 h-4" active />
+              </div>
+              <span className="font-extrabold text-xs sm:text-sm tracking-tight text-slate-900 dark:text-white whitespace-nowrap truncate">
+                HEX WMS LGETH
+              </span>
             </div>
-            <span className="font-extrabold text-sm tracking-tight text-slate-900 dark:text-white whitespace-nowrap">HEX WMS LGETH</span>
+          </div>
+
+          <div className="flex items-center space-x-1.5 shrink-0">
+            <ThemeToggle variant="compact" size="xs" />
+            <LanguageToggle variant="compact" size="xs" />
+            {toggleFullscreen && (
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                className="p-1.5 rounded-lg hud-glass-pill text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white cursor-pointer shrink-0"
+                title={isFullscreen ? t('navigation.exitFullScreen') : t('navigation.fullScreen')}
+              >
+                {isFullscreen ? <Minimize className="w-3.5 h-3.5" /> : <Maximize className="w-3.5 h-3.5" />}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onOpenScanner}
+              className="flex items-center space-x-1 bg-sky-600 hover:bg-sky-500 dark:bg-sky-500/25 dark:hover:bg-sky-500/35 border border-sky-500 dark:border-sky-400/70 text-white text-xs px-2.5 py-1 rounded-lg font-bold cursor-pointer whitespace-nowrap"
+            >
+              <QrCode className="w-3.5 h-3.5 text-white dark:text-sky-300" />
+              <span>{t('common.scan')}</span>
+            </button>
           </div>
         </div>
+      )}
 
-        <div className="flex items-center space-x-1.5">
-          <ThemeToggle variant="compact" size="xs" />
-          <LanguageToggle variant="compact" size="xs" />
-          <button
-            type="button"
-            onClick={onOpenScanner}
-            className="flex items-center space-x-1.5 bg-sky-600 hover:bg-sky-500 dark:bg-sky-500/25 dark:hover:bg-sky-500/35 border border-sky-500 dark:border-sky-400/70 text-white text-xs px-3 py-1.5 rounded-xl font-bold cursor-pointer"
-          >
-            <QrCode className="w-3.5 h-3.5 text-white dark:text-sky-300" />
-            <span>{t('common.scan')}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Mobile Backdrop */}
-      {isMobileOpen && (
+      {/* Portrait Tablet / Mobile Drawer Backdrop */}
+      {isDrawerMode && isMobileOpen && (
         <div
           onClick={() => setIsMobileOpen(false)}
-          className="md:hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-xs transition-opacity"
+          className="fixed inset-0 z-40 bg-black/70 backdrop-blur-xs transition-opacity"
         />
       )}
 
-      {/* Main Left Sidebar (Unified Dark Smoked Glass Matching KPI HUD) */}
+      {/* Main Left Sidebar (Drawer in Portrait Tablet/Mobile, Auto-Collapsed Icon Rail in Landscape Tablet, Expanded on Desktop) */}
       <aside
-        className={`fixed md:sticky top-0 left-0 z-50 h-screen hud-sidebar-glass text-white flex flex-col justify-between transition-all duration-300 shrink-0 ${
-          isMobileOpen ? 'translate-x-0 w-64' : '-translate-x-full md:translate-x-0'
-        } ${isCollapsed ? 'md:w-[70px]' : 'md:w-64'}`}
+        className={`${
+          isDrawerMode
+            ? `fixed top-0 left-0 z-50 h-dvh w-64 ${isMobileOpen ? 'translate-x-0' : '-translate-x-full'}`
+            : `sticky top-0 left-0 z-40 h-dvh translate-x-0 ${isCollapsed ? 'w-[60px]' : 'w-60 xl:w-64'}`
+        } hud-sidebar-glass text-white flex flex-col justify-between transition-all duration-300 shrink-0`}
       >
         {/* Sidebar Header & Brand */}
         <div
-          className={`border-b border-white/10 ${
-            isCollapsed ? 'p-2.5 flex items-center justify-center' : 'px-3.5 py-3 flex items-center justify-between gap-2'
+          className={`border-b border-white/10 shrink-0 ${
+            isCollapsed
+              ? 'p-2 flex items-center justify-center'
+              : 'px-3 py-2.5 flex items-center justify-between gap-2'
           }`}
         >
           {isCollapsed ? (
             <button
               type="button"
               onClick={() => handleToggleCollapse(false)}
-              className="w-11 h-11 flex items-center justify-center rounded-xl hud-glass-pill text-sky-300 hover:text-white cursor-pointer"
+              className="w-10 h-10 flex items-center justify-center rounded-xl hud-glass-pill text-sky-300 hover:text-white cursor-pointer"
               title={t('navigation.expandMenu')}
             >
-              <PanelLeftOpen className="w-5 h-5" />
+              <PanelLeftOpen className="w-4 h-4" />
             </button>
           ) : (
             <>
@@ -156,35 +201,46 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }}
                 className="flex items-center gap-2.5 cursor-pointer overflow-hidden text-left min-w-0"
               >
-                <div className="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/55 flex items-center justify-center shrink-0 shadow-[0_0_14px_rgba(56,189,248,0.18)]">
-                  <IsoCampusOverviewIcon className="w-5 h-5" active />
+                <div className="w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-400/55 flex items-center justify-center shrink-0 shadow-[0_0_14px_rgba(56,189,248,0.18)]">
+                  <IsoCampusOverviewIcon className="w-4 h-4" active />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center">
                     <span className="font-black text-sm tracking-tight text-white whitespace-nowrap">HEX WMS LGETH</span>
                   </div>
-                  <p className="text-[11px] text-slate-300 font-medium truncate">{t('common.systemSubtitle')}</p>
+                  <p className="text-[10.5px] text-slate-300 font-medium truncate">{t('common.systemSubtitle')}</p>
                 </div>
               </div>
 
-              {/* Desktop Collapse Button */}
-              <button
-                type="button"
-                onClick={() => handleToggleCollapse(true)}
-                className="hidden md:flex p-1.5 rounded-xl hud-glass-pill text-slate-300 hover:text-white cursor-pointer shrink-0"
-                title={t('navigation.hideMenu')}
-              >
-                <PanelLeftClose className="w-4 h-4" />
-              </button>
+              {/* Collapse / Close Drawer Button */}
+              {isDrawerMode ? (
+                <button
+                  type="button"
+                  onClick={() => setIsMobileOpen(false)}
+                  className="p-1.5 rounded-xl hud-glass-pill text-slate-300 hover:text-white cursor-pointer shrink-0"
+                  aria-label="Close menu"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => handleToggleCollapse(true)}
+                  className="flex p-1.5 rounded-xl hud-glass-pill text-slate-300 hover:text-white cursor-pointer shrink-0"
+                  title={t('navigation.hideMenu')}
+                >
+                  <PanelLeftClose className="w-4 h-4" />
+                </button>
+              )}
             </>
           )}
         </div>
 
         {/* Navigation Menu Items with 3D Isometric Miniature Icons */}
         <nav
-          className={`flex-1 ${
-            isCollapsed ? 'px-2' : 'px-2.5'
-          } py-3 space-y-1.5 overflow-y-auto no-scrollbar text-left`}
+          className={`flex-1 min-h-0 ${
+            isCollapsed ? 'px-1.5' : 'px-2.5'
+          } ${compactRailItem ? 'py-1.5 space-y-1' : 'py-2.5 space-y-1.5'} overflow-y-auto no-scrollbar text-left`}
         >
           {navItems.map(item => {
             const IsoIcon = item.icon;
@@ -202,18 +258,20 @@ export const Navbar: React.FC<NavbarProps> = ({
                   setIsMobileOpen(false);
                 }}
                 className={`w-full flex items-center ${
-                  isCollapsed ? 'justify-center h-11 w-11 mx-auto px-0' : 'justify-between px-3 py-2.5'
-                } rounded-xl text-[13.5px] transition-all group relative overflow-hidden cursor-pointer border ${
+                  isCollapsed
+                    ? `${isCompactHeight ? 'h-9 w-10' : 'h-10 w-10'} justify-center mx-auto px-0`
+                    : `justify-between px-3 ${isCompactHeight ? 'py-2' : 'py-2.5'}`
+                } rounded-xl text-[13px] transition-all group relative overflow-hidden cursor-pointer border ${
                   isActive
                     ? 'bg-sky-500/20 text-white border-sky-400/75 font-extrabold shadow-[0_0_16px_rgba(56,189,248,0.18)]'
                     : 'bg-transparent border-transparent text-slate-200 hover:text-white hover:bg-white/[0.05] hover:border-white/10 font-semibold'
                 }`}
                 title={isCollapsed ? item.label : undefined}
               >
-                <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-3'} min-w-0`}>
+                <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-2.5'} min-w-0`}>
                   <IsoIcon
                     active={isActive}
-                    className={`w-6 h-6 shrink-0 transition-transform duration-150 ${
+                    className={`${isCompactHeight ? 'w-5 h-5' : 'w-6 h-6'} shrink-0 transition-transform duration-150 ${
                       isActive ? 'scale-105 drop-shadow-[0_0_8px_rgba(56,189,248,0.4)]' : 'opacity-90 group-hover:opacity-100 group-hover:scale-105'
                     }`}
                   />
@@ -222,7 +280,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
                 {item.count !== undefined && item.count > 0 && (
                   isCollapsed ? (
-                    <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400" />
+                    <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-400" />
                   ) : (
                     <span className="px-2 py-0.5 text-[11px] font-mono font-black rounded-md bg-amber-500/25 border border-amber-400/50 text-amber-200 shrink-0 ml-1 tabular-nums">
                       {item.count}
@@ -234,20 +292,20 @@ export const Navbar: React.FC<NavbarProps> = ({
           })}
         </nav>
 
-        {/* Footer Actions: Theme, Language & Fullscreen (Contrasting Dark Sidebar) */}
-        <div className="p-2.5 border-t border-white/10 space-y-2 text-left">
+        {/* Footer Actions: Theme, Language & Fullscreen */}
+        <div className={`${isCollapsed ? 'p-1.5' : 'p-2.5'} border-t border-white/10 shrink-0 text-left`}>
           {isCollapsed ? (
-            <div className="flex flex-col items-center space-y-2 py-1">
-              <ThemeToggle variant="compact" size="xs" surface="dark" className="w-11 h-9 px-0 justify-center [&>span]:hidden" />
+            <div className="flex flex-col items-center space-y-1.5 py-0.5">
+              <ThemeToggle variant="compact" size="xs" surface="dark" className="w-10 h-8 px-0 justify-center [&>span]:hidden" />
               <LanguageToggle variant="compact" size="xs" surface="dark" />
               {toggleFullscreen && (
                 <button
                   type="button"
                   onClick={toggleFullscreen}
-                  className="w-11 h-11 flex items-center justify-center rounded-xl hud-glass-pill text-slate-200 hover:text-white cursor-pointer"
+                  className="w-10 h-9 flex items-center justify-center rounded-xl hud-glass-pill text-slate-200 hover:text-white cursor-pointer"
                   title={isFullscreen ? t('navigation.exitFullScreen') : t('navigation.fullScreen')}
                 >
-                  {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
+                  {isFullscreen ? <Minimize className="w-3.5 h-3.5" /> : <Maximize className="w-3.5 h-3.5" />}
                 </button>
               )}
             </div>

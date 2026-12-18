@@ -95,9 +95,9 @@ export const UnifiedActionModal: React.FC<UnifiedActionModalProps> = ({
   const agingStyle = getAgingStyles(isEn)[agingCategory];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 dark:bg-slate-950/85 backdrop-blur-xs animate-fadeIn">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-slate-900/60 dark:bg-slate-950/85 backdrop-blur-xs animate-fadeIn">
       <div 
-        className="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-md max-h-[85vh] overflow-hidden shadow-2xl flex flex-col text-slate-900 dark:text-slate-100"
+        className="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-md max-h-[92dvh] overflow-hidden shadow-2xl flex flex-col text-slate-900 dark:text-slate-100"
         onClick={(e) => e.stopPropagation()}
       >
         {/* ========================================================================= */}
@@ -171,7 +171,7 @@ export const UnifiedActionModal: React.FC<UnifiedActionModalProps> = ({
         {/* ========================================================================= */}
         {/* MODAL BODY CONTENT                                                        */}
         {/* ========================================================================= */}
-        <div className="p-4 space-y-3.5 max-h-[70vh] overflow-y-auto">
+        <div className="p-4 space-y-3.5 flex-1 min-h-0 overflow-y-auto">
           
           {/* Locator Quick Copy Bar */}
           <div className="bg-slate-50 dark:bg-slate-950 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between">

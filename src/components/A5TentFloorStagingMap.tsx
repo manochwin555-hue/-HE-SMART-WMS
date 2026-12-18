@@ -7,6 +7,7 @@ import { ZoneKpiFormalDashboard } from './ZoneKpiFormalDashboard';
 import { useTranslation } from '../i18n/i18nContext';
 import { LanguageToggle } from './common/LanguageToggle';
 import { ThemeToggle } from './common/ThemeToggle';
+import { useTabletViewport } from '../hooks/useTabletViewport';
 import { parseA5TentLocator } from '../utils/a5TentLocatorParser';
 import { matchesInventorySearch, summarizeSearchMatches } from '../utils/searchHighlight';
 import { SearchMatchCountBadge, SlotSearchPinBadge } from './common/SearchHighlightBadge';
@@ -131,6 +132,7 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
 }) => {
   const { t, language } = useTranslation();
   const isEn = language === 'en';
+  const { sidebarMode } = useTabletViewport();
   const [selectedTent, setSelectedTent] = useState<number>(initialTentNumber || 1);
 
   React.useEffect(() => {
@@ -414,10 +416,10 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
       {/* ========================================================================= */}
       {/* UNIFIED ENTERPRISE TOOLBAR: STANDARD ORDER ACROSS ALL ZONES                */}
       {/* ========================================================================= */}
-      <header className="h-11 sm:h-12 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 px-3 sm:px-4 flex items-center justify-between gap-3 shrink-0 backdrop-blur-md z-30 text-slate-900 dark:text-slate-100">
+      <header className="h-10 sm:h-11 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 px-2 sm:px-3.5 flex items-center justify-between gap-1.5 sm:gap-2.5 shrink-0 backdrop-blur-md z-30 text-slate-900 dark:text-slate-100 overflow-x-auto no-scrollbar">
         
         {/* ด้านซ้าย: ปุ่มย้อนกลับผังรวมและชื่อโซน */}
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           {onNavigateToCampus ? (
             <button
               onClick={onNavigateToCampus}
@@ -515,7 +517,7 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
 
         {/* ด้านขวา: กลุ่มค้นหาด่วน + สลับภาษา */}
         <div className="flex items-center gap-1.5 shrink-0">
-          <div className="relative w-36 sm:w-52 h-8">
+          <div className="relative w-28 sm:w-44 lg:w-52 h-8">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -534,8 +536,12 @@ export const A5TentFloorStagingMap: React.FC<A5TentFloorStagingMapProps> = ({
               </button>
             )}
           </div>
-          <ThemeToggle variant="compact" size="xs" />
-          <LanguageToggle size="xs" />
+          {sidebarMode !== 'drawer' && (
+            <>
+              <ThemeToggle variant="compact" size="xs" />
+              <LanguageToggle size="xs" />
+            </>
+          )}
         </div>
       </header>
 

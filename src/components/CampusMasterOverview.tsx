@@ -43,6 +43,7 @@ import { CY3_ROW_SPECS } from '../utils/cy3SlotHelper';
 import { useTranslation } from '../i18n/i18nContext';
 import { LanguageToggle } from './common/LanguageToggle';
 import { ThemeToggle } from './common/ThemeToggle';
+import { useTabletViewport } from '../hooks/useTabletViewport';
 import { matchesInventorySearch, summarizeSearchMatches } from '../utils/searchHighlight';
 import { SearchMatchCountBadge } from './common/SearchHighlightBadge';
 import {
@@ -999,6 +1000,7 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
 }) => {
   const { language } = useTranslation();
   const isEn = language === 'en';
+  const { sidebarMode } = useTabletViewport();
   const mountRef = useRef<HTMLDivElement>(null);
 
   // Synced Search State (works standalone or coupled to globalSearchQuery)
@@ -1031,8 +1033,19 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
   const [showXrayShells, setShowXrayShells] = useState<boolean>(true);
   const [cameraPreset, setCameraPreset] = useState<'ISO_45' | 'TOP_85'>('TOP_85');
 
-  // Collapsible bottom KPI HUD dock
-  const [bottomHudOpen, setBottomHudOpen] = useState<boolean>(true);
+  // Collapsible bottom KPI HUD dock (always opens by default on fresh app launch; session-only toggle memory)
+  const [bottomHudOpen, setBottomHudOpen] = useState<boolean>(() => {
+    try {
+      const savedSession = sessionStorage.getItem('lge_wms_overview_hud_open');
+      if (savedSession !== null) return savedSession === 'true';
+    } catch {}
+    return true;
+  });
+
+  useEffect(() => {
+    const id = setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+    return () => clearTimeout(id);
+  }, [bottomHudOpen]);
 
   // Executive 3D Tour Mode state (continuous loop, banner-free)
   const [isTourActive, setIsTourActive] = useState<boolean>(false);
@@ -3150,43 +3163,43 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
 
   return (
     <div className="w-full h-full flex flex-col min-h-0 bg-slate-100 dark:bg-[#07090D] text-slate-900 dark:text-white font-sans relative overflow-hidden">
-      {/* Top Smart Factory Telemetry Control Bar (Adaptive Light/Dark HUD Glass) */}
-      <div className="hud-glass-topbar px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-30">
+      {/* Top Smart Factory Telemetry Control Bar (Compact Single-Row Ribbon for Tablet & Desktop) */}
+      <div className="hud-glass-topbar px-2.5 sm:px-3.5 py-1 sm:py-1.5 flex items-center justify-between gap-1.5 sm:gap-2 flex-nowrap overflow-x-auto no-scrollbar shrink-0 z-30">
         {/* Left: Title / Breadcrumb & Live Total Summary */}
-        <div className="flex items-center gap-2 text-xs sm:text-sm font-bold flex-wrap">
+        <div className="flex items-center gap-1.5 text-xs font-bold flex-nowrap shrink-0">
           <button
             type="button"
             onClick={handleResetView}
-            className={`px-3 py-1.5 rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+            className={`px-2.5 py-1 rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
               !selectedBuilding
                 ? 'bg-sky-600 text-white border-sky-500 shadow-xs dark:bg-sky-500/25 dark:text-white dark:border-sky-400/75 dark:shadow-[0_0_14px_rgba(56,189,248,0.2)]'
                 : 'hud-glass-pill text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white'
             }`}
           >
-            <Grid className={`w-4 h-4 shrink-0 ${!selectedBuilding ? 'text-white dark:text-sky-300' : 'text-sky-600 dark:text-sky-300'}`} />
-            <span>{isEn ? '3D Master Plan' : 'ผังรวมโรงงาน 3D'}</span>
+            <Grid className={`w-3.5 h-3.5 shrink-0 ${!selectedBuilding ? 'text-white dark:text-sky-300' : 'text-sky-600 dark:text-sky-300'}`} />
+            <span>{isEn ? '3D Master Plan' : 'ผังรวม 3D'}</span>
           </button>
 
           {selectedBuilding && (
             <>
-              <div className="px-3 py-1.5 rounded-xl border border-sky-300 dark:border-sky-400/45 bg-sky-50 dark:bg-sky-500/15 text-sky-800 dark:text-sky-200 flex items-center gap-1.5 whitespace-nowrap">
-                <Building2 className="w-4 h-4 text-sky-600 dark:text-sky-300 shrink-0" />
-                <span>{buildingsMeta[selectedBuilding].name}</span>
+              <div className="px-2.5 py-1 rounded-xl border border-sky-300 dark:border-sky-400/45 bg-sky-50 dark:bg-sky-500/15 text-sky-800 dark:text-sky-200 flex items-center gap-1 whitespace-nowrap shrink-0">
+                <Building2 className="w-3.5 h-3.5 text-sky-600 dark:text-sky-300 shrink-0" />
+                <span>{buildingsMeta[selectedBuilding].shortName}</span>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigateToZone(BUILDINGS[selectedBuilding].targetNavigation)}
-                className="px-3 py-1.5 bg-orange-500 hover:bg-orange-600 dark:bg-orange-500/90 dark:hover:bg-orange-500 text-white rounded-xl border border-orange-400 dark:border-orange-300/60 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                className="px-2.5 py-1 bg-orange-500 hover:bg-orange-600 dark:bg-orange-500/90 dark:hover:bg-orange-500 text-white rounded-xl border border-orange-400 dark:border-orange-300/60 text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
-                <span>{isEn ? 'Open Zone View' : 'เข้าสู่หน้าโซน'}</span>
-                <ExternalLink className="w-4 h-4 shrink-0" />
+                <span>{isEn ? 'Open Zone' : 'เข้าโซน'}</span>
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
               </button>
             </>
           )}
 
-          {/* Live Telemetry Summary Pill (Compact Inline) */}
-          <div className="hidden lg:flex items-center gap-2.5 px-3 py-1.5 rounded-xl hud-glass-card font-mono tabular-nums text-xs sm:text-sm whitespace-nowrap">
-            <Activity className="w-4 h-4 text-sky-600 dark:text-sky-300 shrink-0" />
+          {/* Live Telemetry Summary Pill (Compact Inline on xl+) */}
+          <div className="hidden xl:flex items-center gap-2 px-2.5 py-1 rounded-xl hud-glass-card font-mono tabular-nums text-xs whitespace-nowrap shrink-0">
+            <Activity className="w-3.5 h-3.5 text-sky-600 dark:text-sky-300 shrink-0" />
             <span className="text-slate-700 dark:text-slate-200">
               <strong className="text-sky-700 dark:text-sky-300 font-black">{telemetry.occupiedPallets}</strong> / {telemetry.totalCapacity.toLocaleString()} P
             </span>
@@ -3195,20 +3208,20 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
           </div>
 
           {/* Quick Part No. Search Input Synced with Global Search */}
-          <div className="relative w-40 sm:w-56">
-            <Search className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <div className="relative w-32 sm:w-44 lg:w-48 shrink-0">
+            <Search className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={localSearch}
               onChange={(e) => handleSearchInput(e.target.value)}
-              placeholder={isEn ? 'Search Part No. (e.g. 904)...' : 'ค้นหา Part No. (เช่น 904)...'}
-              className="w-full h-8 bg-white dark:bg-slate-950/90 border border-slate-300 dark:border-slate-700/80 focus:border-emerald-500 dark:focus:border-emerald-400 rounded-xl pl-8 pr-6 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-400/50"
+              placeholder={isEn ? 'Part No...' : 'ค้นหา Part No...'}
+              className="w-full h-7 bg-white dark:bg-slate-950/90 border border-slate-300 dark:border-slate-700/80 focus:border-emerald-500 dark:focus:border-emerald-400 rounded-lg pl-7 pr-5 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-400/50"
             />
             {localSearch && (
               <button
                 type="button"
                 onClick={() => handleSearchInput('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white text-xs"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white text-xs"
                 title={isEn ? 'Clear search' : 'ล้างคำค้นหา'}
               >
                 ×
@@ -3225,12 +3238,12 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
         </div>
 
         {/* Right: 3D View Controls, X-Ray & HUD Toggles */}
-        <div className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm font-bold">
+        <div className="flex flex-nowrap items-center gap-1 sm:gap-1.5 text-xs font-bold shrink-0">
           {/* Executive 3D Tour Button */}
           <button
             type="button"
             onClick={isTourActive ? handleExitTour : handleStartTour}
-            className={`px-3 py-1.5 rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+            className={`px-2.5 py-1 rounded-xl border transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 ${
               isTourActive
                 ? 'bg-orange-500 hover:bg-orange-600 text-white border-orange-400 dark:bg-orange-500/90 dark:hover:bg-orange-500 dark:border-orange-300/70'
                 : 'hud-glass-pill text-slate-700 hover:text-slate-950 border-sky-300 dark:text-sky-100 dark:hover:text-white dark:border-sky-400/45'
@@ -3238,52 +3251,52 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
             title={isTourActive ? (isEn ? 'Stop 3D auto-tour' : 'หยุดนำชม 3D') : (isEn ? 'Start 3D auto-tour across all zones' : 'เริ่มนำชม 3D รอบโรงงาน')}
           >
             {isTourActive ? (
-              <Square className="w-4 h-4 shrink-0" />
+              <Square className="w-3.5 h-3.5 shrink-0" />
             ) : (
-              <Compass className="w-4 h-4 text-sky-600 dark:text-sky-300 shrink-0" />
+              <Compass className="w-3.5 h-3.5 text-sky-600 dark:text-sky-300 shrink-0" />
             )}
-            <span>{isTourActive ? (isEn ? 'Stop Tour' : 'หยุดนำชม') : (isEn ? '3D Tour' : 'นำชม 3D')}</span>
+            <span>{isTourActive ? (isEn ? 'Stop' : 'หยุด') : (isEn ? 'Tour' : 'นำชม 3D')}</span>
           </button>
 
           {/* Camera Angles */}
-          <div className="flex items-center p-0.5 rounded-xl hud-glass-card">
+          <div className="flex items-center p-0.5 rounded-xl hud-glass-card shrink-0">
             <button
               type="button"
               onClick={handleResetView}
-              className={`px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+              className={`px-2 py-0.5 rounded-lg transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap ${
                 cameraPreset === 'ISO_45' && !selectedBuilding
                   ? 'bg-sky-600 text-white border border-sky-500 dark:bg-sky-500/30 dark:text-white dark:border-sky-400/60'
                   : 'text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
               }`}
             >
-              <Eye className="w-4 h-4 shrink-0" />
+              <Eye className="w-3.5 h-3.5 shrink-0" />
               <span>45°</span>
             </button>
             <button
               type="button"
               onClick={handleTopPlanView}
-              className={`px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+              className={`px-2 py-0.5 rounded-lg transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap ${
                 cameraPreset === 'TOP_85' && !selectedBuilding
                   ? 'bg-sky-600 text-white border border-sky-500 dark:bg-sky-500/30 dark:text-white dark:border-sky-400/60'
                   : 'text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
               }`}
             >
-              <Layers className="w-4 h-4 shrink-0" />
+              <Layers className="w-3.5 h-3.5 shrink-0" />
               <span>85°</span>
             </button>
           </div>
 
           {/* X-Ray / Canopy Roof & Label Toggles */}
-          <label className="flex items-center gap-1.5 px-2.5 py-1.5 hud-glass-card rounded-xl text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white cursor-pointer whitespace-nowrap">
+          <label className="flex items-center gap-1 px-2 py-1 hud-glass-card rounded-xl text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white cursor-pointer whitespace-nowrap shrink-0">
             <input
               type="checkbox"
               checked={showXrayShells}
               onChange={e => setShowXrayShells(e.target.checked)}
               className="rounded accent-sky-500 dark:accent-sky-400"
             />
-            <span>{isEn ? 'X-Ray Shell' : 'โครงสร้างใส / X-Ray'}</span>
+            <span>{isEn ? 'X-Ray' : 'โครงใส'}</span>
           </label>
-          <label className="flex items-center gap-1.5 px-2.5 py-1.5 hud-glass-card rounded-xl text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white cursor-pointer whitespace-nowrap">
+          <label className="flex items-center gap-1 px-2 py-1 hud-glass-card rounded-xl text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white cursor-pointer whitespace-nowrap shrink-0">
             <input
               type="checkbox"
               checked={showLabels}
@@ -3293,16 +3306,20 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
             <span>{isEn ? 'Labels' : 'ป้ายชื่อ'}</span>
           </label>
 
-          <ThemeToggle variant="compact" size="xs" />
-          <LanguageToggle size="xs" />
+          {sidebarMode !== 'drawer' && (
+            <>
+              <ThemeToggle variant="compact" size="xs" />
+              <LanguageToggle size="xs" />
+            </>
+          )}
 
           <button
             type="button"
             onClick={handleResetView}
-            className="p-2 hud-glass-pill text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white rounded-xl cursor-pointer"
+            className="p-1.5 hud-glass-pill text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white rounded-xl cursor-pointer shrink-0"
             title={isEn ? 'Reset Camera' : 'รีเซ็ตมุมกล้อง'}
           >
-            <RotateCcw className="w-4 h-4" />
+            <RotateCcw className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
@@ -3353,7 +3370,15 @@ export const CampusMasterOverview: React.FC<CampusMasterOverviewProps> = ({
       {/* Docked Horizontal Bottom KPI HUD Panel (Topped by Quick-Zone Switcher) */}
       <BottomFactoryHudPanel
         open={bottomHudOpen}
-        onToggleOpen={() => setBottomHudOpen(prev => !prev)}
+        onToggleOpen={() =>
+          setBottomHudOpen(prev => {
+            const next = !prev;
+            try {
+              sessionStorage.setItem('lge_wms_overview_hud_open', String(next));
+            } catch {}
+            return next;
+          })
+        }
         telemetry={telemetry}
         agingConfig={effectiveAgingConfig}
         activeAgingFilter={activeAgingFilter}

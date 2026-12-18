@@ -41,8 +41,8 @@ export const MultiSelectActionDock: React.FC<MultiSelectActionDockProps> = ({
   const totalSelectedQty = selectedSlots.reduce((sum, s) => sum + (s.item?.quantity || 0), 0);
 
   return (
-    <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[96vw] max-w-4xl px-2 pointer-events-none">
-      <div className="pointer-events-auto bg-white dark:bg-slate-900 border-2 border-emerald-500/80 dark:border-emerald-400/70 rounded-2xl shadow-2xl px-3 py-2.5 flex flex-col gap-2">
+    <div className="fixed bottom-2.5 sm:bottom-3 left-1/2 -translate-x-1/2 z-40 w-[calc(100vw-16px)] max-w-4xl px-1 sm:px-2 pointer-events-none">
+      <div className="pointer-events-auto bg-white dark:bg-slate-900 border-2 border-emerald-500/80 dark:border-emerald-400/70 rounded-2xl shadow-2xl px-2.5 py-2 sm:px-3 sm:py-2.5 flex flex-col gap-1.5 sm:gap-2 max-h-[42dvh] overflow-y-auto">
         {errorMessage && (
           <div className="px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/70 border border-rose-300 dark:border-rose-500/50 text-rose-700 dark:text-rose-200 text-xs font-bold flex items-center justify-between gap-2">
             <span>⚠️ {errorMessage}</span>
